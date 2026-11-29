@@ -5,47 +5,36 @@ import type { Settings } from "~/utils/settings/types"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 
 import { SettingsDraft } from "./settings_draft"
+import { SettingsDraftStore } from "./settings_draft_store"
 
 import "./popup.css"
 
-type PopupProps = {
-  storedSettings: Settings
-  storedDraft: Partial<Settings>
-}
+type SaveStatus = "not-requested" | "succeeded" | "failed"
 
-type Save = {
-  storedSettings: Settings
-  status: "not-requested" | "succeeded" | "failed"
-}
-
-export function Popup({ storedSettings, storedDraft }: PopupProps) {
+export function Popup({ storedDraft }: { storedDraft: SettingsDraft }) {
   const [draft, setDraft] = useState(storedDraft)
-  const [save, saveDraft, isSaving] = useActionState<Save>(
-    async (previousSave) => {
+  const [saveStatus, saveDraft, isSaving] = useActionState<SaveStatus>(
+    async () => {
       try {
-        await SettingsStore.save(draft)
-        await SettingsDraft.clear()
-        startTransition(() => setDraft({}))
-        return {
-          storedSettings: { ...previousSave.storedSettings, ...draft },
-          status: "succeeded"
-        }
+        await SettingsStore.save(draft.changedSettings)
+        await SettingsDraftStore.clear()
+        startTransition(() => setDraft(new SettingsDraft(draft.settings)))
+        return "succeeded"
       } catch (error) {
         reportError(error)
-        return { ...previousSave, status: "failed" }
+        return "failed"
       }
     },
-    { storedSettings, status: "not-requested" }
+    "not-requested"
   )
 
   const changeSetting = (name: keyof Settings, setting: string) => {
-    const changedDraft = { ...draft, [name]: setting }
+    const changedDraft = draft.withSetting(name, setting)
     setDraft(changedDraft)
-    SettingsDraft.save(changedDraft).catch(reportError)
+    SettingsDraftStore.save(changedDraft).catch(reportError)
   }
 
-  const settings = { ...save.storedSettings, ...draft }
-  const { baseURL, youtrackToken } = settings
+  const { baseURL, youtrackToken } = draft.settings
   const isBaseURL = BaseURL.canParse(baseURL)
 
   return (
@@ -91,18 +80,16 @@ export function Popup({ storedSettings, storedDraft }: PopupProps) {
       <button type="submit" disabled={isSaving}>
         Save settings
       </button>
-      <output>{isSaving ? "Saving…" : saveMessage(settings, save)}</output>
+      <output>{isSaving ? "Saving…" : saveMessage(draft, saveStatus)}</output>
     </form>
   )
 }
 
-function saveMessage(settings: Settings, { storedSettings, status }: Save) {
-  const isStored =
-    settings.baseURL === storedSettings.baseURL &&
-    settings.youtrackToken === storedSettings.youtrackToken
-
-  if (isStored) return status === "succeeded" ? "Settings saved." : null
-  return status === "failed"
+function saveMessage(draft: SettingsDraft, saveStatus: SaveStatus) {
+  if (!draft.hasChanges) {
+    return saveStatus === "succeeded" ? "Settings saved." : null
+  }
+  return saveStatus === "failed"
     ? "The settings could not be saved. Try again."
     : "These settings are not saved yet."
 }

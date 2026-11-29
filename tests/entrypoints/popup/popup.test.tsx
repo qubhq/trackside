@@ -6,6 +6,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser"
 
 import { Popup } from "~/entrypoints/popup/popup"
 import { SettingsDraft } from "~/entrypoints/popup/settings_draft"
+import { SettingsDraftStore } from "~/entrypoints/popup/settings_draft_store"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 const EMPTY_SETTINGS = { baseURL: "", youtrackToken: "" }
@@ -228,7 +229,9 @@ test("keeps the typed settings, and reports why, when they cannot be stored", as
     .element(saveMessage)
     .toHaveTextContent("The settings could not be saved. Try again.")
   await expect.element(baseURLInput).toHaveValue(CHANGED_SETTINGS.baseURL)
-  expect(await SettingsDraft.read()).toEqual(CHANGED_SETTINGS)
+  expect(await SettingsDraftStore.read(STORED_SETTINGS)).toEqual(
+    new SettingsDraft(STORED_SETTINGS, CHANGED_SETTINGS)
+  )
   expect(reportError).toHaveBeenCalledExactlyOnceWith(quotaError)
 })
 
@@ -254,7 +257,9 @@ test("drafts the settings as they are typed", async () => {
   await typeSettings(CHANGED_SETTINGS)
 
   await vi.waitFor(async () =>
-    expect(await SettingsDraft.read()).toEqual(CHANGED_SETTINGS)
+    expect(await SettingsDraftStore.read(STORED_SETTINGS)).toEqual(
+      new SettingsDraft(STORED_SETTINGS, CHANGED_SETTINGS)
+    )
   )
 })
 
@@ -275,7 +280,7 @@ test("has no draft after the settings are saved", async () => {
   await saveButton.click()
 
   await expect.element(saveMessage).toHaveTextContent("Settings saved.")
-  expect(await SettingsDraft.read()).toEqual({})
+  expect(await browser.storage.session.get()).toEqual({})
 })
 
 test("reports a draft that cannot be stored", async () => {
@@ -322,13 +327,20 @@ type PopupSettings = typeof EMPTY_SETTINGS
 
 function openPopup(
   storedSettings: PopupSettings,
-  storedDraft: Partial<PopupSettings> = {}
+  typedSettings: Partial<PopupSettings> = {}
 ) {
   const container = document.createElement("div")
   document.body.append(container)
   root = createRoot(container)
   root.render(
-    <Popup storedSettings={storedSettings} storedDraft={storedDraft} />
+    <Popup
+      storedDraft={
+        new SettingsDraft(storedSettings, {
+          ...storedSettings,
+          ...typedSettings
+        })
+      }
+    />
   )
 }
 

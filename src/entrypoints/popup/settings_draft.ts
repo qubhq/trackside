@@ -1,23 +1,37 @@
-import { browser } from "wxt/browser"
-
 import type { Settings } from "~/utils/settings/types"
 
-const STORAGE_KEY = "settings_draft"
-
-type StoredDraft = { [STORAGE_KEY]?: Partial<Settings> }
-
 export class SettingsDraft {
-  static async read() {
-    const stored = await browser.storage.session.get<StoredDraft>(STORAGE_KEY)
+  constructor(
+    readonly storedSettings: Settings,
+    readonly settings = storedSettings
+  ) {}
 
-    return stored[STORAGE_KEY] ?? {}
+  withSetting(name: keyof Settings, setting: string) {
+    return new SettingsDraft(this.storedSettings, {
+      ...this.settings,
+      [name]: setting
+    })
   }
 
-  static async save(draft: Partial<Settings>) {
-    await browser.storage.session.set({ [STORAGE_KEY]: draft })
+  get changedSettings(): Partial<Settings> {
+    const { baseURL, youtrackToken } = this.settings
+
+    return {
+      ...(baseURL !== this.storedSettings.baseURL && { baseURL }),
+      ...(youtrackToken !== this.storedSettings.youtrackToken && {
+        youtrackToken
+      })
+    }
   }
 
-  static async clear() {
-    await browser.storage.session.remove(STORAGE_KEY)
+  get hasChanges() {
+    return Object.keys(this.changedSettings).length > 0
+  }
+
+  isOfStoredSettings({ baseURL, youtrackToken }: Settings) {
+    return (
+      baseURL === this.storedSettings.baseURL &&
+      youtrackToken === this.storedSettings.youtrackToken
+    )
   }
 }

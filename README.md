@@ -1,5 +1,7 @@
 Youtrack Brilliant is a browser extension built with [WXT](https://wxt.dev).
 
+It is based on [the original Youtrack Brilliant](https://github.com/abrilliantov/youtrack-brilliant) by abrilliantov.
+
 ## Getting Started
 
 [mise](https://mise.jdx.dev) installs the tools pinned in `mise.toml` and `mise.lock`. pnpm comes from corepack at the `packageManager` version in `package.json`.

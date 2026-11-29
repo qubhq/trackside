@@ -29,6 +29,7 @@ export class BadgeHosts {
       onHostsChange()
     })
     pageObserver.observe(document.documentElement, {
+      characterData: true,
       childList: true,
       subtree: true
     })
@@ -45,8 +46,10 @@ export class BadgeHosts {
 
     this.removeHosts(
       this.hosts.filter(
-        ({ anchor, element }) =>
-          !anchors.has(anchor) || element.parentElement !== anchor
+        ({ anchor, element, issueId }) =>
+          !anchors.has(anchor) ||
+          element.parentElement !== anchor ||
+          this.trimmedIssueIdInAnchor(anchor) !== issueId
       )
     )
 
@@ -63,12 +66,16 @@ export class BadgeHosts {
 
   private addHosts(anchors: Iterable<Element>) {
     const addedHosts = [...anchors].flatMap((anchor) => {
-      const issueId = this.issueIdInAnchor(anchor)?.trim()
+      const issueId = this.trimmedIssueIdInAnchor(anchor)
       return issueId ? [this.hostInAnchor(anchor, issueId)] : []
     })
     if (addedHosts.length === 0) return
 
     this.hosts = [...this.hosts, ...addedHosts]
+  }
+
+  private trimmedIssueIdInAnchor(anchor: Element) {
+    return this.issueIdInAnchor(anchor)?.trim()
   }
 
   private hostInAnchor(anchor: Element, issueId: string): BadgeHost {

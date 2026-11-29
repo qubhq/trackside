@@ -77,6 +77,27 @@ test("has a new host when the page writes another issue id into an anchor", asyn
   expect(badgeHosts.snapshot()[0]?.id).not.toBe(firstHostId)
 })
 
+test("has a new host when the page rewrites the text of an anchor in place", async () => {
+  const anchor = anchorWithText("PROJ-1")
+  document.body.append(anchor)
+  await subscribe()
+
+  anchor.lastChild!.nodeValue = "PROJ-2"
+
+  await vi.waitFor(() => expect(hostedIssueIds()).toEqual(["PROJ-2"]))
+  expect(hostElements()).toHaveLength(1)
+})
+
+test("has no host once the text of an anchor is cleared in place", async () => {
+  const anchor = anchorWithText("PROJ-1")
+  document.body.append(anchor)
+  await subscribe()
+
+  anchor.lastChild!.nodeValue = ""
+
+  await vi.waitFor(() => expect(hostElements()).toEqual([]))
+})
+
 test("has a host again when the page writes the same issue id into an anchor", async () => {
   const anchor = anchorWithText("PROJ-1")
   document.body.append(anchor)

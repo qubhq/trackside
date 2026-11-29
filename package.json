@@ -1,7 +1,7 @@
 {
-  "name": "youtrack-brilliant",
+  "name": "trackside-for-youtrack",
   "version": "0.0.1",
-  "description": "An extension that enhances the functionality of Youtrack and makes it a more brilliant task management tool.",
+  "description": "See the state, priority, blockers and subtask progress of issues on YouTrack boards and in linked issues.",
   "packageManager": "pnpm@12.23.0",
   "type": "module",
   "scripts": {

@@ -8,7 +8,7 @@ export default defineConfig({
   imports: false,
   vite: () => ({ plugins: [reactCompiler()] }),
   manifest: {
-    name: "Youtrack Brilliant",
+    name: "Trackside for YouTrack",
     author: { email: "gheo@qubhq.com" },
     permissions: ["storage"]
   }

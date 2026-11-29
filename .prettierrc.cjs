@@ -10,8 +10,6 @@ module.exports = {
   trailingComma: "none",
   bracketSpacing: true,
   bracketSameLine: true,
-  plugins: [require("@plasmohq/prettier-plugin-sort-imports").default],
-  importOrder: ["^@plasmohq/(.*)$", "^~(.*)$", "^[./]"],
-  importOrderSeparation: true,
-  importOrderSortSpecifiers: true
+  plugins: ["@ianvs/prettier-plugin-sort-imports"],
+  importOrder: ["<THIRD_PARTY_MODULES>", "", "^~(.*)$", "", "^[./]"]
 }

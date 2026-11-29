@@ -1,6 +1,5 @@
-import useSWR, { type SWRConfiguration } from "swr"
-
 import { useStorage } from "@plasmohq/storage/hook"
+import useSWR, { type SWRConfiguration } from "swr"
 
 import { BASE_URL_KEY, YOUTRACK_TOKEN_KEY } from "~youtrack/storage_keys"
 import { YoutrackClient } from "~youtrack/youtrack_client"

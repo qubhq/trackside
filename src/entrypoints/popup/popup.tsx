@@ -5,6 +5,7 @@ import { browser } from "wxt/browser"
 
 import { SettingsStore } from "~/utils/settings/settings_store"
 
+import { OpenYoutrack } from "./open_youtrack"
 import type { SettingsDraft } from "./settings_draft"
 import { SettingsDraftForm } from "./settings_draft_form"
 import { SettingsDraftStore } from "./settings_draft_store"
@@ -57,5 +58,20 @@ export function Popup() {
 }
 
 async function readDraft() {
-  return SettingsDraftStore.read(await SettingsStore.read())
+  const storedSettings = await SettingsStore.read()
+  const draft = await SettingsDraftStore.read(storedSettings)
+  const hasBaseURL =
+    storedSettings.baseURL !== "" || draft.settings.baseURL !== ""
+
+  return hasBaseURL ? draft : withOpenYoutrack(draft)
+}
+
+async function withOpenYoutrack(draft: SettingsDraft) {
+  try {
+    const origin = await OpenYoutrack.origin()
+    return origin ? draft.withSetting("baseURL", origin) : draft
+  } catch (error) {
+    reportError(error)
+    return draft
+  }
 }

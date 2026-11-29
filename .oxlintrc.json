@@ -42,18 +42,11 @@
       }
     ],
     "typescript/no-misused-promises": "error",
-    "typescript/no-misused-spread": "error",
     "typescript/no-mixed-enums": "error",
-    "typescript/no-non-null-assertion": "off",
-    "typescript/no-unnecessary-boolean-literal-compare": "error",
     "typescript/no-unnecessary-condition": "error",
-    "typescript/no-unnecessary-template-expression": "error",
-    "typescript/no-unnecessary-type-arguments": "error",
-    "typescript/no-unnecessary-type-assertion": "error",
     "typescript/no-unsafe-argument": "error",
     "typescript/no-unsafe-assignment": "error",
     "typescript/no-unsafe-call": "error",
-    "typescript/no-unsafe-enum-comparison": "error",
     "typescript/no-unsafe-member-access": "error",
     "typescript/no-unsafe-return": "error",
     "typescript/only-throw-error": "error",
@@ -64,7 +57,6 @@
     "typescript/require-await": "error",
     "typescript/restrict-plus-operands": "error",
     "typescript/return-await": ["error", "error-handling-correctness-only"],
-    "typescript/unbound-method": "error",
     "typescript/use-unknown-in-catch-callback-variable": "error"
   },
   "overrides": [

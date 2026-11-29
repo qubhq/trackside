@@ -92,7 +92,7 @@ export function Popup({ storedSettings, storedDraft }: PopupProps) {
       <button type="submit" disabled={isSaving}>
         Save settings
       </button>
-      <p role="status">{isSaving ? "Saving…" : saveMessage(settings, save)}</p>
+      <output>{isSaving ? "Saving…" : saveMessage(settings, save)}</output>
     </form>
   )
 }

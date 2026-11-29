@@ -146,7 +146,7 @@ test.each([
 ])("rejects with the issue id when the response is %s", async (_, body) => {
   vi.stubGlobal("fetch", async () => new Response(body))
 
-  const error = await client.issue("COLOR-1").catch((error: unknown) => error)
+  const error = await client.issue("COLOR-1").catch((reason: unknown) => reason)
 
   expect(error).toMatchObject({
     name: "IssueResponseError",

@@ -17,14 +17,11 @@ export class SettingsStore {
     }
   }
 
-  static async save(settings: Partial<Settings>) {
-    const names = Object.keys(settings) as (keyof Settings)[]
-    const settingsInJSON = names.map((name) => [
-      STORAGE_KEYS[name],
-      JSON.stringify(settings[name])
-    ])
-
-    await browser.storage.sync.set(Object.fromEntries(settingsInJSON))
+  static async save({ baseURL, youtrackToken }: Partial<Settings>) {
+    await browser.storage.sync.set({
+      [STORAGE_KEYS.baseURL]: JSON.stringify(baseURL),
+      [STORAGE_KEYS.youtrackToken]: JSON.stringify(youtrackToken)
+    })
   }
 
   static watch(onSettings: (settings: Settings) => void) {

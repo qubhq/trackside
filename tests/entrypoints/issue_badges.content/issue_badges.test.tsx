@@ -61,7 +61,7 @@ afterEach(async () => {
   await vi.waitFor(() =>
     expect(document.querySelector("issue-badges")).toBeNull()
   )
-  await unload({ revalidate: false })
+  unload({ revalidate: false })
   document.body.replaceChildren()
   document.body.removeAttribute("style")
   vi.useRealTimers()

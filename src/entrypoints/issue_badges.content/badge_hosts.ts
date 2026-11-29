@@ -37,45 +37,29 @@ export class BadgeHosts {
 
     return () => {
       pageObserver.disconnect()
-      this.removeHosts(this.hosts)
+      for (const { element } of this.hosts) element.remove()
+      this.hosts = []
     }
   }
 
   private followAnchors() {
-    const anchors = new Set(document.querySelectorAll(this.anchorSelector))
+    const hostsByAnchor = new Map(this.hosts.map((host) => [host.anchor, host]))
+    const anchors = [...document.querySelectorAll(this.anchorSelector)]
+    const hosts = anchors.flatMap((anchor) => {
+      const issueId = this.issueIdInAnchor(anchor)?.trim()
+      if (!issueId) return []
 
-    this.removeHosts(
-      this.hosts.filter(
-        ({ anchor, element, issueId }) =>
-          !anchors.has(anchor) ||
-          element.parentElement !== anchor ||
-          this.trimmedIssueIdInAnchor(anchor) !== issueId
-      )
-    )
+      const host = hostsByAnchor.get(anchor)
+      const isCurrent =
+        host?.issueId === issueId && host.element.parentElement === anchor
+      return [isCurrent ? host : this.hostInAnchor(anchor, issueId)]
+    })
 
-    for (const { anchor } of this.hosts) anchors.delete(anchor)
-    this.addHosts(anchors)
-  }
-
-  private removeHosts(removedHosts: BadgeHost[]) {
-    if (removedHosts.length === 0) return
+    const removedHosts = new Set(this.hosts).difference(new Set(hosts))
+    if (removedHosts.size === 0 && hosts.length === this.hosts.length) return
 
     for (const { element } of removedHosts) element.remove()
-    this.hosts = this.hosts.filter((host) => !removedHosts.includes(host))
-  }
-
-  private addHosts(anchors: Iterable<Element>) {
-    const addedHosts = [...anchors].flatMap((anchor) => {
-      const issueId = this.trimmedIssueIdInAnchor(anchor)
-      return issueId ? [this.hostInAnchor(anchor, issueId)] : []
-    })
-    if (addedHosts.length === 0) return
-
-    this.hosts = [...this.hosts, ...addedHosts]
-  }
-
-  private trimmedIssueIdInAnchor(anchor: Element) {
-    return this.issueIdInAnchor(anchor)?.trim()
+    this.hosts = hosts
   }
 
   private hostInAnchor(anchor: Element, issueId: string): BadgeHost {

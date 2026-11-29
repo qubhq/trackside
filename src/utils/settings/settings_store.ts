@@ -17,6 +17,7 @@ export class SettingsStore {
     }
   }
 
+  // chrome.storage leaves a key whose value is undefined as it is stored.
   static async save({ baseURL, youtrackToken }: Partial<Settings>) {
     await browser.storage.sync.set({
       [STORAGE_KEYS.baseURL]: JSON.stringify(baseURL),

@@ -14,3 +14,8 @@
   border-radius: 10px;
   margin: -4px 4px;
 }
+
+.ch-blocked-badge {
+  color: var(--ring-error-color, #cc3645);
+  border-color: currentColor;
+}

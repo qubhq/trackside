@@ -9,6 +9,31 @@ const BASE_URL = "https://first.youtrack.cloud"
 
 const RESOLVED_AT = Date.UTC(2026, 0, 1)
 
+const DEPEND = { targetToSource: "depends on" }
+const RELATES = { targetToSource: "relates to" }
+const SUBTASK = { targetToSource: "subtask of" }
+
+const FIRST_ISSUE = {
+  idReadable: "FIRST-1",
+  summary: "First summary",
+  resolved: null
+}
+const SECOND_ISSUE = {
+  idReadable: "SECOND-1",
+  summary: "Second summary",
+  resolved: null
+}
+const RESOLVED_ISSUE = {
+  idReadable: "THIRD-1",
+  summary: "Third summary",
+  resolved: RESOLVED_AT
+}
+const ISSUE_WITHOUT_SUMMARY = {
+  idReadable: "FOURTH-1",
+  summary: null,
+  resolved: null
+}
+
 const ISSUES = {
   "COLOR-1": {
     customFields: [
@@ -78,12 +103,41 @@ const ISSUES = {
     customFields: [],
     subtasks: { issues: [{ resolved: null }] }
   },
+  "BLOCKED-1": {
+    customFields: [],
+    links: [
+      { direction: "BOTH", linkType: RELATES, issues: [FIRST_ISSUE] },
+      { direction: "OUTWARD", linkType: DEPEND, issues: [FIRST_ISSUE] },
+      {
+        direction: "INWARD",
+        linkType: DEPEND,
+        issues: [SECOND_ISSUE, RESOLVED_ISSUE, ISSUE_WITHOUT_SUMMARY]
+      },
+      { direction: "INWARD", linkType: SUBTASK, issues: [FIRST_ISSUE] },
+      { direction: "INWARD", linkType: null, issues: [FIRST_ISSUE] },
+      {
+        direction: "INWARD",
+        linkType: { targetToSource: null },
+        issues: [FIRST_ISSUE]
+      }
+    ]
+  },
+  "RESOLVED-1": {
+    customFields: [],
+    resolved: RESOLVED_AT,
+    links: [{ direction: "INWARD", linkType: DEPEND, issues: [FIRST_ISSUE] }]
+  },
   "USER-1": {
     customFields: [{ name: "State", value: { name: "First assignee" } }]
   }
 }
 
-const ISSUE_RESPONSE = { customFields: [], subtasks: { issues: [] } }
+const ISSUE_RESPONSE = {
+  customFields: [],
+  resolved: null,
+  subtasks: { issues: [] },
+  links: []
+}
 
 const client = new YoutrackClient(new BaseURL(BASE_URL), "first-token")
 
@@ -101,7 +155,8 @@ test("returns the state and the priority in the colors of the project", async ()
       name: "Show-stopper",
       color: { background: "#DB3B4B", foreground: "#fff" }
     },
-    subtaskProgress: null
+    subtaskProgress: null,
+    blockers: []
   })
 })
 
@@ -115,7 +170,8 @@ test("returns a value without a color when a part of its color is null", async (
   expect(await client.issue("NULLS-1")).toEqual({
     state: { name: "Open", color: null },
     priority: { name: "Major", color: null },
-    subtaskProgress: null
+    subtaskProgress: null,
+    blockers: []
   })
 })
 
@@ -129,7 +185,8 @@ test("returns no values for an issue without a state and a priority", async () =
   expect(await client.issue("OTHER-1")).toEqual({
     state: null,
     priority: null,
-    subtaskProgress: null
+    subtaskProgress: null,
+    blockers: []
   })
 })
 
@@ -155,6 +212,21 @@ test("returns no subtask progress for an issue without subtasks", async () => {
   const { subtaskProgress } = await client.issue("COLOR-1")
 
   expect(subtaskProgress).toBeNull()
+})
+
+test("returns the unresolved issues that an issue depends on as its blockers", async () => {
+  const { blockers } = await client.issue("BLOCKED-1")
+
+  expect(blockers).toEqual([
+    { issueId: "SECOND-1", summary: "Second summary" },
+    { issueId: "FOURTH-1", summary: null }
+  ])
+})
+
+test("returns no blockers for a resolved issue", async () => {
+  const { blockers } = await client.issue("RESOLVED-1")
+
+  expect(blockers).toEqual([])
 })
 
 test("requests an issue whose id contains the separators of a URL", async () => {
@@ -197,6 +269,24 @@ test.each([
   [
     "a subtask that is neither resolved nor unresolved",
     JSON.stringify({ ...ISSUE_RESPONSE, subtasks: { issues: [{}] } })
+  ],
+  ["no links", JSON.stringify({ ...ISSUE_RESPONSE, links: undefined })],
+  [
+    "an issue that is neither resolved nor unresolved",
+    JSON.stringify({ ...ISSUE_RESPONSE, resolved: undefined })
+  ],
+  [
+    "a linked issue without an id",
+    JSON.stringify({
+      ...ISSUE_RESPONSE,
+      links: [
+        {
+          direction: "INWARD",
+          linkType: DEPEND,
+          issues: [{ ...FIRST_ISSUE, idReadable: undefined }]
+        }
+      ]
+    })
   ]
 ])("rejects with the issue id when the response is %s", async (_, body) => {
   vi.stubGlobal("fetch", async () => new Response(body))
@@ -222,7 +312,8 @@ test.each([
   expect(await client.issue("COLOR-1")).toEqual({
     state: { name: "Open", color: null },
     priority: null,
-    subtaskProgress: null
+    subtaskProgress: null,
+    blockers: []
   })
 })
 
@@ -244,7 +335,8 @@ test.each([
   expect(await client.issue("COLOR-1")).toEqual({
     state: null,
     priority: { name: "Major", color: null },
-    subtaskProgress: null
+    subtaskProgress: null,
+    blockers: []
   })
 })
 

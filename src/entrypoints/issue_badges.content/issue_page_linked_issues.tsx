@@ -1,6 +1,7 @@
 import type { Issue } from "~/utils/youtrack_api/types"
 
 import { BadgeHosts } from "./badge_hosts"
+import { BlockedBadge } from "./blocked_badge"
 import { FieldValueBadge } from "./field_value_badge"
 import { HostedIssues } from "./hosted_issues"
 
@@ -16,5 +17,10 @@ export function IssuePageLinkedIssues() {
 }
 
 function LinkedIssueBadges({ issue }: { issue: Issue }) {
-  return issue.state && <FieldValueBadge value={issue.state} />
+  return (
+    <>
+      {issue.state && <FieldValueBadge value={issue.state} />}
+      {issue.blockers.length > 0 && <BlockedBadge blockers={issue.blockers} />}
+    </>
+  )
 }

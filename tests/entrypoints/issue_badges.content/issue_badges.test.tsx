@@ -62,6 +62,23 @@ const ISSUES = {
         { resolved: RESOLVED_AT }
       ]
     }
+  },
+  "PROJ-5": {
+    customFields: [
+      { name: "State", value: { name: "Open", color: null } },
+      { name: "Priority", value: { name: "Major", color: null } }
+    ],
+    subtasks: { issues: [{ resolved: null }] },
+    links: [
+      {
+        direction: "INWARD",
+        linkType: { targetToSource: "depends on" },
+        issues: [
+          { idReadable: "PROJ-1", summary: "First summary", resolved: null },
+          { idReadable: "PROJ-2", summary: null, resolved: null }
+        ]
+      }
+    ]
   }
 }
 
@@ -104,6 +121,40 @@ test("shows the subtask progress of the issue in a swimlane after its state", as
 
   await expect.poll(badgeLabels).toEqual(["Major", "Open", "2/3"])
   expect(badges().at(-1)?.title).toBe("Resolved subtasks: 2 of 3")
+})
+
+test.each([
+  ["the issue in a swimlane", addSwimlane, ["Major", "Open", "Blocked", "0/1"]],
+  ["a linked issue", addLinkedIssue, ["Open", "Blocked"]]
+])("shows after the state that %s is blocked", async (_, addIssue, labels) => {
+  addIssue("PROJ-5")
+
+  renderBadges()
+
+  await expect.poll(badgeLabels).toEqual(labels)
+})
+
+test("lists the blockers of an issue in the title of its badge", async () => {
+  addLinkedIssue("PROJ-5")
+
+  renderBadges()
+
+  await expect
+    .poll(() => badges().at(-1)?.title)
+    .toBe("Depends on PROJ-1 First summary\nDepends on PROJ-2")
+})
+
+test("shows that an issue is blocked in the error color of the page", async () => {
+  document.body.style.setProperty("--ring-error-color", "#010203")
+  addLinkedIssue("PROJ-5")
+
+  renderBadges()
+
+  await expect.poll(badgeLabels).toEqual(["Open", "Blocked"])
+  expect(badgeColors().at(-1)).toMatchObject({
+    border: "rgb(1, 2, 3)",
+    foreground: "rgb(1, 2, 3)"
+  })
 })
 
 test("shows the badges in the colors of the project", async () => {

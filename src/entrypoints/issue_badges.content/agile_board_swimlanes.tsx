@@ -1,6 +1,7 @@
 import type { Issue, SubtaskProgress } from "~/utils/youtrack_api/types"
 
 import { BadgeHosts } from "./badge_hosts"
+import { BlockedBadge } from "./blocked_badge"
 import { FieldValueBadge } from "./field_value_badge"
 import { HostedIssues } from "./hosted_issues"
 
@@ -18,6 +19,7 @@ function SwimlaneBadges({ issue }: { issue: Issue }) {
     <>
       {issue.priority && <FieldValueBadge value={issue.priority} />}
       {issue.state && <FieldValueBadge value={issue.state} />}
+      {issue.blockers.length > 0 && <BlockedBadge blockers={issue.blockers} />}
       {issue.subtaskProgress && (
         <SubtaskProgressBadge progress={issue.subtaskProgress} />
       )}

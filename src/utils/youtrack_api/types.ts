@@ -13,8 +13,14 @@ export type SubtaskProgress = {
   subtaskCount: number
 }
 
+export type Blocker = {
+  issueId: string
+  summary: string | null
+}
+
 export type Issue = {
   state: FieldValue | null
   priority: FieldValue | null
   subtaskProgress: SubtaskProgress | null
+  blockers: Blocker[]
 }

@@ -30,6 +30,16 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 - `src/utils/settings` reads and saves the settings.
 - `src/utils/youtrack_api` requests issues from YouTrack.
 
+## Styles
+
+The styles are plain CSS files. A library that inserts styles at runtime, such as styled-components, would insert them into the shadow root of every issue.
+
+- The badges of an issue are in a shadow root, where the rules of the page do not apply, so their classes need no CSS modules. They still inherit from the page, such as the font and the `--ring-*` properties.
+- `badges.css` is imported with `?inline`, and each `BadgeHosts` shares it as one stylesheet among its shadow roots. Without `?inline`, WXT adds the file to the page, where it does not reach the badges.
+- Colors of the page come from the `--ring-*` properties of YouTrack, each with a fallback.
+- A value that YouTrack returns, such as the color of a state, is set with the `style` prop. All other styles are in the CSS file.
+- In the popup, a component imports the CSS file beside it. Once its classes collide with another component's, rename the file to `.module.css`.
+
 ## Icon
 
 The sources are in `assets/icon`: `icon.svg`, `icon_small.svg` for 16 and 32 pixels, and the one-color `icon_dark.svg` and `icon_light.svg`. The browser uses the PNG files in `public/icon`. After changing a source, export them with [librsvg](https://wiki.gnome.org/Projects/LibRsvg):

@@ -1,0 +1,10 @@
+[tools]
+node = "22"
+"npm:corepack" = "latest"
+
+[settings]
+lockfile = true
+
+
+[tasks.generate-wrapper]
+run = "mise generate install-script --localize --write --windows"

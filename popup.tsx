@@ -1,5 +1,3 @@
-import { useMemo } from "react"
-
 import { useStorage } from "@plasmohq/storage/hook"
 
 import { BASE_URL_KEY, YOUTRACK_TOKEN_KEY } from "~youtrack/storage_keys"
@@ -8,15 +6,10 @@ function IndexPopup() {
   const [youtrackToken, setYoutrackToken] = useStorage(YOUTRACK_TOKEN_KEY, "")
   const [baseURL, setBaseURL] = useStorage(BASE_URL_KEY, "")
 
-  const tokenUrl = useMemo(() => {
-    try {
-      const url = new URL(baseURL)
-      return `https://${url.hostname}/youtrack/users/me?tab=account-security`
-    } catch (e) {
-      // ignore invalid url errors
-    }
-    return null
-  }, [baseURL])
+  const hostname = URL.parse(baseURL)?.hostname
+  const tokenUrl = hostname
+    ? `https://${hostname}/youtrack/users/me?tab=account-security`
+    : null
 
   return (
     <div

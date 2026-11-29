@@ -1,9 +1,4 @@
-import {
-  startTransition,
-  useActionState,
-  useState,
-  type ChangeEvent
-} from "react"
+import { startTransition, useActionState, useState } from "react"
 
 import { SettingsStore } from "~/utils/settings/settings_store"
 import type { Settings } from "~/utils/settings/types"
@@ -43,8 +38,8 @@ export function Popup({ storedSettings, storedDraft }: PopupProps) {
     { storedSettings, status: "not-requested" }
   )
 
-  const changeSetting = ({ target }: ChangeEvent<HTMLInputElement>) => {
-    const changedDraft = { ...draft, [target.name]: target.value }
+  const changeSetting = (name: keyof Settings, setting: string) => {
+    const changedDraft = { ...draft, [name]: setting }
     setDraft(changedDraft)
     SettingsDraft.save(changedDraft).catch(reportError)
   }
@@ -70,7 +65,6 @@ export function Popup({ storedSettings, storedDraft }: PopupProps) {
       <label htmlFor="base_url">Youtrack base URL</label>
       <input
         id="base_url"
-        name="baseURL"
         type="url"
         placeholder="https://example.youtrack.cloud"
         ref={(input) =>
@@ -82,17 +76,16 @@ export function Popup({ storedSettings, storedDraft }: PopupProps) {
         }
         value={baseURL}
         readOnly={isSaving}
-        onChange={changeSetting}
+        onChange={({ target }) => changeSetting("baseURL", target.value)}
       />
       <label htmlFor="youtrack_token">Insert your youtrack token</label>
       <input
         id="youtrack_token"
-        name="youtrackToken"
         type="password"
         autoComplete="off"
         value={youtrackToken}
         readOnly={isSaving}
-        onChange={changeSetting}
+        onChange={({ target }) => changeSetting("youtrackToken", target.value)}
       />
 
       <button type="submit" disabled={isSaving}>

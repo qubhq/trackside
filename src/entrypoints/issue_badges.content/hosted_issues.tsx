@@ -1,16 +1,27 @@
-import { memo, useSyncExternalStore, type ComponentType } from "react"
+import { memo, use, useSyncExternalStore, type ComponentType } from "react"
 import { createPortal } from "react-dom"
+import useSWR, { type SWRConfiguration } from "swr"
 
+import type { Settings } from "~/utils/settings/types"
+import { BaseURL } from "~/utils/youtrack_api/base_url"
 import type { Issue } from "~/utils/youtrack_api/types"
+import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 
 import type { BadgeHosts } from "./badge_hosts"
-import { useIssue } from "./use_issue"
+import { SettingsContext } from "./settings_context"
 
-type IssueBadgesComponent = ComponentType<{ issue: Issue }>
+const REQUEST_ONCE_PER_MOUNT: SWRConfiguration = {
+  revalidateOnFocus: false,
+  revalidateOnReconnect: false,
+  shouldRetryOnError: false,
+  onError: (error) => reportError(error)
+}
+
+type BadgesComponent = ComponentType<{ issue: Issue }>
 
 type HostedIssuesProps = {
   badgeHosts: BadgeHosts
-  Badges: IssueBadgesComponent
+  Badges: BadgesComponent
 }
 
 export function HostedIssues({ badgeHosts, Badges }: HostedIssuesProps) {
@@ -27,7 +38,7 @@ export function HostedIssues({ badgeHosts, Badges }: HostedIssuesProps) {
 
 type HostedIssueProps = {
   issueId: string
-  Badges: IssueBadgesComponent
+  Badges: BadgesComponent
 }
 
 const HostedIssue = memo(function HostedIssue({
@@ -38,3 +49,20 @@ const HostedIssue = memo(function HostedIssue({
 
   return issue && <Badges issue={issue} />
 })
+
+function useIssue(issueId: string) {
+  const settings = use(SettingsContext)
+  const { data: issue } = useSWR(
+    { issueId, ...settings },
+    requestIssue,
+    REQUEST_ONCE_PER_MOUNT
+  )
+
+  return issue
+}
+
+type IssueRequest = Settings & { issueId: string }
+
+function requestIssue({ issueId, baseURL, youtrackToken }: IssueRequest) {
+  return new YoutrackClient(new BaseURL(baseURL), youtrackToken).issue(issueId)
+}

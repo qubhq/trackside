@@ -24,8 +24,7 @@ test("reads settings that are not stored as empty", async () => {
 })
 
 test("reads a malformed setting as empty and reports it", async () => {
-  const reportError = vi.fn()
-  vi.stubGlobal("reportError", reportError)
+  const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
   await browser.storage.sync.set({ ...STORED_SETTINGS, base_url: "not JSON" })
 
   expect(await SettingsStore.read()).toEqual({ ...SETTINGS, baseURL: "" })
@@ -80,8 +79,7 @@ test("emits the stored settings, then the settings after a change", async () => 
 test("reports settings that cannot be read and emits the settings after a change", async () => {
   const readError = new Error("The storage cannot be read.")
   vi.spyOn(browser.storage.sync, "get").mockRejectedValueOnce(readError)
-  const reportError = vi.fn()
-  vi.stubGlobal("reportError", reportError)
+  const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
   const onSettings = vi.fn()
 
   SettingsStore.watch(onSettings)
@@ -110,12 +108,7 @@ test("ends the watch of a content script that lost the extension APIs", async ()
   const onSettings = vi.fn()
   const endWatch = SettingsStore.watch(onSettings)
   await vi.waitFor(() => expect(onSettings).toHaveBeenCalledOnce())
-  const { storage } = browser
-  Object.assign(browser, { storage: undefined })
+  vi.spyOn(browser, "storage", "get").mockReturnValue(undefined!)
 
-  try {
-    expect(endWatch).not.toThrow()
-  } finally {
-    Object.assign(browser, { storage })
-  }
+  expect(endWatch).not.toThrow()
 })

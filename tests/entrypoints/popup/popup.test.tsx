@@ -7,6 +7,7 @@ import { Popup } from "~/entrypoints/popup/popup"
 import { SettingsDraft } from "~/entrypoints/popup/settings_draft"
 import { SettingsDraftStore } from "~/entrypoints/popup/settings_draft_store"
 import { SettingsStore } from "~/utils/settings/settings_store"
+import type { Settings } from "~/utils/settings/types"
 
 const EMPTY_SETTINGS = { baseURL: "", youtrackToken: "" }
 
@@ -211,8 +212,7 @@ test.each(["baseURL", "youtrackToken"] as const)(
 test("keeps the typed settings, and reports why, when they cannot be stored", async () => {
   const quotaError = new Error("This request exceeds the quota.")
   vi.spyOn(browser.storage.sync, "set").mockRejectedValueOnce(quotaError)
-  const reportError = vi.fn()
-  vi.stubGlobal("reportError", reportError)
+  const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
   openPopup(STORED_SETTINGS)
   await typeSettings(CHANGED_SETTINGS)
 
@@ -230,7 +230,7 @@ test("keeps the typed settings, and reports why, when they cannot be stored", as
 
 test("shows that settings are not saved when they change after they could not be stored", async () => {
   vi.spyOn(browser.storage.sync, "set").mockRejectedValueOnce(new Error())
-  vi.stubGlobal("reportError", vi.fn())
+  vi.spyOn(globalThis, "reportError").mockReturnValue()
   openPopup(STORED_SETTINGS)
   await userEvent.fill(tokenInput, "rejected-token")
   await saveButton.click()
@@ -248,8 +248,7 @@ test("shows that settings are not saved when they change after they could not be
 test("shows that the settings are saved, and reports why, when their draft cannot be cleared", async () => {
   const clearError = new Error("The session storage is not available.")
   vi.spyOn(browser.storage.session, "remove").mockRejectedValueOnce(clearError)
-  const reportError = vi.fn()
-  vi.stubGlobal("reportError", reportError)
+  const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
   openPopup(STORED_SETTINGS)
   await typeSettings(CHANGED_SETTINGS)
 
@@ -262,7 +261,7 @@ test("shows that the settings are saved, and reports why, when their draft canno
 
 test("stores settings that could not be stored before", async () => {
   vi.spyOn(browser.storage.sync, "set").mockRejectedValueOnce(new Error())
-  vi.stubGlobal("reportError", vi.fn())
+  vi.spyOn(globalThis, "reportError").mockReturnValue()
   openPopup(STORED_SETTINGS)
   await typeSettings(CHANGED_SETTINGS)
   await saveButton.click()
@@ -311,8 +310,7 @@ test("has no draft after the settings are saved", async () => {
 test("reports a draft that cannot be stored", async () => {
   const quotaError = new Error("This request exceeds the quota.")
   vi.spyOn(browser.storage.session, "set").mockRejectedValueOnce(quotaError)
-  const reportError = vi.fn()
-  vi.stubGlobal("reportError", reportError)
+  const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
   openPopup(EMPTY_SETTINGS)
 
   await userEvent.type(tokenInput, "t")
@@ -348,11 +346,9 @@ test("has no link without a base URL", async () => {
   await expect.element(tokenLink).not.toBeInTheDocument()
 })
 
-type PopupSettings = typeof EMPTY_SETTINGS
-
 function openPopup(
-  storedSettings: PopupSettings,
-  typedSettings: Partial<PopupSettings> = {}
+  storedSettings: Settings,
+  typedSettings: Partial<Settings> = {}
 ) {
   const container = document.createElement("div")
   document.body.append(container)
@@ -369,7 +365,7 @@ function openPopup(
   )
 }
 
-async function typeSettings({ baseURL, youtrackToken }: PopupSettings) {
+async function typeSettings({ baseURL, youtrackToken }: Settings) {
   await userEvent.clear(baseURLInput)
   if (baseURL) await userEvent.type(baseURLInput, baseURL)
   await userEvent.clear(tokenInput)

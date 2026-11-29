@@ -50,7 +50,7 @@ let youtrack: FakeYoutrack
 
 beforeEach(async () => {
   youtrack = new FakeYoutrack(BASE_URL, CUSTOM_FIELDS)
-  vi.stubGlobal("fetch", vi.fn(youtrack.fetch))
+  vi.stubGlobal("fetch", youtrack.fetch)
   await SettingsStore.save(SETTINGS)
 })
 
@@ -190,7 +190,7 @@ test.each(["baseURL", "youtrackToken"] as const)(
     await SettingsStore.save({ ...SETTINGS, [name]: "" })
     addSwimlane("PROJ-1")
     await renderBadgesWithStoredSettings()
-    expect(fetch).not.toHaveBeenCalled()
+    expect(requestedIssueIds()).toEqual([])
     expect(document.querySelector("issue-badges")).toBeNull()
 
     await SettingsStore.save(SETTINGS)
@@ -202,14 +202,13 @@ test.each(["baseURL", "youtrackToken"] as const)(
 test.each(["first.youtrack.cloud", "http://first.youtrack.cloud"])(
   "requests no issue from the base URL %s",
   async (baseURL) => {
-    const reportError = vi.fn()
-    vi.stubGlobal("reportError", reportError)
+    const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
     await SettingsStore.save({ baseURL })
     addSwimlane("PROJ-1")
 
     await renderBadgesWithStoredSettings()
 
-    expect(fetch).not.toHaveBeenCalled()
+    expect(requestedIssueIds()).toEqual([])
     expect(reportError).not.toHaveBeenCalled()
   }
 )
@@ -220,7 +219,7 @@ test("requests no issue on the page of another YouTrack", async () => {
 
   await renderBadgesWithStoredSettings()
 
-  expect(fetch).not.toHaveBeenCalled()
+  expect(requestedIssueIds()).toEqual([])
   expect(document.querySelector("issue-badges")).toBeNull()
 })
 
@@ -286,8 +285,7 @@ test.each([
 
 test("requests an issue once when its request fails", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "Date"], shouldAdvanceTime: true })
-  const reportError = vi.fn()
-  vi.stubGlobal("reportError", reportError)
+  const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
   addSwimlane("PROJ-404")
   renderBadges()
   await vi.waitFor(() => expect(reportError).toHaveBeenCalledOnce())
@@ -322,19 +320,21 @@ test("shows the badges of the issue that replaced another in a swimlane", async 
 })
 
 test("reports a failed request and shows the badges of the other issues", async () => {
-  const reportError = vi.fn()
-  vi.stubGlobal("reportError", reportError)
+  const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
   addSwimlane("PROJ-404")
   addSwimlane("PROJ-1")
 
   renderBadges()
 
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
-  await vi.waitFor(() => expect(reportError).toHaveBeenCalledOnce())
-  expect(reportError.mock.lastCall?.[0]).toMatchObject({
-    name: "IssueRequestError",
-    message: "Request for issue PROJ-404 failed with status 404"
-  })
+  await vi.waitFor(() =>
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        name: "IssueRequestError",
+        message: "Request for issue PROJ-404 failed with status 404"
+      })
+    )
+  )
 })
 
 function renderBadges() {

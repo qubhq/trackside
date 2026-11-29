@@ -2,7 +2,7 @@ type FieldSelection = Map<string, FieldSelection>
 
 type ReceivedRequest = { issueId: string; authorization: string | null }
 
-const ISSUE_PATH = /^\/youtrack\/api\/issues\/([^/]+)$/
+const ISSUE_PATH = "/youtrack/api/issues/:issueId"
 const FIELD_TOKEN = /[^(),]+|[()]/g
 
 export class FakeYoutrack {
@@ -14,19 +14,19 @@ export class FakeYoutrack {
   ) {}
 
   readonly fetch = async (input: URL, init: RequestInit) => {
-    const { origin, pathname, searchParams } = input
-    const issueId = decodeURIComponent(pathname.match(ISSUE_PATH)?.[1] ?? "")
-    if (origin !== this.baseURL || !issueId) {
-      throw new Error(`Unexpected request to ${input}`)
-    }
+    const request = new URLPattern(ISSUE_PATH, this.baseURL).exec(input)
+    if (!request) throw new Error(`Unexpected request to ${input}`)
 
+    const issueId = decodeURIComponent(request.pathname.groups.issueId ?? "")
     const authorization = new Headers(init.headers).get("Authorization")
     this.receivedRequests.push({ issueId, authorization })
 
     const customFields = this.customFieldsByIssueId[issueId]
     if (!customFields) return new Response(null, { status: 404 })
 
-    const selection = this.selectionInFields(searchParams.get("fields") ?? "")
+    const selection = this.selectionInFields(
+      input.searchParams.get("fields") ?? ""
+    )
     return Response.json(this.selectedFields({ customFields }, selection))
   }
 

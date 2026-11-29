@@ -6,7 +6,7 @@
 .ch-badge {
   display: inline-block;
   color: var(--ring-text-color, black);
-  background-color: var(--ring-content-background-color, #F5F5F5FF);
+  background-color: var(--ring-content-background-color, #f5f5f5ff);
   border: 1px solid var(--ring-borders-color, transparent);
   padding: 3px 7px;
   text-align: center;

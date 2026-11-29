@@ -1,17 +1,22 @@
+import { MatchPattern } from "wxt/utils/match-patterns"
+
 import { InvalidBaseURLError } from "~/utils/youtrack_api/invalid_base_url_error"
+import { YOUTRACK_CLOUD_PATTERN } from "~/utils/youtrack_api/youtrack_cloud_pattern"
+
+const youtrackCloud = new MatchPattern(YOUTRACK_CLOUD_PATTERN)
 
 export class BaseURL {
   readonly origin: string
 
   constructor(text: string) {
-    const url = BaseURL.httpsURL(text)
+    const url = BaseURL.youtrackCloudURL(text)
     if (!url) throw new InvalidBaseURLError(text)
 
     this.origin = url.origin
   }
 
   static canParse(text: string) {
-    return BaseURL.httpsURL(text) !== null
+    return BaseURL.youtrackCloudURL(text) !== null
   }
 
   issueURL(issueId: string) {
@@ -29,8 +34,8 @@ export class BaseURL {
     return new URL("/youtrack/users/me?tab=account-security", this.origin)
   }
 
-  private static httpsURL(text: string) {
+  private static youtrackCloudURL(text: string) {
     const url = URL.parse(text)
-    return url?.protocol === "https:" ? url : null
+    return url && youtrackCloud.includes(url) ? url : null
   }
 }

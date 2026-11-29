@@ -96,7 +96,8 @@ test("stores cleared settings", async () => {
 test.each([
   "second.youtrack.cloud",
   "http://second.youtrack.cloud",
-  "https://second.youtrack.cloud:99999"
+  "https://second.youtrack.cloud:99999",
+  "https://second.example.com"
 ])("does not store the base URL %s", async (baseURL) => {
   await SettingsStore.save(STORED_SETTINGS)
   openForm(STORED_SETTINGS)
@@ -107,7 +108,9 @@ test.each([
   await expect.element(baseURLInput).toHaveFocus()
   await expect
     .element(baseURLInput)
-    .toHaveAccessibleDescription("Enter an address that starts with https://")
+    .toHaveAccessibleDescription(
+      "Enter an address like https://example.youtrack.cloud"
+    )
   expect(await SettingsStore.read()).toEqual(STORED_SETTINGS)
 })
 
@@ -355,7 +358,9 @@ test("shows an error once the base URL that was typed is left", async () => {
 
   await expect
     .element(baseURLInput)
-    .toHaveAccessibleDescription("Enter an address that starts with https://")
+    .toHaveAccessibleDescription(
+      "Enter an address like https://example.youtrack.cloud"
+    )
 })
 
 test("shows an error once the base URL that was typed is entered", async () => {
@@ -367,7 +372,9 @@ test("shows an error once the base URL that was typed is entered", async () => {
   await expect.element(baseURLInput).toHaveFocus()
   await expect
     .element(baseURLInput)
-    .toHaveAccessibleDescription("Enter an address that starts with https://")
+    .toHaveAccessibleDescription(
+      "Enter an address like https://example.youtrack.cloud"
+    )
 })
 
 test("shows no error for an empty base URL that is left", async () => {
@@ -385,7 +392,9 @@ test("shows an error for a stored base URL that YouTrack cannot have", async () 
 
   await expect
     .element(baseURLInput)
-    .toHaveAccessibleDescription("Enter an address that starts with https://")
+    .toHaveAccessibleDescription(
+      "Enter an address like https://example.youtrack.cloud"
+    )
 })
 
 test("shows no error once the base URL is corrected", async () => {

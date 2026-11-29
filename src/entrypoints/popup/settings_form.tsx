@@ -59,7 +59,7 @@ function BaseURLInput({ baseURL, readOnly, changeSetting }: BaseURLInputProps) {
   const error =
     baseURL === "" || BaseURL.canParse(baseURL)
       ? ""
-      : "Enter an address that starts with https://"
+      : "Enter an address like https://example.youtrack.cloud"
   const [isEntered, setIsEntered] = useState(error !== "")
   const isErrorShown = isEntered && error !== ""
 

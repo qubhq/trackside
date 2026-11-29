@@ -1,10 +1,12 @@
 import { createRoot } from "react-dom/client"
 import { defineContentScript } from "wxt/utils/define-content-script"
 
+import { YOUTRACK_CLOUD_PATTERN } from "~/utils/youtrack_api/youtrack_cloud_pattern"
+
 import { IssueBadges } from "./issue_badges"
 
 export default defineContentScript({
-  matches: ["https://*.youtrack.cloud/*"],
+  matches: [YOUTRACK_CLOUD_PATTERN],
 
   main(context) {
     const root = createRoot(document.createElement("div"))

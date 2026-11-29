@@ -58,14 +58,17 @@ test.each([
   "http://first.youtrack.cloud",
   "javascript:alert(1)",
   "https://",
-  "https://first.youtrack.cloud:99999"
+  "https://first.youtrack.cloud:99999",
+  "https://first.example.com",
+  "https://youtrack.cloud.example.com",
+  "https://notyoutrack.cloud"
 ])("rejects %j", (text) => {
   expect(BaseURL.canParse(text)).toBe(false)
   expect(() => new BaseURL(text)).toThrow(
-    `The base URL "${text}" is not an address that starts with https://`
+    `The base URL "${text}" is not an address like https://example.youtrack.cloud`
   )
 })
 
-test("can parse an address that starts with https://", () => {
+test("can parse an address of youtrack.cloud", () => {
   expect(BaseURL.canParse("https://first.youtrack.cloud")).toBe(true)
 })

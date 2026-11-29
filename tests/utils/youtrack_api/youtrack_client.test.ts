@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { beforeEach, expect, test, vi } from "vitest"
 
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
@@ -59,10 +59,6 @@ const client = new YoutrackClient(new BaseURL(BASE_URL), "first-token")
 
 beforeEach(() => {
   vi.stubGlobal("fetch", new FakeYoutrack(BASE_URL, CUSTOM_FIELDS).fetch)
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
 })
 
 test("returns the state and the priority in the colors of the project", async () => {

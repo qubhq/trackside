@@ -3,7 +3,6 @@ import { createRoot, type Root } from "react-dom/client"
 import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { browser } from "wxt/browser"
-import { fakeBrowser } from "wxt/testing/fake-browser"
 
 import { IssueBadges } from "~/entrypoints/issue_badges.content/issue_badges"
 import { SettingsStore } from "~/utils/settings/settings_store"
@@ -50,7 +49,6 @@ let root: Root
 let youtrack: FakeYoutrack
 
 beforeEach(async () => {
-  fakeBrowser.reset()
   youtrack = new FakeYoutrack(BASE_URL, CUSTOM_FIELDS)
   vi.stubGlobal("fetch", vi.fn(youtrack.fetch))
   await SettingsStore.save(SETTINGS)
@@ -65,8 +63,6 @@ afterEach(async () => {
   document.body.replaceChildren()
   document.body.removeAttribute("style")
   vi.useRealTimers()
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
 })
 
 test("shows the priority, then the state, of the issue in a swimlane", async () => {

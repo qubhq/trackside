@@ -1,5 +1,4 @@
-import { beforeEach, expect, test } from "vitest"
-import { fakeBrowser } from "wxt/testing/fake-browser"
+import { expect, test } from "vitest"
 
 import { SettingsDraft } from "~/entrypoints/popup/settings_draft"
 import { SettingsDraftStore } from "~/entrypoints/popup/settings_draft_store"
@@ -13,10 +12,6 @@ const draft = new SettingsDraft(STORED_SETTINGS).withSetting(
   "youtrackToken",
   "typed-token"
 )
-
-beforeEach(() => {
-  fakeBrowser.reset()
-})
 
 test("reads a draft as it was saved", async () => {
   await SettingsDraftStore.save(draft)

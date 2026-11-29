@@ -1,8 +1,7 @@
 import { createRoot, type Root } from "react-dom/client"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { afterEach, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { browser } from "wxt/browser"
-import { fakeBrowser } from "wxt/testing/fake-browser"
 
 import { Popup } from "~/entrypoints/popup/popup"
 import { SettingsDraft } from "~/entrypoints/popup/settings_draft"
@@ -29,15 +28,9 @@ const tokenLink = page.getByRole("link", { name: "Get Your Token here" })
 
 let root: Root
 
-beforeEach(() => {
-  fakeBrowser.reset()
-})
-
 afterEach(() => {
   root.unmount()
   document.body.replaceChildren()
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
 })
 
 test("shows the stored settings", async () => {

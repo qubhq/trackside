@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { expect, test, vi } from "vitest"
 import { browser } from "wxt/browser"
-import { fakeBrowser } from "wxt/testing/fake-browser"
 
 import { SettingsStore } from "~/utils/settings/settings_store"
 
@@ -13,15 +12,6 @@ const SETTINGS = {
   baseURL: "https://first.youtrack.cloud/",
   youtrackToken: "first-token"
 }
-
-beforeEach(() => {
-  fakeBrowser.reset()
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
-})
 
 test("reads the settings that earlier versions stored", async () => {
   await browser.storage.sync.set(STORED_SETTINGS)

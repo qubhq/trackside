@@ -1,10 +1,23 @@
-import { useStorage } from "@plasmohq/storage/hook"
+import { useEffect, useState } from "react"
 
-import { BASE_URL_KEY, YOUTRACK_TOKEN_KEY } from "~youtrack/storage_keys"
+import { SettingsStore } from "~settings/settings_store"
+import type { Settings } from "~settings/types"
 
 function IndexPopup() {
-  const [youtrackToken, setYoutrackToken] = useStorage(YOUTRACK_TOKEN_KEY, "")
-  const [baseURL, setBaseURL] = useStorage(BASE_URL_KEY, "")
+  const [settings, setSettings] = useState<Settings>({
+    baseURL: "",
+    youtrackToken: ""
+  })
+  useEffect(() => {
+    SettingsStore.read().then(setSettings)
+  }, [])
+
+  const changeSetting = (name: keyof Settings, setting: string) => {
+    setSettings({ ...settings, [name]: setting })
+    SettingsStore.save(name, setting)
+  }
+
+  const { baseURL, youtrackToken } = settings
 
   const hostname = URL.parse(baseURL)?.hostname
   const tokenUrl = hostname
@@ -31,13 +44,13 @@ function IndexPopup() {
 
       <label htmlFor="base_url">Youtrack base URL</label>
       <input
-        onChange={(e) => setBaseURL(e.target.value)}
+        onChange={(e) => changeSetting("baseURL", e.target.value)}
         id="base_url"
         value={baseURL}
       />
       <label htmlFor="youtrack_token">Insert your youtrack token</label>
       <input
-        onChange={(e) => setYoutrackToken(e.target.value)}
+        onChange={(e) => changeSetting("youtrackToken", e.target.value)}
         id="youtrack_token"
         value={youtrackToken}
       />

@@ -1,14 +1,11 @@
-import { useStorage } from "@plasmohq/storage/hook"
+import { useEffect, useState } from "react"
 import useSWR, { type SWRConfiguration } from "swr"
 
-import { BASE_URL_KEY, YOUTRACK_TOKEN_KEY } from "~youtrack/storage_keys"
+import { SettingsStore } from "~settings/settings_store"
+import type { Settings } from "~settings/types"
 import { YoutrackClient } from "~youtrack/youtrack_client"
 
-type IssueRequest = {
-  issueId: string
-  baseURL: string
-  youtrackToken: string
-}
+type IssueRequest = Settings & { issueId: string }
 
 const REQUEST_ONCE_PER_MOUNT: SWRConfiguration = {
   revalidateOnFocus: false,
@@ -18,12 +15,12 @@ const REQUEST_ONCE_PER_MOUNT: SWRConfiguration = {
 }
 
 export function useIssue(issueId: string | undefined) {
-  const [baseURL] = useStorage<string>(BASE_URL_KEY)
-  const [youtrackToken] = useStorage<string>(YOUTRACK_TOKEN_KEY)
+  const [settings, setSettings] = useState<Settings>()
+  useEffect(() => SettingsStore.watch(setSettings), [])
 
   const issueRequest =
-    issueId && baseURL && youtrackToken
-      ? { issueId, baseURL, youtrackToken }
+    issueId && settings?.baseURL && settings.youtrackToken
+      ? { issueId, ...settings }
       : null
   const { data: issue } = useSWR(
     issueRequest,

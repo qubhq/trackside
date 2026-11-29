@@ -1,0 +1,27 @@
+@import "@jetbrains/ring-ui-built/components/style.css" layer(ring-ui);
+
+body {
+  margin: 0;
+}
+
+.popup {
+  box-sizing: border-box;
+  width: 360px;
+  color: var(--ring-text-color);
+  background-color: var(--ring-content-background-color);
+  font-family: var(--ring-font-family);
+  font-size: var(--ring-font-size);
+  line-height: var(--ring-line-height);
+}
+
+.popup-header {
+  display: flex;
+  align-items: center;
+  gap: var(--ring-unit);
+  padding: calc(var(--ring-unit) * 1.5) calc(var(--ring-unit) * 2);
+  border-bottom: 1px solid var(--ring-line-color);
+}
+
+.popup-title {
+  margin: 0;
+}

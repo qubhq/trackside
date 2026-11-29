@@ -1,3 +1,5 @@
+import { ThemeProvider } from "@jetbrains/ring-ui-built/components/global/theme"
+import { H3 } from "@jetbrains/ring-ui-built/components/heading/heading"
 import { useEffect, useState } from "react"
 
 import { SettingsStore } from "~/utils/settings/settings_store"
@@ -5,7 +7,10 @@ import { SettingsStore } from "~/utils/settings/settings_store"
 import type { SettingsDraft } from "./settings_draft"
 import { SettingsDraftForm } from "./settings_draft_form"
 import { SettingsDraftStore } from "./settings_draft_store"
+import { SettingsError } from "./settings_error"
 import { SettingsForm } from "./settings_form"
+
+import "./popup.css"
 
 const EMPTY_SETTINGS = { baseURL: "", youtrackToken: "" }
 
@@ -25,20 +30,28 @@ export function Popup() {
     )
   }, [])
 
-  if (read.status === "succeeded") {
-    return <SettingsDraftForm storedDraft={read.draft} />
-  }
-
   return (
-    <SettingsForm
-      settings={EMPTY_SETTINGS}
-      message={
-        read.status === "failed"
-          ? "The settings could not be read. Open this popup again."
-          : null
-      }
-      readOnly
-    />
+    <ThemeProvider className="popup">
+      <header className="popup-header">
+        <img src="/icon/48.png" alt="" width={24} height={24} />
+        <H3 className="popup-title">Youtrack Brilliant</H3>
+      </header>
+      {read.status === "succeeded" ? (
+        <SettingsDraftForm storedDraft={read.draft} />
+      ) : (
+        <SettingsForm
+          settings={EMPTY_SETTINGS}
+          message={
+            read.status === "failed" && (
+              <SettingsError>
+                The settings could not be read. Open this popup again.
+              </SettingsError>
+            )
+          }
+          readOnly
+        />
+      )}
+    </ThemeProvider>
   )
 }
 

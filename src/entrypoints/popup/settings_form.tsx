@@ -1,14 +1,21 @@
+import { Button } from "@jetbrains/ring-ui-built/components/button/button"
+import { Input, Size } from "@jetbrains/ring-ui-built/components/input/input"
+import Link from "@jetbrains/ring-ui-built/components/link/link"
+import { type ReactNode, useId, useState } from "react"
+
 import type { Settings } from "~/utils/settings/types"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 
 import "./settings_form.css"
 
+type ChangeSetting = (name: keyof Settings, setting: string) => void
+
 type SettingsFormProps = {
   settings: Settings
-  message: string | null
+  message: ReactNode
   readOnly: boolean
   action?: () => void
-  changeSetting?: (name: keyof Settings, setting: string) => void
+  changeSetting?: ChangeSetting
 }
 
 export function SettingsForm({
@@ -18,54 +25,108 @@ export function SettingsForm({
   action,
   changeSetting
 }: SettingsFormProps) {
-  const isBaseURL = BaseURL.canParse(baseURL)
-
   return (
     <form className="settings-form" action={action}>
-      {isBaseURL && (
-        <h2>
-          Youtrack plugin{" "}
-          <a
-            href={new BaseURL(baseURL).accountSecurityURL.href}
-            target="_blank"
-            rel="noreferrer">
-            Get Your Token here
-          </a>
-        </h2>
-      )}
-
-      <label htmlFor="base_url">Youtrack base URL</label>
-      <input
-        id="base_url"
-        type="url"
-        placeholder="https://example.youtrack.cloud"
-        ref={(input) =>
-          input?.setCustomValidity(
-            isBaseURL || baseURL === ""
-              ? ""
-              : "Enter an address that starts with https://"
-          )
-        }
-        value={baseURL}
+      <BaseURLInput
+        baseURL={baseURL}
         readOnly={readOnly}
-        onChange={({ target }) => changeSetting?.("baseURL", target.value)}
+        changeSetting={changeSetting}
       />
-      <label htmlFor="youtrack_token">Insert your youtrack token</label>
-      <input
-        id="youtrack_token"
-        type="password"
-        autoComplete="off"
-        value={youtrackToken}
+      <YoutrackTokenInput
+        baseURL={baseURL}
+        youtrackToken={youtrackToken}
         readOnly={readOnly}
-        onChange={({ target }) =>
-          changeSetting?.("youtrackToken", target.value)
-        }
+        changeSetting={changeSetting}
       />
-
-      <button type="submit" disabled={readOnly}>
-        Save settings
-      </button>
-      <output>{message}</output>
+      <div className="settings-form-save">
+        <Button primary type="submit" disabled={readOnly}>
+          Save
+        </Button>
+        <output className="settings-form-message">{message}</output>
+      </div>
     </form>
+  )
+}
+
+type BaseURLInputProps = {
+  baseURL: string
+  readOnly: boolean
+  changeSetting?: ChangeSetting
+}
+
+function BaseURLInput({ baseURL, readOnly, changeSetting }: BaseURLInputProps) {
+  const errorId = useId()
+  const error =
+    baseURL === "" || BaseURL.canParse(baseURL)
+      ? ""
+      : "Enter an address that starts with https://"
+  const [isEntered, setIsEntered] = useState(error !== "")
+  const isErrorShown = isEntered && error !== ""
+
+  return (
+    <Input
+      label="YouTrack address"
+      size={Size.FULL}
+      type="url"
+      placeholder="https://example.youtrack.cloud"
+      inputRef={(input) => input?.setCustomValidity(error)}
+      value={baseURL}
+      readOnly={readOnly}
+      error={isErrorShown ? <span id={errorId}>{error}</span> : null}
+      aria-invalid={isErrorShown}
+      aria-describedby={isErrorShown ? errorId : undefined}
+      onChange={({ target }) => changeSetting?.("baseURL", target.value)}
+      onBlur={() => setIsEntered(true)}
+      onInvalid={(event) => {
+        event.preventDefault()
+        event.currentTarget.focus()
+        setIsEntered(true)
+      }}
+    />
+  )
+}
+
+type YoutrackTokenInputProps = {
+  baseURL: string
+  youtrackToken: string
+  readOnly: boolean
+  changeSetting?: ChangeSetting
+}
+
+function YoutrackTokenInput({
+  baseURL,
+  youtrackToken,
+  readOnly,
+  changeSetting
+}: YoutrackTokenInputProps) {
+  const helpId = useId()
+
+  return (
+    <Input
+      label="Permanent token"
+      size={Size.FULL}
+      type="password"
+      autoComplete="off"
+      value={youtrackToken}
+      readOnly={readOnly}
+      help={
+        <span id={helpId}>
+          Create a token with the YouTrack scope under{" "}
+          {BaseURL.canParse(baseURL) ? (
+            <Link
+              href={new BaseURL(baseURL).accountSecurityURL.href}
+              target="_blank"
+              rel="noreferrer">
+              Account Security
+            </Link>
+          ) : (
+            "Account Security in YouTrack"
+          )}
+          .
+        </span>
+      }
+      aria-describedby={helpId}
+      onChange={({ target }) => changeSetting?.("youtrackToken", target.value)}
+    />
   )
 }

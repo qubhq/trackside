@@ -11,9 +11,9 @@ const STORED_SETTINGS = {
   youtrackToken: "first-token"
 }
 
-const baseURLInput = page.getByLabelText("Youtrack base URL")
-const tokenInput = page.getByLabelText("Insert your youtrack token")
-const saveButton = page.getByRole("button", { name: "Save settings" })
+const baseURLInput = page.getByLabelText("YouTrack address")
+const tokenInput = page.getByLabelText("Permanent token")
+const saveButton = page.getByRole("button", { name: "Save" })
 const message = page.getByRole("status")
 
 let root: Root

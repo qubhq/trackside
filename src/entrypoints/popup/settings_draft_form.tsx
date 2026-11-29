@@ -5,6 +5,7 @@ import type { Settings } from "~/utils/settings/types"
 
 import { SettingsDraft } from "./settings_draft"
 import { SettingsDraftStore } from "./settings_draft_store"
+import { SettingsError } from "./settings_error"
 import { SettingsForm } from "./settings_form"
 
 type Save =
@@ -52,7 +53,9 @@ function saveMessage(draft: SettingsDraft, save: Save) {
   if (!draft.hasChanges) {
     return save.status === "succeeded" ? "Settings saved." : null
   }
-  return save.status === "failed" && save.draft === draft
-    ? "The settings could not be saved. Try again."
-    : "These settings are not saved yet."
+  return save.status === "failed" && save.draft === draft ? (
+    <SettingsError>The settings could not be saved. Try again.</SettingsError>
+  ) : (
+    "These settings are not saved yet."
+  )
 }

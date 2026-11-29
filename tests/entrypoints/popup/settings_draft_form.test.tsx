@@ -21,11 +21,11 @@ const CHANGED_SETTINGS = {
   youtrackToken: "second-token"
 }
 
-const baseURLInput = page.getByLabelText("Youtrack base URL")
-const tokenInput = page.getByLabelText("Insert your youtrack token")
-const saveButton = page.getByRole("button", { name: "Save settings" })
+const baseURLInput = page.getByLabelText("YouTrack address")
+const tokenInput = page.getByLabelText("Permanent token")
+const saveButton = page.getByRole("button", { name: "Save" })
 const saveMessage = page.getByRole("status")
-const tokenLink = page.getByRole("link", { name: "Get Your Token here" })
+const tokenLink = page.getByRole("link", { name: "Account Security" })
 
 let root: Root
 
@@ -104,11 +104,10 @@ test.each([
 
   await saveButton.click()
 
-  await expect.element(baseURLInput).toBeInvalid()
-  expect(baseURLInput.element()).toHaveProperty(
-    "validationMessage",
-    "Enter an address that starts with https://"
-  )
+  await expect.element(baseURLInput).toHaveFocus()
+  await expect
+    .element(baseURLInput)
+    .toHaveAccessibleDescription("Enter an address that starts with https://")
   expect(await SettingsStore.read()).toEqual(STORED_SETTINGS)
 })
 
@@ -337,6 +336,64 @@ test("opens the page with the tokens in a tab of its own", async () => {
   openForm(STORED_SETTINGS)
 
   await expect.element(tokenLink).toHaveAttribute("target", "_blank")
+})
+
+test("shows no error while a base URL is typed for the first time", async () => {
+  openForm(EMPTY_SETTINGS)
+
+  await userEvent.type(baseURLInput, "http")
+
+  await expect.element(baseURLInput).toHaveValue("http")
+  await expect.element(baseURLInput).not.toHaveAccessibleDescription()
+})
+
+test("shows an error once the base URL that was typed is left", async () => {
+  openForm(EMPTY_SETTINGS)
+  await userEvent.type(baseURLInput, "http")
+
+  await userEvent.click(tokenInput)
+
+  await expect
+    .element(baseURLInput)
+    .toHaveAccessibleDescription("Enter an address that starts with https://")
+})
+
+test("shows an error once the base URL that was typed is entered", async () => {
+  openForm(EMPTY_SETTINGS)
+  await userEvent.type(baseURLInput, "http")
+
+  await userEvent.keyboard("{Enter}")
+
+  await expect.element(baseURLInput).toHaveFocus()
+  await expect
+    .element(baseURLInput)
+    .toHaveAccessibleDescription("Enter an address that starts with https://")
+})
+
+test("shows no error for an empty base URL that is left", async () => {
+  openForm(EMPTY_SETTINGS)
+  await userEvent.click(baseURLInput)
+
+  await userEvent.click(tokenInput)
+
+  await expect.element(tokenInput).toHaveFocus()
+  await expect.element(baseURLInput).not.toHaveAccessibleDescription()
+})
+
+test("shows an error for a stored base URL that YouTrack cannot have", async () => {
+  openForm({ ...STORED_SETTINGS, baseURL: "http://first.youtrack.cloud" })
+
+  await expect
+    .element(baseURLInput)
+    .toHaveAccessibleDescription("Enter an address that starts with https://")
+})
+
+test("shows no error once the base URL is corrected", async () => {
+  openForm({ ...STORED_SETTINGS, baseURL: "http://first.youtrack.cloud" })
+
+  await userEvent.fill(baseURLInput, STORED_SETTINGS.baseURL)
+
+  await expect.element(baseURLInput).not.toHaveAccessibleDescription()
 })
 
 test("has no link without a base URL", async () => {

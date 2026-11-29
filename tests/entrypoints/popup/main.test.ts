@@ -22,9 +22,9 @@ test("opens with the settings that were typed and not saved", async () => {
   await import("~/entrypoints/popup/main")
 
   await expect
-    .element(page.getByLabelText("Youtrack base URL"))
+    .element(page.getByLabelText("YouTrack address"))
     .toHaveValue("https://second.youtrack.cloud")
   await expect
-    .element(page.getByLabelText("Insert your youtrack token"))
+    .element(page.getByLabelText("Permanent token"))
     .toHaveValue("first-token")
 })

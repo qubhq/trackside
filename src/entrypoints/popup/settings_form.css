@@ -1,8 +1,18 @@
 .settings-form {
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
-  min-width: 20rem;
-  min-height: 30rem;
-  padding: 16px;
+  gap: calc(var(--ring-unit) * 2);
+  padding: calc(var(--ring-unit) * 2);
+}
+
+.settings-form-save {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ring-unit) * 1.5);
+}
+
+.settings-form-message {
+  color: var(--ring-secondary-color);
+  font-size: var(--ring-font-size-smaller);
+  line-height: var(--ring-line-height-lowest);
 }

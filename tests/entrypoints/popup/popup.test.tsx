@@ -1,7 +1,7 @@
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { page } from "vitest/browser"
-import { browser } from "wxt/browser"
+import { browser, type Browser } from "wxt/browser"
 
 import { Popup } from "~/entrypoints/popup/popup"
 import { SettingsStore } from "~/utils/settings/settings_store"
@@ -9,6 +9,12 @@ import { SettingsStore } from "~/utils/settings/settings_store"
 const STORED_SETTINGS = {
   baseURL: "https://first.youtrack.cloud",
   youtrackToken: "first-token"
+}
+
+const MANIFEST: Browser.runtime.ManifestV3 = {
+  manifest_version: 3,
+  name: "First name",
+  version: "1"
 }
 
 const baseURLInput = page.getByLabelText("YouTrack address")
@@ -19,6 +25,7 @@ const message = page.getByRole("status")
 let root: Root
 
 beforeEach(async () => {
+  vi.spyOn(browser.runtime, "getManifest").mockReturnValue(MANIFEST)
   await SettingsStore.save(STORED_SETTINGS)
   const container = document.createElement("div")
   document.body.append(container)
@@ -28,6 +35,14 @@ beforeEach(async () => {
 afterEach(() => {
   root.unmount()
   document.body.replaceChildren()
+})
+
+test("shows the name of the extension", async () => {
+  root.render(<Popup />)
+
+  await expect
+    .element(page.getByRole("heading"))
+    .toHaveTextContent(MANIFEST.name)
 })
 
 test("shows the form, which cannot be changed, until the settings are read", async () => {

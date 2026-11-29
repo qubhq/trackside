@@ -1,6 +1,7 @@
 import { ThemeProvider } from "@jetbrains/ring-ui-built/components/global/theme"
 import { H3 } from "@jetbrains/ring-ui-built/components/heading/heading"
 import { useEffect, useState } from "react"
+import { browser } from "wxt/browser"
 
 import { SettingsStore } from "~/utils/settings/settings_store"
 
@@ -34,7 +35,7 @@ export function Popup() {
     <ThemeProvider className="popup">
       <header className="popup-header">
         <img src="/icon/48.png" alt="" width={24} height={24} />
-        <H3 className="popup-title">Youtrack Brilliant</H3>
+        <H3 className="popup-title">{browser.runtime.getManifest().name}</H3>
       </header>
       {read.status === "succeeded" ? (
         <SettingsDraftForm storedDraft={read.draft} />

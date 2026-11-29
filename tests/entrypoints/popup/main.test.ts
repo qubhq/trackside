@@ -1,5 +1,6 @@
-import { expect, test } from "vitest"
+import { expect, test, vi } from "vitest"
 import { page } from "vitest/browser"
+import { browser } from "wxt/browser"
 
 import { SettingsDraft } from "~/entrypoints/popup/settings_draft"
 import { SettingsDraftStore } from "~/entrypoints/popup/settings_draft_store"
@@ -17,6 +18,11 @@ test("opens with the settings that were typed and not saved", async () => {
       "https://second.youtrack.cloud"
     )
   )
+  vi.spyOn(browser.runtime, "getManifest").mockReturnValue({
+    manifest_version: 3,
+    name: "First name",
+    version: "1"
+  })
   document.body.innerHTML = '<div id="root"></div>'
 
   await import("~/entrypoints/popup/main")

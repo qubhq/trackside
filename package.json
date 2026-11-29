@@ -10,6 +10,7 @@
     "package": "wxt zip",
     "test": "vitest run",
     "typecheck": "tsc",
+    "lint": "oxlint",
     "postinstall": "wxt prepare"
   },
   "dependencies": {
@@ -24,6 +25,8 @@
     "@types/react-dom": "19.3.0",
     "@vitest/browser-playwright": "5.1.2",
     "@wxt-dev/module-react": "1.2.2",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
     "playwright": "1.65.1",
     "prettier": "3.10.1",
     "typescript": "7.0.2",

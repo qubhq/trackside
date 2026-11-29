@@ -49,6 +49,7 @@ The tests are in `tests` and run in the Google Chrome that is installed on your 
 ```bash
 pnpm test
 pnpm typecheck
+pnpm lint
 ```
 
 ## Making production build

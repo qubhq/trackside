@@ -19,7 +19,7 @@ jobs:
       - name: Install packages
         run: pnpm install --frozen-lockfile --store-dir ~/.pnpm-store
       - name: Check the extension
-        run: pnpm typecheck && pnpm test
+        run: pnpm lint && pnpm typecheck && pnpm test
       - name: Package the extension into a zip artifact
         run: pnpm package
       - name: Submit the extension to the Chrome Web Store

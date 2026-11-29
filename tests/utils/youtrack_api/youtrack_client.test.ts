@@ -428,3 +428,62 @@ test("rejects with the issue id and the status of a failed request", async () =>
     "Request for issue MISSING-1 failed with status 404"
   )
 })
+
+test("returns the user of the token", async () => {
+  const youtrack = new FakeYoutrack(BASE_URL, {})
+  youtrack.addUser("first-token", {
+    fullName: "First user",
+    avatarUrl: "/hub/api/rest/avatar/1"
+  })
+  vi.stubGlobal("fetch", youtrack.fetch)
+
+  expect(await client.currentUser()).toEqual({
+    name: "First user",
+    avatarURL: "https://first.youtrack.cloud/hub/api/rest/avatar/1"
+  })
+})
+
+test.each([
+  [401, "TokenRejectedError", "YouTrack rejected the token"],
+  [403, "TokenRejectedError", "YouTrack rejected the token"],
+  [404, "YoutrackNotFoundError", `There is no YouTrack at ${BASE_URL}`],
+  [
+    500,
+    "UserRequestError",
+    "Request for the current user failed with status 500"
+  ]
+])(
+  "rejects when the request for the user of the token fails with status %s",
+  async (status, name, message) => {
+    vi.stubGlobal("fetch", async () => new Response(null, { status }))
+
+    await expect(client.currentUser()).rejects.toMatchObject({ name, message })
+  }
+)
+
+test.each([
+  ["no JSON", "<!doctype html>"],
+  ["null", "null"],
+  ["a user without a name", JSON.stringify({ avatarUrl: "/avatar" })],
+  ["a user without an avatar", JSON.stringify({ fullName: "First user" })]
+])(
+  "rejects when the response for the user of the token is %s",
+  async (_, body) => {
+    vi.stubGlobal("fetch", async () => new Response(body))
+
+    await expect(client.currentUser()).rejects.toMatchObject({
+      name: "UserResponseError",
+      message: "The response for the current user could not be read",
+      cause: expect.any(Error)
+    })
+  }
+)
+
+test("rejects with the cause when no response arrives for the user of the token", async () => {
+  const networkError = new TypeError("Failed to fetch")
+  vi.stubGlobal("fetch", async () => {
+    throw networkError
+  })
+
+  await expect(client.currentUser()).rejects.toBe(networkError)
+})

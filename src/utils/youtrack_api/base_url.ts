@@ -30,6 +30,10 @@ export class BaseURL {
     return new URL(avatarAddress, this.origin)
   }
 
+  get currentUserURL() {
+    return new URL("/youtrack/api/users/me", this.origin)
+  }
+
   get accountSecurityURL() {
     return new URL("/youtrack/users/me?tab=account-security", this.origin)
   }

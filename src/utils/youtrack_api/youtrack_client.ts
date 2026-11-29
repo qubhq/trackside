@@ -3,6 +3,7 @@ import * as z from "zod/mini"
 import type { BaseURL } from "~/utils/youtrack_api/base_url"
 import { IssueRequestError } from "~/utils/youtrack_api/issue_request_error"
 import { IssueResponseError } from "~/utils/youtrack_api/issue_response_error"
+import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
 import type {
   Blocker,
   FieldColor,
@@ -11,6 +12,9 @@ import type {
   SubtaskProgress,
   User
 } from "~/utils/youtrack_api/types"
+import { UserRequestError } from "~/utils/youtrack_api/user_request_error"
+import { UserResponseError } from "~/utils/youtrack_api/user_response_error"
+import { YoutrackNotFoundError } from "~/utils/youtrack_api/youtrack_not_found_error"
 
 const ISSUE_FIELDS = [
   "customFields(name,value(name,fullName,avatarUrl,color(id,background,foreground)))",
@@ -18,6 +22,8 @@ const ISSUE_FIELDS = [
   "subtasks(issues(resolved))",
   "links(direction,linkType(targetToSource),issues(idReadable,summary,resolved))"
 ].join()
+
+const USER_FIELDS = "fullName,avatarUrl"
 
 // YouTrack gives a value without a color the color id "0", with the background #fff and the foreground #444.
 const NO_COLOR_ID = "0"
@@ -97,6 +103,7 @@ const issueResponseSchema = z.object({
 })
 
 type ColorResponse = z.infer<typeof colorResponseSchema>
+type UserResponse = z.infer<typeof userResponseSchema>
 type LinkResponse = z.infer<typeof linkResponseSchema>
 type IssueResponse = z.infer<typeof issueResponseSchema>
 
@@ -110,9 +117,7 @@ export class YoutrackClient {
     const url = this.baseURL.issueURL(issueId)
     url.searchParams.set("fields", ISSUE_FIELDS)
 
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${this.youtrackToken}` }
-    })
+    const response = await this.response(url)
     if (!response.ok) throw new IssueRequestError(issueId, response.status)
 
     try {
@@ -120,6 +125,26 @@ export class YoutrackClient {
     } catch (error) {
       throw new IssueResponseError(issueId, error)
     }
+  }
+
+  async currentUser(): Promise<User> {
+    const url = this.baseURL.currentUserURL
+    url.searchParams.set("fields", USER_FIELDS)
+
+    const response = await this.response(url)
+    if (!response.ok) throw this.userRequestError(response.status)
+
+    try {
+      return this.user(userResponseSchema.parse(await response.json()))
+    } catch (error) {
+      throw new UserResponseError(error)
+    }
+  }
+
+  private response(url: URL) {
+    return fetch(url, {
+      headers: { Authorization: `Bearer ${this.youtrackToken}` }
+    })
   }
 
   private issueInResponse(body: unknown): Issue {
@@ -159,10 +184,25 @@ export class YoutrackClient {
     const value = userValueResponseSchema.parse(
       this.customFieldValue(issueResponse, "Assignee")
     )
-    if (!value) return null
 
-    const { fullName, avatarUrl } = value
+    return value && this.user(value)
+  }
+
+  private user({ fullName, avatarUrl }: UserResponse): User {
     return { name: fullName, avatarURL: this.baseURL.avatarURL(avatarUrl).href }
+  }
+
+  private userRequestError(status: number) {
+    switch (status) {
+      case 401:
+      case 403:
+        return new TokenRejectedError()
+      // youtrack.cloud returns 404 for a subdomain that no YouTrack has.
+      case 404:
+        return new YoutrackNotFoundError(this.baseURL.origin)
+      default:
+        return new UserRequestError(status)
+    }
   }
 
   private customFieldValue({ customFields }: IssueResponse, fieldName: string) {

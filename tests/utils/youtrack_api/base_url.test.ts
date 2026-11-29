@@ -16,6 +16,9 @@ test.each([
   expect(baseURL.issueURL("PROJ-1").href).toBe(
     "https://first.youtrack.cloud/youtrack/api/issues/PROJ-1"
   )
+  expect(baseURL.currentUserURL.href).toBe(
+    "https://first.youtrack.cloud/youtrack/api/users/me"
+  )
   expect(baseURL.accountSecurityURL.href).toBe(
     "https://first.youtrack.cloud/youtrack/users/me?tab=account-security"
   )

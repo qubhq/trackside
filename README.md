@@ -50,6 +50,7 @@ The tests are in `tests` and run in the Google Chrome that is installed on your 
 pnpm test
 pnpm typecheck
 pnpm lint
+pnpm format:check
 ```
 
 ## Making production build

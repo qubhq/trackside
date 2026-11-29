@@ -1,0 +1,6 @@
+.agents
+.claude
+.mise
+mise.lock
+pnpm-lock.yaml
+skills-lock.json

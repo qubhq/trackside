@@ -8,6 +8,7 @@ module.exports = {
   semi: false,
   singleQuote: false,
   trailingComma: "none",
+  endOfLine: "auto",
   bracketSpacing: true,
   bracketSameLine: true,
   plugins: ["@ianvs/prettier-plugin-sort-imports"],

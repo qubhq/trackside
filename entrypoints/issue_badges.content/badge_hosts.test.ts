@@ -1,0 +1,173 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
+
+import { BadgeHosts } from "./badge_hosts"
+
+let badgeHosts: BadgeHosts
+let unsubscribe: () => void
+
+beforeEach(() => {
+  badgeHosts = new BadgeHosts(".anchor", (anchor) => anchor.textContent)
+})
+
+afterEach(() => {
+  unsubscribe()
+  document.body.replaceChildren()
+})
+
+test("has one host first in every anchor", async () => {
+  document.body.append(anchorWithText(" PROJ-1 "), anchorWithText("PROJ-2"))
+
+  await subscribe()
+
+  expect(hostedIssueIds()).toEqual(["PROJ-1", "PROJ-2"])
+  expect(hostElements()).toEqual(
+    [...document.querySelectorAll(".anchor")].map((anchor) => anchor.firstChild)
+  )
+})
+
+test("leaves the text of an anchor as it was", async () => {
+  const anchor = anchorWithText("PROJ-1")
+  document.body.append(anchor)
+
+  await subscribe()
+  badgeHosts.snapshot()[0]?.shadowRoot.append("Major")
+
+  expect(anchor.textContent).toBe("PROJ-1")
+})
+
+test("keeps the same hosts when the rest of the page changes", async () => {
+  document.body.append(anchorWithText("PROJ-1"))
+  const onHostsChange = await subscribe()
+  const hosts = badgeHosts.snapshot()
+
+  document.body.append(document.createElement("p"))
+  await vi.waitFor(() => expect(onHostsChange).toHaveBeenCalled())
+
+  expect(badgeHosts.snapshot()).toBe(hosts)
+})
+
+test("adds a host to an anchor that appears later", async () => {
+  await subscribe()
+
+  document.body.append(anchorWithText("PROJ-1"))
+
+  await vi.waitFor(() => expect(hostedIssueIds()).toEqual(["PROJ-1"]))
+})
+
+test("adds a host once an anchor contains an issue id", async () => {
+  const anchor = anchorWithText("")
+  document.body.append(anchor)
+  await subscribe()
+  expect(hostedIssueIds()).toEqual([])
+
+  anchor.textContent = "PROJ-1"
+
+  await vi.waitFor(() => expect(hostedIssueIds()).toEqual(["PROJ-1"]))
+})
+
+test("has a new host when the page writes another issue id into an anchor", async () => {
+  const anchor = anchorWithText("PROJ-1")
+  document.body.append(anchor)
+  await subscribe()
+  const firstHostId = badgeHosts.snapshot()[0]?.id
+
+  anchor.textContent = "PROJ-2"
+
+  await vi.waitFor(() => expect(hostedIssueIds()).toEqual(["PROJ-2"]))
+  expect(badgeHosts.snapshot()[0]?.id).not.toBe(firstHostId)
+})
+
+test("has a host again when the page writes the same issue id into an anchor", async () => {
+  const anchor = anchorWithText("PROJ-1")
+  document.body.append(anchor)
+  await subscribe()
+
+  anchor.textContent = "PROJ-1"
+  expect(hostElements()).toEqual([])
+
+  await vi.waitFor(() => expect(hostElements()).toHaveLength(1))
+  expect(hostedIssueIds()).toEqual(["PROJ-1"])
+})
+
+test("has no host for an anchor that the page removed", async () => {
+  const anchor = anchorWithText("PROJ-1")
+  document.body.append(anchor, anchorWithText("PROJ-2"))
+  await subscribe()
+
+  anchor.remove()
+
+  await vi.waitFor(() => expect(hostedIssueIds()).toEqual(["PROJ-2"]))
+})
+
+test("removes the host of an element that stops being an anchor", async () => {
+  const anchor = anchorWithText("PROJ-1")
+  document.body.append(anchor)
+  await subscribe()
+
+  anchor.className = ""
+  document.body.append(document.createElement("p"))
+
+  await vi.waitFor(() => expect(hostElements()).toEqual([]))
+})
+
+test("removes every host when unsubscribed", async () => {
+  document.body.append(anchorWithText("PROJ-1"), anchorWithText("PROJ-2"))
+  await subscribe()
+
+  unsubscribe()
+
+  expect(hostElements()).toEqual([])
+  expect(badgeHosts.snapshot()).toEqual([])
+})
+
+test("adds no host after being unsubscribed", async () => {
+  await subscribe()
+  unsubscribe()
+  const pageChange = vi.fn()
+  const observer = new MutationObserver(pageChange)
+  observer.observe(document.body, { childList: true })
+
+  document.body.append(anchorWithText("PROJ-1"))
+  await vi.waitFor(() => expect(pageChange).toHaveBeenCalled())
+  observer.disconnect()
+
+  expect(hostElements()).toEqual([])
+})
+
+test("has hosts again when subscribed a second time", async () => {
+  document.body.append(anchorWithText("PROJ-1"))
+  await subscribe()
+  unsubscribe()
+
+  await subscribe()
+
+  expect(hostedIssueIds()).toEqual(["PROJ-1"])
+  expect(hostElements()).toHaveLength(1)
+})
+
+async function subscribe() {
+  const onHostsChange = vi.fn()
+  unsubscribe = badgeHosts.subscribe(onHostsChange)
+
+  if (hostElements().length > 0) {
+    await vi.waitFor(() => expect(onHostsChange).toHaveBeenCalled())
+    onHostsChange.mockClear()
+  }
+
+  return onHostsChange
+}
+
+function anchorWithText(text: string) {
+  const anchor = document.createElement("a")
+  anchor.className = "anchor"
+  anchor.textContent = text
+  return anchor
+}
+
+function hostedIssueIds() {
+  return badgeHosts.snapshot().map(({ issueId }) => issueId)
+}
+
+function hostElements() {
+  return [...document.querySelectorAll("issue-badges")]
+}

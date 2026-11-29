@@ -28,6 +28,13 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 - `settings` reads and saves the settings.
 - `youtrack` requests issues from YouTrack.
 
+## Checks
+
+```bash
+pnpm test
+pnpm typecheck
+```
+
 ## Making production build
 
 Run the following:

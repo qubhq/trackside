@@ -2,7 +2,7 @@
   "name": "youtrack-brilliant",
   "version": "0.0.1",
   "description": "An extension that enhances the functionality of Youtrack and makes it a more brilliant task management tool.",
-  "packageManager": "pnpm@10.34.7",
+  "packageManager": "pnpm@12.23.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",

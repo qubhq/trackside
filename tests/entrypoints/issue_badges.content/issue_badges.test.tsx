@@ -2,6 +2,7 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { browser } from "wxt/browser"
 import { fakeBrowser } from "wxt/testing/fake-browser"
 
 import { IssueBadges } from "~/entrypoints/issue_badges.content/issue_badges"
@@ -12,6 +13,8 @@ import { FakeYoutrack } from "../../support/fake_youtrack"
 const BASE_URL = "https://first.youtrack.cloud"
 
 const SETTINGS = { baseURL: `${BASE_URL}/`, youtrackToken: "first-token" }
+
+const ONE_MINUTE_MS = 60_000
 
 const CUSTOM_FIELDS = {
   "PROJ-1": [
@@ -61,6 +64,7 @@ afterEach(async () => {
   await unload({ revalidate: false })
   document.body.replaceChildren()
   document.body.removeAttribute("style")
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -236,6 +240,41 @@ test("requests the issue again, and shows each badge once, after the token chang
   await vi.waitFor(() =>
     expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
   )
+})
+
+test("requests no issue again when something else is stored", async () => {
+  const read = vi.spyOn(SettingsStore, "read")
+  addSwimlane("PROJ-1")
+  renderBadges()
+  await vi.waitFor(() =>
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+  )
+
+  await browser.storage.sync.set({ other: "setting" })
+  await vi.waitFor(() => expect(read).toHaveResolvedTimes(2))
+  addSwimlane("PROJ-2")
+
+  await vi.waitFor(() => expect(badgeLabels()).toContain("Urgent"))
+  expect(requestedIssueIds()).toEqual(["PROJ-1", "PROJ-2"])
+})
+
+test.each([
+  ["the page is focused", ["focus"]],
+  ["the browser is online again", ["offline", "online"]]
+])("requests no issue again when %s", async (_, eventTypes) => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "Date"], shouldAdvanceTime: true })
+  addSwimlane("PROJ-1")
+  renderBadges()
+  await vi.waitFor(() =>
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+  )
+
+  vi.advanceTimersByTime(ONE_MINUTE_MS)
+  for (const type of eventTypes) window.dispatchEvent(new Event(type))
+  addSwimlane("PROJ-2")
+
+  await vi.waitFor(() => expect(badgeLabels()).toContain("Urgent"))
+  expect(requestedIssueIds()).toEqual(["PROJ-1", "PROJ-2"])
 })
 
 test("removes the badges after the token is cleared", async () => {

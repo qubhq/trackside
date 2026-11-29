@@ -42,7 +42,9 @@ export function SettingsForm({
         <Button primary type="submit" disabled={readOnly}>
           Save
         </Button>
-        <output className="settings-form-message">{message}</output>
+        <output className="settings-form-message" aria-label="Settings">
+          {message}
+        </output>
       </div>
     </form>
   )

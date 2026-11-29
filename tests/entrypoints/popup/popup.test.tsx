@@ -1,10 +1,13 @@
 import { createRoot, type Root } from "react-dom/client"
+import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { page } from "vitest/browser"
 import { browser, type Browser } from "wxt/browser"
 
 import { Popup } from "~/entrypoints/popup/popup"
 import { SettingsStore } from "~/utils/settings/settings_store"
+
+import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const STORED_SETTINGS = {
   baseURL: "https://first.youtrack.cloud",
@@ -20,11 +23,17 @@ const MANIFEST: Browser.runtime.ManifestV3 = {
 const baseURLInput = page.getByLabelText("YouTrack address")
 const tokenInput = page.getByLabelText("Permanent token")
 const saveButton = page.getByRole("button", { name: "Save" })
-const message = page.getByRole("status")
+const message = page.getByRole("status", { name: "Settings" })
 
 let root: Root
 
 beforeEach(async () => {
+  const youtrack = new FakeYoutrack(STORED_SETTINGS.baseURL, {})
+  youtrack.addUser(STORED_SETTINGS.youtrackToken, {
+    fullName: "First user",
+    avatarUrl: "/avatar/1"
+  })
+  vi.stubGlobal("fetch", youtrack.fetch)
   vi.spyOn(browser.runtime, "getManifest").mockReturnValue(MANIFEST)
   await SettingsStore.save(STORED_SETTINGS)
   const container = document.createElement("div")
@@ -35,6 +44,7 @@ beforeEach(async () => {
 afterEach(() => {
   root.unmount()
   document.body.replaceChildren()
+  unload({ revalidate: false })
 })
 
 test("shows the name of the extension", async () => {

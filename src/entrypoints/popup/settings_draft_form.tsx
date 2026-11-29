@@ -1,12 +1,17 @@
+import { Banner } from "@jetbrains/ring-ui-built/components/banner/banner"
 import { startTransition, useActionState, useState } from "react"
 
 import { SettingsStore } from "~/utils/settings/settings_store"
 import type { Settings } from "~/utils/settings/types"
 
+import { Connection } from "./connection"
+import { PendingConnection } from "./pending_connection"
 import { SettingsDraft } from "./settings_draft"
 import { SettingsDraftStore } from "./settings_draft_store"
 import { SettingsError } from "./settings_error"
 import { SettingsForm } from "./settings_form"
+
+import "./settings_draft_form.css"
 
 type Save =
   | { status: "not-requested" | "succeeded" }
@@ -40,13 +45,28 @@ export function SettingsDraftForm({ storedDraft }: SettingsDraftFormProps) {
   }
 
   return (
-    <SettingsForm
-      settings={draft.settings}
-      message={isSaving ? "Saving…" : saveMessage(draft, save)}
-      readOnly={isSaving}
-      action={saveDraft}
-      changeSetting={changeSetting}
-    />
+    <>
+      <SettingsForm
+        settings={draft.settings}
+        message={isSaving ? "Saving…" : saveMessage(draft, save)}
+        readOnly={isSaving}
+        action={saveDraft}
+        changeSetting={changeSetting}
+      />
+      <output className="settings-draft-connection" aria-label="Connection">
+        {isSaving ? <PendingConnection /> : <DraftConnection draft={draft} />}
+      </output>
+    </>
+  )
+}
+
+function DraftConnection({ draft }: { draft: SettingsDraft }) {
+  return draft.hasChanges ? (
+    <Banner inline withIcon mode="grey">
+      Save to check the connection.
+    </Banner>
+  ) : (
+    <Connection settings={draft.storedSettings} />
   )
 }
 

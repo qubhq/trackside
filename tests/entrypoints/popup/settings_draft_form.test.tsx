@@ -1,5 +1,6 @@
 import { createRoot, type Root } from "react-dom/client"
-import { afterEach, expect, test, vi } from "vitest"
+import { unload } from "swr"
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { browser } from "wxt/browser"
 
@@ -8,6 +9,8 @@ import { SettingsDraftForm } from "~/entrypoints/popup/settings_draft_form"
 import { SettingsDraftStore } from "~/entrypoints/popup/settings_draft_store"
 import { SettingsStore } from "~/utils/settings/settings_store"
 import type { Settings } from "~/utils/settings/types"
+
+import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const EMPTY_SETTINGS = { baseURL: "", youtrackToken: "" }
 
@@ -21,17 +24,37 @@ const CHANGED_SETTINGS = {
   youtrackToken: "second-token"
 }
 
+const FIRST_USER = { fullName: "First user", avatarUrl: "/avatar/1" }
+const SECOND_USER = { fullName: "Second user", avatarUrl: "/avatar/2" }
+
 const baseURLInput = page.getByLabelText("YouTrack address")
 const tokenInput = page.getByLabelText("Permanent token")
 const saveButton = page.getByRole("button", { name: "Save" })
-const saveMessage = page.getByRole("status")
+const saveMessage = page.getByRole("status", { name: "Settings" })
+const connection = page.getByRole("status", { name: "Connection" })
 const tokenLink = page.getByRole("link", { name: "Account Security" })
 
+let firstYoutrack: FakeYoutrack
+let secondYoutrack: FakeYoutrack
 let root: Root
+
+beforeEach(() => {
+  firstYoutrack = new FakeYoutrack(STORED_SETTINGS.baseURL, {})
+  firstYoutrack.addUser(STORED_SETTINGS.youtrackToken, FIRST_USER)
+  secondYoutrack = new FakeYoutrack(CHANGED_SETTINGS.baseURL, {})
+  secondYoutrack.addUser(CHANGED_SETTINGS.youtrackToken, SECOND_USER)
+
+  vi.stubGlobal("fetch", (input: URL, init: RequestInit) =>
+    input.origin === STORED_SETTINGS.baseURL
+      ? firstYoutrack.fetch(input, init)
+      : secondYoutrack.fetch(input, init)
+  )
+})
 
 afterEach(() => {
   root.unmount()
   document.body.replaceChildren()
+  unload({ revalidate: false })
 })
 
 test("shows the stored settings", async () => {
@@ -124,6 +147,9 @@ test("leaves a setting that was not typed as it is stored", async () => {
   await expect.element(saveMessage).toHaveTextContent("Settings saved.")
   expect(await SettingsStore.read()).toEqual(CHANGED_SETTINGS)
   await expect.element(tokenInput).toHaveValue(CHANGED_SETTINGS.youtrackToken)
+  await expect
+    .element(connection)
+    .toHaveTextContent("Connected as Second user.")
 })
 
 test("leaves a setting that was saved before as it is stored", async () => {
@@ -139,6 +165,9 @@ test("leaves a setting that was saved before as it is stored", async () => {
   await expect.element(saveMessage).toHaveTextContent("Settings saved.")
   expect(await SettingsStore.read()).toEqual(CHANGED_SETTINGS)
   await expect.element(tokenInput).toHaveValue(CHANGED_SETTINGS.youtrackToken)
+  await expect
+    .element(connection)
+    .toHaveTextContent("Connected as Second user.")
 })
 
 test("shows a drafted setting beside a stored setting", async () => {
@@ -412,6 +441,90 @@ test("has no link without a base URL", async () => {
 
   await expect.element(baseURLInput).toHaveValue("http://first.youtrack.cloud")
   await expect.element(tokenLink).not.toBeInTheDocument()
+})
+
+test("shows the connection of the stored settings", async () => {
+  await openForm(STORED_SETTINGS)
+
+  await expect.element(connection).toHaveTextContent("Connected as First user.")
+})
+
+test("shows no connection for settings that are not saved", async () => {
+  await openForm(STORED_SETTINGS)
+  await typeSettings(CHANGED_SETTINGS)
+
+  await expect
+    .element(connection)
+    .toHaveTextContent("Save to check the connection.")
+})
+
+test("shows the connection of the settings that were saved", async () => {
+  await openForm(STORED_SETTINGS)
+  await typeSettings(CHANGED_SETTINGS)
+
+  await saveButton.click()
+
+  await expect
+    .element(connection)
+    .toHaveTextContent("Connected as Second user.")
+})
+
+test("shows that the connection is pending while the settings are being stored", async () => {
+  const { promise: stored, resolve: finishSave } = Promise.withResolvers<void>()
+  const save = SettingsStore.save.bind(SettingsStore)
+  await openForm(STORED_SETTINGS)
+  vi.spyOn(SettingsStore, "save").mockImplementationOnce(async (settings) => {
+    await stored
+    await save(settings)
+  })
+  await typeSettings(CHANGED_SETTINGS)
+
+  await saveButton.click()
+
+  await expect.element(connection).toHaveTextContent("Connecting to YouTrack…")
+  finishSave()
+  await expect
+    .element(connection)
+    .toHaveTextContent("Connected as Second user.")
+})
+
+test("shows the connection again when the settings are changed back", async () => {
+  await openForm(STORED_SETTINGS)
+  await userEvent.type(tokenInput, "x")
+  await expect
+    .element(connection)
+    .toHaveTextContent("Save to check the connection.")
+
+  await userEvent.type(tokenInput, "{Backspace}")
+
+  await expect.element(connection).toHaveTextContent("Connected as First user.")
+})
+
+test("requests the connection again when the same settings are saved again", async () => {
+  vi.spyOn(globalThis, "reportError").mockReturnValue()
+  firstYoutrack.deleteUser(STORED_SETTINGS.youtrackToken)
+  await openForm(STORED_SETTINGS)
+  await expect
+    .element(connection.getByText("YouTrack rejected this token"))
+    .toBeVisible()
+  firstYoutrack.addUser(STORED_SETTINGS.youtrackToken, FIRST_USER)
+
+  await saveButton.click()
+
+  await expect.element(connection).toHaveTextContent("Connected as First user.")
+})
+
+test("shows which settings are missing after they are cleared", async () => {
+  await openForm(STORED_SETTINGS)
+  await typeSettings(EMPTY_SETTINGS)
+
+  await saveButton.click()
+
+  await expect
+    .element(connection)
+    .toHaveTextContent(
+      "Enter an address and a token to see badges in YouTrack."
+    )
 })
 
 async function openForm(

@@ -1,0 +1,7 @@
+.settings-draft-connection {
+  display: block;
+}
+
+.settings-draft-connection > * {
+  padding-inline: calc(var(--ring-unit) * 2);
+}

@@ -4,6 +4,7 @@ import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { browser } from "wxt/browser"
 
+import { REQUEST_INTERVAL_MS } from "~/entrypoints/issue_badges.content/hosted_issues"
 import { IssueBadges } from "~/entrypoints/issue_badges.content/issue_badges"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
@@ -12,8 +13,6 @@ import { FakeYoutrack } from "../../support/fake_youtrack"
 const BASE_URL = "https://first.youtrack.cloud"
 
 const SETTINGS = { baseURL: `${BASE_URL}/`, youtrackToken: "first-token" }
-
-const ONE_MINUTE_MS = 60_000
 
 const ISSUES = {
   "PROJ-1": {
@@ -49,6 +48,10 @@ const ISSUES = {
   "PROJ-3": {
     customFields: [{ name: "Assignee", value: { name: "First assignee" } }]
   }
+}
+
+const CHANGED_ISSUE = {
+  customFields: [{ name: "State", value: { name: "Done", color: null } }]
 }
 
 let root: Root
@@ -275,7 +278,7 @@ test("requests no issue again when something else is stored", async () => {
   renderBadges()
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
 
-  vi.advanceTimersByTime(ONE_MINUTE_MS)
+  vi.advanceTimersByTime(REQUEST_INTERVAL_MS / 2)
   await browser.storage.sync.set({ other: "setting" })
   await vi.waitFor(() => expect(read).toHaveResolvedTimes(2))
   addSwimlane("PROJ-2")
@@ -287,18 +290,64 @@ test("requests no issue again when something else is stored", async () => {
 test.each([
   ["the page is focused", ["focus"]],
   ["the browser is online again", ["offline", "online"]]
-])("requests no issue again when %s", async (_, eventTypes) => {
+])("shows the current badges of an issue when %s", async (_, eventTypes) => {
   vi.useFakeTimers({ toFake: ["setTimeout", "Date"], shouldAdvanceTime: true })
   addSwimlane("PROJ-1")
   renderBadges()
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
 
-  vi.advanceTimersByTime(ONE_MINUTE_MS)
+  youtrack.changeIssue("PROJ-1", CHANGED_ISSUE)
+  vi.advanceTimersByTime(REQUEST_INTERVAL_MS / 2)
   for (const type of eventTypes) window.dispatchEvent(new Event(type))
+
+  await expect.poll(badgeLabels).toEqual(["Done"])
+})
+
+test("shows the current badges of an issue while the page stays open", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "Date"], shouldAdvanceTime: true })
+  addSwimlane("PROJ-1")
+  renderBadges()
+  await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
+
+  youtrack.changeIssue("PROJ-1", CHANGED_ISSUE)
+  vi.advanceTimersByTime(REQUEST_INTERVAL_MS)
+  await expect.poll(badgeLabels).toEqual(["Done"])
+  youtrack.changeIssue("PROJ-1", ISSUES["PROJ-1"])
+  vi.advanceTimersByTime(REQUEST_INTERVAL_MS)
+
+  await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
+})
+
+test("requests no issue again while the page is hidden", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "Date"], shouldAdvanceTime: true })
+  addSwimlane("PROJ-1")
+  renderBadges()
+  await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
+
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden")
+  vi.advanceTimersByTime(REQUEST_INTERVAL_MS)
   addSwimlane("PROJ-2")
 
   await expect.poll(badgeLabels).toContain("Urgent")
   expect(requestedIssueIds()).toEqual(["PROJ-1", "PROJ-2"])
+})
+
+test("keeps the badges of an issue when requesting it again fails", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "Date"], shouldAdvanceTime: true })
+  const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
+  addSwimlane("PROJ-1")
+  renderBadges()
+  await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
+
+  youtrack.deleteIssue("PROJ-1")
+  vi.advanceTimersByTime(REQUEST_INTERVAL_MS)
+  await vi.waitFor(() =>
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ name: "IssueRequestError" })
+    )
+  )
+
+  expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
 })
 
 test("requests an issue once when its request fails", async () => {
@@ -308,7 +357,7 @@ test("requests an issue once when its request fails", async () => {
   renderBadges()
   await vi.waitFor(() => expect(reportError).toHaveBeenCalledOnce())
 
-  vi.advanceTimersByTime(ONE_MINUTE_MS)
+  vi.advanceTimersByTime(REQUEST_INTERVAL_MS)
   addSwimlane("PROJ-1")
 
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])

@@ -10,9 +10,10 @@ import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 import type { BadgeHosts } from "./badge_hosts"
 import { SettingsContext } from "./settings_context"
 
-const REQUEST_ONCE_PER_MOUNT: SWRConfiguration = {
-  revalidateOnFocus: false,
-  revalidateOnReconnect: false,
+export const REQUEST_INTERVAL_MS = 60_000
+
+const REQUEST_WHILE_MOUNTED: SWRConfiguration = {
+  refreshInterval: REQUEST_INTERVAL_MS,
   shouldRetryOnError: false,
   onError: (error) => reportError(error)
 }
@@ -55,7 +56,7 @@ function useIssue(issueId: string) {
   const { data: issue } = useSWR(
     { issueId, ...settings },
     requestIssue,
-    REQUEST_ONCE_PER_MOUNT
+    REQUEST_WHILE_MOUNTED
   )
 
   return issue

@@ -10,10 +10,22 @@ const FIELD_TOKEN = /[^(),]+|[()]/g
 export class FakeYoutrack {
   readonly receivedRequests: ReceivedRequest[] = []
 
+  private readonly issuesById: Record<string, FakeIssue | undefined>
+
   constructor(
     private readonly baseURL: string,
-    private readonly issuesById: Record<string, FakeIssue>
-  ) {}
+    issuesById: Record<string, FakeIssue>
+  ) {
+    this.issuesById = { ...issuesById }
+  }
+
+  changeIssue(issueId: string, issue: FakeIssue) {
+    this.issuesById[issueId] = issue
+  }
+
+  deleteIssue(issueId: string) {
+    this.issuesById[issueId] = undefined
+  }
 
   readonly fetch = async (input: URL, init: RequestInit) => {
     const request = new URLPattern(ISSUE_PATH, this.baseURL).exec(input)

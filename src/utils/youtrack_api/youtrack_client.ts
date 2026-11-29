@@ -18,21 +18,29 @@ const colorResponseSchema = z.object({
 
 const namedValueResponseSchema = z.object({
   name: z.string(),
-  color: z.optional(colorResponseSchema)
+  color: z.nullish(colorResponseSchema)
 })
 
-const otherValueResponseSchema = z.pipe(
-  z.union([z.null(), z.string(), z.number(), z.array(z.unknown())]),
+const namelessValueResponseSchema = z.pipe(
+  z.union([
+    z.undefined(),
+    z.null(),
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.array(z.unknown()),
+    z.object({ name: z.optional(z.undefined()) })
+  ]),
   z.transform(() => null)
 )
 
 const valueResponseSchema = z.union([
   namedValueResponseSchema,
-  otherValueResponseSchema
+  namelessValueResponseSchema
 ])
 
 const issueResponseSchema = z.object({
-  customFields: z.array(z.object({ name: z.string(), value: z.unknown() }))
+  customFields: z.array(z.record(z.string(), z.unknown()))
 })
 
 type ColorResponse = z.infer<typeof colorResponseSchema>
@@ -83,13 +91,15 @@ export class YoutrackClient {
     fieldName: string
   ): FieldValue | null {
     const field = customFields.find(({ name }) => name === fieldName)
-    const value = field && valueResponseSchema.parse(field.value)
+    const value = valueResponseSchema.parse(field?.value)
     if (!value) return null
 
     return { name: value.name, color: this.fieldColor(value.color) }
   }
 
-  private fieldColor(color?: ColorResponse): FieldColor | null {
+  private fieldColor(
+    color: ColorResponse | null | undefined
+  ): FieldColor | null {
     if (!color || color.id === NO_COLOR_ID) return null
 
     const { background, foreground } = color

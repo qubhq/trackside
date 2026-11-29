@@ -50,16 +50,6 @@ const CUSTOM_FIELDS = {
     }
   ],
   "OTHER-1": [{ name: "Assignee", value: { name: "First assignee" } }],
-  "TYPES-1": [
-    { name: "State", value: [{ name: "Open" }] },
-    { name: "Priority", value: 5 }
-  ],
-  "TEXT-1": [{ name: "State", value: "Open" }],
-  "PERIOD-1": [
-    { name: "Spent time", value: { minutes: 90 } },
-    { name: "Resolved", value: true },
-    { name: "State", value: { name: "Open" } }
-  ],
   "SLASH/1?fields=id#": [{ name: "State", value: { name: "Open" } }],
   "USER-1": [{ name: "State", value: { name: "First assignee" } }]
 }
@@ -110,14 +100,6 @@ test("returns no values for an issue without a state and a priority", async () =
   expect(await client.issue("OTHER-1")).toEqual({ state: null, priority: null })
 })
 
-test("returns no value for a field that holds text", async () => {
-  expect(await client.issue("TEXT-1")).toEqual({ state: null, priority: null })
-})
-
-test("returns no values for fields that hold a list or a number", async () => {
-  expect(await client.issue("TYPES-1")).toEqual({ state: null, priority: null })
-})
-
 test("returns a value of a type that is always without a color", async () => {
   const { state } = await client.issue("USER-1")
 
@@ -134,10 +116,10 @@ test.each([
   ["a page", "<!doctype html>"],
   ["no object", "null"],
   ["no custom fields", "{}"],
-  ["a custom field without a name", '{"customFields":[{"value":null}]}'],
+  ["custom fields that are no objects", '{"customFields":[1]}'],
   [
-    "a state without a name",
-    '{"customFields":[{"name":"State","value":{"id":"1"}}]}'
+    "a state whose name is not text",
+    '{"customFields":[{"name":"State","value":{"name":1}}]}'
   ],
   [
     "a priority with an incomplete color",
@@ -155,10 +137,37 @@ test.each([
   })
 })
 
-test("returns the issue when another of its fields has a value of an unknown type", async () => {
-  expect(await client.issue("PERIOD-1")).toMatchObject({
-    state: { name: "Open" },
+test.each([
+  ["has no name", { value: null }],
+  ["has null as its name", { name: null, value: null }],
+  ["has no value", { name: "Spent time" }],
+  ["has a value of an unknown type", { name: "Spent time", value: { a: 1 } }]
+])("returns the issue when another of its fields %s", async (_, field) => {
+  const customFields = [field, { name: "State", value: { name: "Open" } }]
+  vi.stubGlobal("fetch", async () => Response.json({ customFields }))
+
+  expect(await client.issue("COLOR-1")).toEqual({
+    state: { name: "Open", color: null },
     priority: null
+  })
+})
+
+test.each([
+  ["is missing", {}],
+  ["is null", { value: null }],
+  ["is text", { value: "Open" }],
+  ["is a number", { value: 5 }],
+  ["is true", { value: true }],
+  ["is a list", { value: [{ name: "Open" }] }],
+  ["is a period, without a name", { value: { minutes: 90 } }]
+])("returns the priority when the state %s", async (_, state) => {
+  const priority = { name: "Priority", value: { name: "Major", color: null } }
+  const customFields = [{ name: "State", ...state }, priority]
+  vi.stubGlobal("fetch", async () => Response.json({ customFields }))
+
+  expect(await client.issue("COLOR-1")).toEqual({
+    state: null,
+    priority: { name: "Major", color: null }
   })
 })
 

@@ -278,6 +278,12 @@ test("links to the page with the tokens of the typed base URL", async () => {
     )
 })
 
+test("opens the page with the tokens in a tab of its own", async () => {
+  openPopup(STORED_SETTINGS)
+
+  await expect.element(tokenLink).toHaveAttribute("target", "_blank")
+})
+
 test("has no link without a base URL", async () => {
   openPopup({ ...STORED_SETTINGS, baseURL: "first" })
 

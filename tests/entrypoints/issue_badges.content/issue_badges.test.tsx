@@ -243,6 +243,7 @@ test("requests the issue again, and shows each badge once, after the token chang
 })
 
 test("requests no issue again when something else is stored", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "Date"], shouldAdvanceTime: true })
   const read = vi.spyOn(SettingsStore, "read")
   addSwimlane("PROJ-1")
   renderBadges()
@@ -250,6 +251,7 @@ test("requests no issue again when something else is stored", async () => {
     expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
   )
 
+  vi.advanceTimersByTime(ONE_MINUTE_MS)
   await browser.storage.sync.set({ other: "setting" })
   await vi.waitFor(() => expect(read).toHaveResolvedTimes(2))
   addSwimlane("PROJ-2")
@@ -275,6 +277,23 @@ test.each([
 
   await vi.waitFor(() => expect(badgeLabels()).toContain("Urgent"))
   expect(requestedIssueIds()).toEqual(["PROJ-1", "PROJ-2"])
+})
+
+test("requests an issue once when its request fails", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "Date"], shouldAdvanceTime: true })
+  const reportError = vi.fn()
+  vi.stubGlobal("reportError", reportError)
+  addSwimlane("PROJ-404")
+  renderBadges()
+  await vi.waitFor(() => expect(reportError).toHaveBeenCalledOnce())
+
+  vi.advanceTimersByTime(ONE_MINUTE_MS)
+  addSwimlane("PROJ-1")
+
+  await vi.waitFor(() =>
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+  )
+  expect(requestedIssueIds()).toEqual(["PROJ-404", "PROJ-1"])
 })
 
 test("removes the badges after the token is cleared", async () => {

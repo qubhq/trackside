@@ -29,7 +29,7 @@ function IndexPopup() {
         </h2>
       )}
 
-      <label htmlFor="youtrack_token">Youtrack base URL</label>
+      <label htmlFor="base_url">Youtrack base URL</label>
       <input
         onChange={(e) => setBaseURL(e.target.value)}
         id="base_url"

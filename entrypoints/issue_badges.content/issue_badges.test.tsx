@@ -5,12 +5,13 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { fakeBrowser } from "wxt/testing/fake-browser"
 
 import { SettingsStore } from "~/settings/settings_store"
+import { FakeYoutrack } from "~/youtrack/fake_youtrack"
 
 import { IssueBadges } from "./issue_badges"
 
 const BASE_URL = "https://first.youtrack.cloud"
 
-const ISSUE_FIELDS: Record<string, object[]> = {
+const CUSTOM_FIELDS = {
   "PROJ-1": [
     { name: "State", value: { name: "Open" } },
     { name: "Priority", value: { name: "Major" } }
@@ -23,12 +24,12 @@ const ISSUE_FIELDS: Record<string, object[]> = {
 }
 
 let root: Root
-let requests: { issueId: string; authorization: string | null }[]
+let youtrack: FakeYoutrack
 
 beforeEach(async () => {
   fakeBrowser.reset()
-  requests = []
-  vi.stubGlobal("fetch", vi.fn(youtrackResponse))
+  youtrack = new FakeYoutrack(BASE_URL, CUSTOM_FIELDS)
+  vi.stubGlobal("fetch", vi.fn(youtrack.fetch))
   await SettingsStore.save("baseURL", `${BASE_URL}/`)
   await SettingsStore.save("youtrackToken", "first-token")
 })
@@ -140,7 +141,7 @@ test("requests the issue again, and shows each badge once, after the token chang
   await SettingsStore.save("youtrackToken", "second-token")
 
   await vi.waitFor(() =>
-    expect(requests).toEqual([
+    expect(youtrack.receivedRequests).toEqual([
       { issueId: "PROJ-1", authorization: "Bearer first-token" },
       { issueId: "PROJ-1", authorization: "Bearer second-token" }
     ])
@@ -236,21 +237,5 @@ function badgeClasses() {
 }
 
 function requestedIssueIds() {
-  return requests.map(({ issueId }) => issueId)
-}
-
-async function youtrackResponse(input: string, init: RequestInit) {
-  const { origin, pathname } = new URL(input)
-  const [, issueId] = pathname.match(/^\/youtrack\/api\/issues\/(.+)$/) ?? []
-  if (origin !== BASE_URL || !issueId) {
-    throw new Error(`Unexpected request to ${input}`)
-  }
-
-  const authorization = new Headers(init.headers).get("Authorization")
-  requests.push({ issueId, authorization })
-
-  const fields = ISSUE_FIELDS[issueId]
-  return fields
-    ? Response.json({ fields })
-    : new Response(null, { status: 404 })
+  return youtrack.receivedRequests.map(({ issueId }) => issueId)
 }

@@ -2,16 +2,10 @@ import { IssueRequestError } from "~/youtrack/issue_request_error"
 import type { Issue } from "~/youtrack/types"
 
 type IssueResponse = {
-  fields: { name: string; value: { name: string } | null }[]
+  customFields: { name: string; value: { name: string } | null }[]
 }
 
-const ISSUE_FIELDS =
-  "fields($type,hasStateMachine,id,isUpdatable,name," +
-  "projectCustomField($type,bundle(id),canBeEmpty,emptyFieldText," +
-  "field(fieldType(isMultiValue,valueType),id,localizedName,name,ordinal)," +
-  "id,isEstimation,isPublic,isSpentTime,ordinal,size),value($type,archived," +
-  "avatarUrl,buildIntegration,buildLink,color(background,id),description," +
-  "fullName,id,isResolved,localizedName,login,minutes,name,presentation,ringId,text))"
+const ISSUE_FIELDS = "customFields(name,value(name))"
 
 export class YoutrackClient {
   private readonly baseURL: string
@@ -42,7 +36,9 @@ export class YoutrackClient {
     }
   }
 
-  private fieldValueName({ fields }: IssueResponse, fieldName: string) {
-    return fields.find(({ name }) => name === fieldName)?.value?.name ?? null
+  private fieldValueName({ customFields }: IssueResponse, fieldName: string) {
+    return (
+      customFields.find(({ name }) => name === fieldName)?.value?.name ?? null
+    )
   }
 }

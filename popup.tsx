@@ -1,9 +1,12 @@
-import { useStorage } from "@plasmohq/storage/hook"
 import { useMemo } from "react"
 
+import { useStorage } from "@plasmohq/storage/hook"
+
+import { BASE_URL_KEY, YOUTRACK_TOKEN_KEY } from "~youtrack/storage_keys"
+
 function IndexPopup() {
-  const [youtrackToken, setYoutrackToken] = useStorage("youtrack_token", "")
-  const [baseURL, setBaseURL] = useStorage("base_url", "")
+  const [youtrackToken, setYoutrackToken] = useStorage(YOUTRACK_TOKEN_KEY, "")
+  const [baseURL, setBaseURL] = useStorage(BASE_URL_KEY, "")
 
   const tokenUrl = useMemo(() => {
     try {

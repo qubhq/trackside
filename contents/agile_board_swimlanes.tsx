@@ -1,78 +1,36 @@
-import { useStorage } from "@plasmohq/storage/hook"
-import styleText from "data-text:~/contents/statuses.css"
+import type {
+  PlasmoCSConfig,
+  PlasmoCSUIProps,
+  PlasmoGetInlineAnchorList
+} from "plasmo"
 
-import "~/contents/statuses.css"
-import type { PlasmoCSConfig, PlasmoGetInlineAnchorList } from "plasmo"
-import {
-  fields,
-  get_issue_priority_class,
-  get_issue_state_class
-} from "~youtrack/issue"
+import { PriorityBadge } from "~youtrack/priority_badge"
+import { StateBadge } from "~youtrack/state_badge"
+import { useIssue } from "~youtrack/use_issue"
+
+export { getStyle } from "~youtrack/badge_style"
 
 export const config: PlasmoCSConfig = {
   matches: ["https://*.youtrack.cloud/*"]
 }
 
-export const getInlineAnchorList: PlasmoGetInlineAnchorList = async () =>
-  document.querySelectorAll(
-    `.yt-agile-table__row-title__summary .yt-swimlane-issue-id`
+export const getInlineAnchorList: PlasmoGetInlineAnchorList = () =>
+  Array.from(
+    document.querySelectorAll(
+      `.yt-agile-table__row-title__summary .yt-swimlane-issue-id`
+    ),
+    (element) => ({ element, insertPosition: "afterbegin" })
   )
 
-export const getStyle = () => {
-  const style = document.createElement("style")
-  style.textContent = styleText
-  return style
-}
+const AgileBoardSwimlane = ({ anchor }: Required<PlasmoCSUIProps>) => {
+  const issue = useIssue(anchor.element.textContent?.trim())
 
-const AgileBoardSwimlane = ({ anchor }) => {
-  if (!anchor.element) return
-  let issueId = anchor.element.textContent.trim()
-  const [access_token] = useStorage<string>("youtrack_token")
-  const [base_url] = useStorage<string>("base_url")
-
-  if (!issueId) return
-  if (!base_url) return
-  if (!access_token) return
-
-  let yturl = base_url.endsWith("/") ? base_url.slice(0, -1) : base_url
-
-  fetch(
-    yturl +
-      "/youtrack/api/issues/" +
-      issueId +
-      "?$top=-1&$topLinks=0&fields=" +
-      fields,
-    {
-      headers: {
-        Authorization: "Bearer " + access_token,
-        "Content-Type": "application/json"
-      }
-    }
+  return (
+    <>
+      {issue?.priority && <PriorityBadge priority={issue.priority} />}
+      {issue?.state && <StateBadge state={issue.state} />}
+    </>
   )
-    .then((response) => response.json())
-    .then((data) => {
-      let state = data.fields.find((obj) => {
-        return obj.name === "State"
-      })
-
-      let priority = data.fields.find((obj) => {
-        return obj.name === "Priority"
-      })
-
-      let style = get_issue_state_class(state.value.name)
-
-      let span_state = document.createElement("span")
-      span_state.className = "ch-badge " + style
-      span_state.textContent = state.value.name
-      anchor.element.prepend(span_state)
-
-      let priority_style = get_issue_priority_class(priority.value.name)
-
-      let span_priority = document.createElement("span")
-      span_priority.className = "ch-badge " + priority_style
-      span_priority.textContent = priority.value.name
-      anchor.element.prepend(span_priority)
-    })
 }
 
 export default AgileBoardSwimlane

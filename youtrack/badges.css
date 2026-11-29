@@ -1,3 +1,10 @@
+/* Plasmo sets display: flex inline on #plasmo-inline and z-index: 2147483647 inline on #plasmo-shadow-container. */
+:host,
+#plasmo-shadow-container,
+#plasmo-inline {
+  display: contents !important;
+}
+
 .ch-badge {
   background-color: #F5F5F5FF;
   color: white;

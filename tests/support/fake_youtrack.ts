@@ -1,5 +1,7 @@
 type FieldSelection = Map<string, FieldSelection>
 
+type FakeIssue = { customFields: object[] }
+
 type ReceivedRequest = { issueId: string; authorization: string | null }
 
 const ISSUE_PATH = "/youtrack/api/issues/:issueId"
@@ -10,7 +12,7 @@ export class FakeYoutrack {
 
   constructor(
     private readonly baseURL: string,
-    private readonly customFieldsByIssueId: Record<string, object[]>
+    private readonly issuesById: Record<string, FakeIssue>
   ) {}
 
   readonly fetch = async (input: URL, init: RequestInit) => {
@@ -21,13 +23,13 @@ export class FakeYoutrack {
     const authorization = new Headers(init.headers).get("Authorization")
     this.receivedRequests.push({ issueId, authorization })
 
-    const customFields = this.customFieldsByIssueId[issueId]
-    if (!customFields) return new Response(null, { status: 404 })
+    const issue = this.issuesById[issueId]
+    if (!issue) return new Response(null, { status: 404 })
 
     const selection = this.selectionInFields(
       input.searchParams.get("fields") ?? ""
     )
-    return Response.json(this.selectedFields({ customFields }, selection))
+    return Response.json(this.selectedFields(issue, selection))
   }
 
   private selectionInFields(fields: string) {

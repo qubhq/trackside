@@ -7,58 +7,70 @@ import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
 
-const CUSTOM_FIELDS = {
-  "COLOR-1": [
-    {
-      name: "State",
-      value: {
-        name: "To Verify",
-        color: { id: "13", background: "#FFAF0F", foreground: "#523402" }
+const ISSUES = {
+  "COLOR-1": {
+    customFields: [
+      {
+        name: "State",
+        value: {
+          name: "To Verify",
+          color: { id: "13", background: "#FFAF0F", foreground: "#523402" }
+        }
+      },
+      {
+        name: "Priority",
+        value: {
+          name: "Show-stopper",
+          color: { id: "20", background: "#DB3B4B", foreground: "#fff" }
+        }
       }
-    },
-    {
-      name: "Priority",
-      value: {
-        name: "Show-stopper",
-        color: { id: "20", background: "#DB3B4B", foreground: "#fff" }
+    ]
+  },
+  "PLAIN-1": {
+    customFields: [
+      {
+        name: "State",
+        value: {
+          name: "Duplicate",
+          color: { id: "0", background: "#fff", foreground: "#444" }
+        }
+      },
+      { name: "Priority", value: null }
+    ]
+  },
+  "NULLS-1": {
+    customFields: [
+      {
+        name: "State",
+        value: {
+          name: "Open",
+          color: { id: "13", background: null, foreground: "#523402" }
+        }
+      },
+      {
+        name: "Priority",
+        value: {
+          name: "Major",
+          color: { id: "20", background: "#DB3B4B", foreground: null }
+        }
       }
-    }
-  ],
-  "PLAIN-1": [
-    {
-      name: "State",
-      value: {
-        name: "Duplicate",
-        color: { id: "0", background: "#fff", foreground: "#444" }
-      }
-    },
-    { name: "Priority", value: null }
-  ],
-  "NULLS-1": [
-    {
-      name: "State",
-      value: {
-        name: "Open",
-        color: { id: "13", background: null, foreground: "#523402" }
-      }
-    },
-    {
-      name: "Priority",
-      value: {
-        name: "Major",
-        color: { id: "20", background: "#DB3B4B", foreground: null }
-      }
-    }
-  ],
-  "OTHER-1": [{ name: "Assignee", value: { name: "First assignee" } }],
-  "SLASH/1?fields=id#": [{ name: "State", value: { name: "Open" } }],
-  "USER-1": [{ name: "State", value: { name: "First assignee" } }]
+    ]
+  },
+  "OTHER-1": {
+    customFields: [{ name: "Assignee", value: { name: "First assignee" } }]
+  },
+  "SLASH/1?fields=id#": {
+    customFields: [{ name: "State", value: { name: "Open" } }]
+  },
+  "USER-1": {
+    customFields: [{ name: "State", value: { name: "First assignee" } }]
+  }
 }
 
 const client = new YoutrackClient(new BaseURL(BASE_URL), "first-token")
 
 beforeEach(() => {
-  vi.stubGlobal("fetch", new FakeYoutrack(BASE_URL, CUSTOM_FIELDS).fetch)
+  vi.stubGlobal("fetch", new FakeYoutrack(BASE_URL, ISSUES).fetch)
 })
 
 test("returns the state and the priority in the colors of the project", async () => {

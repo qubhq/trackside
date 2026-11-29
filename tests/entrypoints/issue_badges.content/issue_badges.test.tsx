@@ -15,41 +15,47 @@ const SETTINGS = { baseURL: `${BASE_URL}/`, youtrackToken: "first-token" }
 
 const ONE_MINUTE_MS = 60_000
 
-const CUSTOM_FIELDS = {
-  "PROJ-1": [
-    {
-      name: "State",
-      value: {
-        name: "To Verify",
-        color: { id: "13", background: "#FFAF0F", foreground: "#523402" }
+const ISSUES = {
+  "PROJ-1": {
+    customFields: [
+      {
+        name: "State",
+        value: {
+          name: "To Verify",
+          color: { id: "13", background: "#FFAF0F", foreground: "#523402" }
+        }
+      },
+      {
+        name: "Priority",
+        value: {
+          name: "Show-stopper",
+          color: { id: "20", background: "#DB3B4B", foreground: "#FFFFFF" }
+        }
       }
-    },
-    {
-      name: "Priority",
-      value: {
-        name: "Show-stopper",
-        color: { id: "20", background: "#DB3B4B", foreground: "#FFFFFF" }
+    ]
+  },
+  "PROJ-2": {
+    customFields: [
+      { name: "State", value: null },
+      {
+        name: "Priority",
+        value: {
+          name: "Urgent",
+          color: { id: "0", background: "#fff", foreground: "#444" }
+        }
       }
-    }
-  ],
-  "PROJ-2": [
-    { name: "State", value: null },
-    {
-      name: "Priority",
-      value: {
-        name: "Urgent",
-        color: { id: "0", background: "#fff", foreground: "#444" }
-      }
-    }
-  ],
-  "PROJ-3": [{ name: "Assignee", value: { name: "First assignee" } }]
+    ]
+  },
+  "PROJ-3": {
+    customFields: [{ name: "Assignee", value: { name: "First assignee" } }]
+  }
 }
 
 let root: Root
 let youtrack: FakeYoutrack
 
 beforeEach(async () => {
-  youtrack = new FakeYoutrack(BASE_URL, CUSTOM_FIELDS)
+  youtrack = new FakeYoutrack(BASE_URL, ISSUES)
   vi.stubGlobal("fetch", youtrack.fetch)
   await SettingsStore.save(SETTINGS)
 })

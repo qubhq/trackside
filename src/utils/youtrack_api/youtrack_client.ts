@@ -58,10 +58,7 @@ export class YoutrackClient {
     url.searchParams.set("fields", ISSUE_FIELDS)
 
     const response = await fetch(url, {
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${this.youtrackToken}`
-      }
+      headers: { Authorization: `Bearer ${this.youtrackToken}` }
     })
     if (!response.ok) throw new IssueRequestError(issueId, response.status)
 

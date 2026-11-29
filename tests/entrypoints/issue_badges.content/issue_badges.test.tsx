@@ -222,6 +222,34 @@ test.each(["baseURL", "youtrackToken"] as const)(
   }
 )
 
+test.each(["first.youtrack.cloud", "http://first.youtrack.cloud"])(
+  "requests no issue from the base URL %s",
+  async (baseURL) => {
+    const reportError = vi.fn()
+    vi.stubGlobal("reportError", reportError)
+    await SettingsStore.save({ baseURL })
+    addSwimlane("PROJ-1")
+
+    await renderBadgesWithStoredSettings()
+
+    expect(fetch).not.toHaveBeenCalled()
+    expect(reportError).not.toHaveBeenCalled()
+  }
+)
+
+test("requests the issue from the YouTrack of a page that was pasted as the base URL", async () => {
+  await SettingsStore.save({
+    baseURL: `${BASE_URL}/youtrack/agiles/1-2/current`
+  })
+  addSwimlane("PROJ-1")
+
+  renderBadges()
+
+  await vi.waitFor(() =>
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+  )
+})
+
 test("requests the issue again, and shows each badge once, after the token changes", async () => {
   addSwimlane("PROJ-1")
   renderBadges()

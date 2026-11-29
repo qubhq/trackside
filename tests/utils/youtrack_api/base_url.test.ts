@@ -1,0 +1,59 @@
+import { expect, test } from "vitest"
+
+import { BaseURL } from "~/utils/youtrack_api/base_url"
+
+test.each([
+  "https://first.youtrack.cloud",
+  "https://first.youtrack.cloud/",
+  "HTTPS://First.YouTrack.cloud",
+  " https://first.youtrack.cloud ",
+  "https://first.youtrack.cloud/youtrack",
+  "https://first.youtrack.cloud/youtrack/agiles/1-2/current?query=a#tab",
+  "https://first-user:first-password@first.youtrack.cloud"
+])("builds the addresses of the YouTrack at %s", (text) => {
+  const baseURL = new BaseURL(text)
+
+  expect(baseURL.issueURL("PROJ-1").href).toBe(
+    "https://first.youtrack.cloud/youtrack/api/issues/PROJ-1"
+  )
+  expect(baseURL.accountSecurityURL.href).toBe(
+    "https://first.youtrack.cloud/youtrack/users/me?tab=account-security"
+  )
+})
+
+test("builds addresses with the port of the base URL", () => {
+  const baseURL = new BaseURL("https://first.youtrack.cloud:8443")
+
+  expect(baseURL.issueURL("PROJ-1").origin).toBe(
+    "https://first.youtrack.cloud:8443"
+  )
+  expect(baseURL.accountSecurityURL.origin).toBe(
+    "https://first.youtrack.cloud:8443"
+  )
+})
+
+test("encodes the separators of a URL in an issue id", () => {
+  const { pathname } = new BaseURL("https://first.youtrack.cloud").issueURL(
+    "../users/me?fields=id#"
+  )
+
+  expect(pathname).toBe("/youtrack/api/issues/..%2Fusers%2Fme%3Ffields%3Did%23")
+})
+
+test.each([
+  "",
+  "first.youtrack.cloud",
+  "http://first.youtrack.cloud",
+  "javascript:alert(1)",
+  "https://",
+  "https://first.youtrack.cloud:99999"
+])("rejects %j", (text) => {
+  expect(BaseURL.canParse(text)).toBe(false)
+  expect(() => new BaseURL(text)).toThrow(
+    `The base URL "${text}" is not an address that starts with https://`
+  )
+})
+
+test("can parse an address that starts with https://", () => {
+  expect(BaseURL.canParse("https://first.youtrack.cloud")).toBe(true)
+})

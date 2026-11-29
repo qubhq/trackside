@@ -110,6 +110,10 @@ test.each([
   await saveButton.click()
 
   await expect.element(baseURLInput).toBeInvalid()
+  expect(baseURLInput.element()).toHaveProperty(
+    "validationMessage",
+    "Enter an address that starts with https://"
+  )
   expect(await SettingsStore.read()).toEqual(STORED_SETTINGS)
 })
 
@@ -158,6 +162,29 @@ test("cannot change the settings while they are being stored", async () => {
   await expect.element(baseURLInput).toHaveAttribute("readonly")
   await expect.element(tokenInput).toHaveAttribute("readonly")
   finishSave()
+  await expect.element(saveMessage).toHaveTextContent("Settings saved.")
+})
+
+test.each([
+  "HTTPS://second.youtrack.cloud",
+  "https://second.youtrack.cloud/youtrack/agiles/1-2/current"
+])("stores the base URL %s", async (baseURL) => {
+  openPopup(EMPTY_SETTINGS)
+  await typeSettings({ ...CHANGED_SETTINGS, baseURL })
+
+  await saveButton.click()
+
+  await expect.element(saveMessage).toHaveTextContent("Settings saved.")
+  expect(await SettingsStore.read()).toEqual({ ...CHANGED_SETTINGS, baseURL })
+})
+
+test("stores a base URL that was corrected", async () => {
+  openPopup(EMPTY_SETTINGS)
+  await userEvent.fill(baseURLInput, "second.youtrack.cloud")
+  await userEvent.fill(baseURLInput, CHANGED_SETTINGS.baseURL)
+
+  await saveButton.click()
+
   await expect.element(saveMessage).toHaveTextContent("Settings saved.")
 })
 
@@ -285,9 +312,9 @@ test("opens the page with the tokens in a tab of its own", async () => {
 })
 
 test("has no link without a base URL", async () => {
-  openPopup({ ...STORED_SETTINGS, baseURL: "first" })
+  openPopup({ ...STORED_SETTINGS, baseURL: "http://first.youtrack.cloud" })
 
-  await expect.element(baseURLInput).toHaveValue("first")
+  await expect.element(baseURLInput).toHaveValue("http://first.youtrack.cloud")
   await expect.element(tokenLink).not.toBeInTheDocument()
 })
 

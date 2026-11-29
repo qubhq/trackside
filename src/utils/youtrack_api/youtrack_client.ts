@@ -1,5 +1,6 @@
 import * as z from "zod/mini"
 
+import type { BaseURL } from "~/utils/youtrack_api/base_url"
 import { IssueRequestError } from "~/utils/youtrack_api/issue_request_error"
 import { IssueResponseError } from "~/utils/youtrack_api/issue_response_error"
 import type { FieldColor, FieldValue, Issue } from "~/utils/youtrack_api/types"
@@ -47,19 +48,13 @@ type ColorResponse = z.infer<typeof colorResponseSchema>
 type IssueResponse = z.infer<typeof issueResponseSchema>
 
 export class YoutrackClient {
-  private readonly baseURL: string
-
   constructor(
-    baseURL: string,
+    private readonly baseURL: BaseURL,
     private readonly youtrackToken: string
-  ) {
-    this.baseURL = baseURL.endsWith("/") ? baseURL.slice(0, -1) : baseURL
-  }
+  ) {}
 
   async issue(issueId: string): Promise<Issue> {
-    const url = new URL(
-      `${this.baseURL}/youtrack/api/issues/${encodeURIComponent(issueId)}`
-    )
+    const url = this.baseURL.issueURL(issueId)
     url.searchParams.set("fields", ISSUE_FIELDS)
 
     const response = await fetch(url, {

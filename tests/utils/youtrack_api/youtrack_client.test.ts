@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
+import { BaseURL } from "~/utils/youtrack_api/base_url"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 
 import { FakeYoutrack } from "../../support/fake_youtrack"
@@ -54,7 +55,7 @@ const CUSTOM_FIELDS = {
   "USER-1": [{ name: "State", value: { name: "First assignee" } }]
 }
 
-const client = new YoutrackClient(`${BASE_URL}/`, "first-token")
+const client = new YoutrackClient(new BaseURL(BASE_URL), "first-token")
 
 beforeEach(() => {
   vi.stubGlobal("fetch", new FakeYoutrack(BASE_URL, CUSTOM_FIELDS).fetch)

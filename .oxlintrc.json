@@ -26,7 +26,10 @@
         "allow": ["**/*.css"]
       }
     ],
+    "react/invariant": "error",
     "react/react-in-jsx-scope": "off",
+    "react/todo": "error",
+    "react/unsupported-syntax": "error",
     "sort-imports": [
       "error",
       { "ignoreCase": true, "ignoreDeclarationSort": true }

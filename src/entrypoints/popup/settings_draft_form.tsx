@@ -20,13 +20,14 @@ export function SettingsDraftForm({ storedDraft }: SettingsDraftFormProps) {
     async () => {
       try {
         await SettingsStore.save(draft.changedSettings)
+        const storedSettings = await SettingsStore.read()
+        startTransition(() => setDraft(new SettingsDraft(storedSettings)))
       } catch (error) {
         reportError(error)
         return { status: "failed", draft }
       }
 
       SettingsDraftStore.clear().catch(reportError)
-      startTransition(() => setDraft(new SettingsDraft(draft.settings)))
       return { status: "succeeded" }
     },
     { status: "not-requested" }

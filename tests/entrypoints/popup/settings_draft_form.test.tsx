@@ -35,7 +35,7 @@ afterEach(() => {
 })
 
 test("shows the stored settings", async () => {
-  openForm(STORED_SETTINGS)
+  await openForm(STORED_SETTINGS)
 
   await expect.element(baseURLInput).toHaveValue(STORED_SETTINGS.baseURL)
   await expect.element(tokenInput).toHaveValue(STORED_SETTINGS.youtrackToken)
@@ -43,14 +43,14 @@ test("shows the stored settings", async () => {
 })
 
 test("hides the token", async () => {
-  openForm(STORED_SETTINGS)
+  await openForm(STORED_SETTINGS)
 
   await expect.element(tokenInput).toHaveAttribute("type", "password")
 })
 
 test("stores no setting while it is typed", async () => {
+  await openForm(EMPTY_SETTINGS)
   const save = vi.spyOn(browser.storage.sync, "set")
-  openForm(EMPTY_SETTINGS)
 
   await typeSettings(CHANGED_SETTINGS)
 
@@ -61,7 +61,7 @@ test("stores no setting while it is typed", async () => {
 })
 
 test("stores the typed settings when they are saved", async () => {
-  openForm(STORED_SETTINGS)
+  await openForm(STORED_SETTINGS)
   await typeSettings(CHANGED_SETTINGS)
 
   await saveButton.click()
@@ -73,7 +73,7 @@ test("stores the typed settings when they are saved", async () => {
 })
 
 test("stores the typed settings on Enter", async () => {
-  openForm(EMPTY_SETTINGS)
+  await openForm(EMPTY_SETTINGS)
   await typeSettings(CHANGED_SETTINGS)
 
   await userEvent.keyboard("{Enter}")
@@ -84,7 +84,7 @@ test("stores the typed settings on Enter", async () => {
 
 test("stores cleared settings", async () => {
   await SettingsStore.save(STORED_SETTINGS)
-  openForm(STORED_SETTINGS)
+  await openForm(STORED_SETTINGS)
   await typeSettings(EMPTY_SETTINGS)
 
   await saveButton.click()
@@ -100,7 +100,7 @@ test.each([
   "https://second.example.com"
 ])("does not store the base URL %s", async (baseURL) => {
   await SettingsStore.save(STORED_SETTINGS)
-  openForm(STORED_SETTINGS)
+  await openForm(STORED_SETTINGS)
   await typeSettings({ ...CHANGED_SETTINGS, baseURL })
 
   await saveButton.click()
@@ -115,7 +115,7 @@ test.each([
 })
 
 test("leaves a setting that was not typed as it is stored", async () => {
-  openForm(STORED_SETTINGS)
+  await openForm(STORED_SETTINGS)
   await SettingsStore.save({ youtrackToken: CHANGED_SETTINGS.youtrackToken })
   await userEvent.fill(baseURLInput, CHANGED_SETTINGS.baseURL)
 
@@ -123,10 +123,11 @@ test("leaves a setting that was not typed as it is stored", async () => {
 
   await expect.element(saveMessage).toHaveTextContent("Settings saved.")
   expect(await SettingsStore.read()).toEqual(CHANGED_SETTINGS)
+  await expect.element(tokenInput).toHaveValue(CHANGED_SETTINGS.youtrackToken)
 })
 
 test("leaves a setting that was saved before as it is stored", async () => {
-  openForm(EMPTY_SETTINGS)
+  await openForm(EMPTY_SETTINGS)
   await userEvent.fill(tokenInput, STORED_SETTINGS.youtrackToken)
   await saveButton.click()
   await expect.element(saveMessage).toHaveTextContent("Settings saved.")
@@ -137,10 +138,11 @@ test("leaves a setting that was saved before as it is stored", async () => {
 
   await expect.element(saveMessage).toHaveTextContent("Settings saved.")
   expect(await SettingsStore.read()).toEqual(CHANGED_SETTINGS)
+  await expect.element(tokenInput).toHaveValue(CHANGED_SETTINGS.youtrackToken)
 })
 
 test("shows a drafted setting beside a stored setting", async () => {
-  openForm(STORED_SETTINGS, { baseURL: CHANGED_SETTINGS.baseURL })
+  await openForm(STORED_SETTINGS, { baseURL: CHANGED_SETTINGS.baseURL })
 
   await expect.element(baseURLInput).toHaveValue(CHANGED_SETTINGS.baseURL)
   await expect.element(tokenInput).toHaveValue(STORED_SETTINGS.youtrackToken)
@@ -148,8 +150,8 @@ test("shows a drafted setting beside a stored setting", async () => {
 
 test("cannot change the settings while they are being stored", async () => {
   const { promise: stored, resolve: finishSave } = Promise.withResolvers<void>()
+  await openForm(STORED_SETTINGS)
   vi.spyOn(SettingsStore, "save").mockReturnValueOnce(stored)
-  openForm(STORED_SETTINGS)
   await typeSettings(CHANGED_SETTINGS)
 
   await saveButton.click()
@@ -166,7 +168,7 @@ test.each([
   "HTTPS://second.youtrack.cloud",
   "https://second.youtrack.cloud/youtrack/agiles/1-2/current"
 ])("stores the base URL %s", async (baseURL) => {
-  openForm(EMPTY_SETTINGS)
+  await openForm(EMPTY_SETTINGS)
   await typeSettings({ ...CHANGED_SETTINGS, baseURL })
 
   await saveButton.click()
@@ -176,7 +178,7 @@ test.each([
 })
 
 test("stores a base URL that was corrected", async () => {
-  openForm(EMPTY_SETTINGS)
+  await openForm(EMPTY_SETTINGS)
   await userEvent.fill(baseURLInput, "second.youtrack.cloud")
   await userEvent.fill(baseURLInput, CHANGED_SETTINGS.baseURL)
 
@@ -186,7 +188,7 @@ test("stores a base URL that was corrected", async () => {
 })
 
 test("shows that settings are not saved after they change again", async () => {
-  openForm(EMPTY_SETTINGS)
+  await openForm(EMPTY_SETTINGS)
   await typeSettings(STORED_SETTINGS)
   await saveButton.click()
   await expect.element(saveMessage).toHaveTextContent("Settings saved.")
@@ -201,7 +203,7 @@ test("shows that settings are not saved after they change again", async () => {
 test.each(["baseURL", "youtrackToken"] as const)(
   "shows that settings are not saved when only the %s setting changes",
   async (name) => {
-    openForm(STORED_SETTINGS)
+    await openForm(STORED_SETTINGS)
 
     await typeSettings({ ...STORED_SETTINGS, [name]: CHANGED_SETTINGS[name] })
 
@@ -212,10 +214,10 @@ test.each(["baseURL", "youtrackToken"] as const)(
 )
 
 test("keeps the typed settings, and reports why, when they cannot be stored", async () => {
+  await openForm(STORED_SETTINGS)
   const quotaError = new Error("This request exceeds the quota.")
   vi.spyOn(browser.storage.sync, "set").mockRejectedValueOnce(quotaError)
   const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
-  openForm(STORED_SETTINGS)
   await typeSettings(CHANGED_SETTINGS)
 
   await saveButton.click()
@@ -231,9 +233,9 @@ test("keeps the typed settings, and reports why, when they cannot be stored", as
 })
 
 test("shows that settings are not saved when they change after they could not be stored", async () => {
+  await openForm(STORED_SETTINGS)
   vi.spyOn(browser.storage.sync, "set").mockRejectedValueOnce(new Error())
   vi.spyOn(globalThis, "reportError").mockReturnValue()
-  openForm(STORED_SETTINGS)
   await userEvent.fill(tokenInput, "rejected-token")
   await saveButton.click()
   await expect
@@ -248,10 +250,10 @@ test("shows that settings are not saved when they change after they could not be
 })
 
 test("shows that the settings are saved, and reports why, when their draft cannot be cleared", async () => {
+  await openForm(STORED_SETTINGS)
   const clearError = new Error("The session storage is not available.")
   vi.spyOn(browser.storage.session, "remove").mockRejectedValueOnce(clearError)
   const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
-  openForm(STORED_SETTINGS)
   await typeSettings(CHANGED_SETTINGS)
 
   await saveButton.click()
@@ -262,9 +264,9 @@ test("shows that the settings are saved, and reports why, when their draft canno
 })
 
 test("stores settings that could not be stored before", async () => {
+  await openForm(STORED_SETTINGS)
   vi.spyOn(browser.storage.sync, "set").mockRejectedValueOnce(new Error())
   vi.spyOn(globalThis, "reportError").mockReturnValue()
-  openForm(STORED_SETTINGS)
   await typeSettings(CHANGED_SETTINGS)
   await saveButton.click()
   await expect
@@ -278,7 +280,7 @@ test("stores settings that could not be stored before", async () => {
 })
 
 test("drafts the settings as they are typed", async () => {
-  openForm(STORED_SETTINGS)
+  await openForm(STORED_SETTINGS)
 
   await typeSettings(CHANGED_SETTINGS)
 
@@ -290,7 +292,7 @@ test("drafts the settings as they are typed", async () => {
 })
 
 test("shows the drafted settings instead of the stored settings", async () => {
-  openForm(STORED_SETTINGS, CHANGED_SETTINGS)
+  await openForm(STORED_SETTINGS, CHANGED_SETTINGS)
 
   await expect.element(baseURLInput).toHaveValue(CHANGED_SETTINGS.baseURL)
   await expect.element(tokenInput).toHaveValue(CHANGED_SETTINGS.youtrackToken)
@@ -300,7 +302,7 @@ test("shows the drafted settings instead of the stored settings", async () => {
 })
 
 test("has no draft after the settings are saved", async () => {
-  openForm(STORED_SETTINGS)
+  await openForm(STORED_SETTINGS)
   await typeSettings(CHANGED_SETTINGS)
 
   await saveButton.click()
@@ -310,10 +312,10 @@ test("has no draft after the settings are saved", async () => {
 })
 
 test("reports a draft that cannot be stored", async () => {
+  await openForm(EMPTY_SETTINGS)
   const quotaError = new Error("This request exceeds the quota.")
   vi.spyOn(browser.storage.session, "set").mockRejectedValueOnce(quotaError)
   const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
-  openForm(EMPTY_SETTINGS)
 
   await userEvent.type(tokenInput, "t")
 
@@ -323,7 +325,7 @@ test("reports a draft that cannot be stored", async () => {
 })
 
 test("links to the page with the tokens of the typed base URL", async () => {
-  openForm(STORED_SETTINGS)
+  await openForm(STORED_SETTINGS)
 
   await typeSettings(CHANGED_SETTINGS)
 
@@ -336,13 +338,13 @@ test("links to the page with the tokens of the typed base URL", async () => {
 })
 
 test("opens the page with the tokens in a tab of its own", async () => {
-  openForm(STORED_SETTINGS)
+  await openForm(STORED_SETTINGS)
 
   await expect.element(tokenLink).toHaveAttribute("target", "_blank")
 })
 
 test("shows no error while a base URL is typed for the first time", async () => {
-  openForm(EMPTY_SETTINGS)
+  await openForm(EMPTY_SETTINGS)
 
   await userEvent.type(baseURLInput, "http")
 
@@ -351,7 +353,7 @@ test("shows no error while a base URL is typed for the first time", async () => 
 })
 
 test("shows an error once the base URL that was typed is left", async () => {
-  openForm(EMPTY_SETTINGS)
+  await openForm(EMPTY_SETTINGS)
   await userEvent.type(baseURLInput, "http")
 
   await userEvent.click(tokenInput)
@@ -364,7 +366,7 @@ test("shows an error once the base URL that was typed is left", async () => {
 })
 
 test("shows an error once the base URL that was typed is entered", async () => {
-  openForm(EMPTY_SETTINGS)
+  await openForm(EMPTY_SETTINGS)
   await userEvent.type(baseURLInput, "http")
 
   await userEvent.keyboard("{Enter}")
@@ -378,7 +380,7 @@ test("shows an error once the base URL that was typed is entered", async () => {
 })
 
 test("shows no error for an empty base URL that is left", async () => {
-  openForm(EMPTY_SETTINGS)
+  await openForm(EMPTY_SETTINGS)
   await userEvent.click(baseURLInput)
 
   await userEvent.click(tokenInput)
@@ -388,7 +390,7 @@ test("shows no error for an empty base URL that is left", async () => {
 })
 
 test("shows an error for a stored base URL that YouTrack cannot have", async () => {
-  openForm({ ...STORED_SETTINGS, baseURL: "http://first.youtrack.cloud" })
+  await openForm({ ...STORED_SETTINGS, baseURL: "http://first.youtrack.cloud" })
 
   await expect
     .element(baseURLInput)
@@ -398,7 +400,7 @@ test("shows an error for a stored base URL that YouTrack cannot have", async () 
 })
 
 test("shows no error once the base URL is corrected", async () => {
-  openForm({ ...STORED_SETTINGS, baseURL: "http://first.youtrack.cloud" })
+  await openForm({ ...STORED_SETTINGS, baseURL: "http://first.youtrack.cloud" })
 
   await userEvent.fill(baseURLInput, STORED_SETTINGS.baseURL)
 
@@ -406,16 +408,17 @@ test("shows no error once the base URL is corrected", async () => {
 })
 
 test("has no link without a base URL", async () => {
-  openForm({ ...STORED_SETTINGS, baseURL: "http://first.youtrack.cloud" })
+  await openForm({ ...STORED_SETTINGS, baseURL: "http://first.youtrack.cloud" })
 
   await expect.element(baseURLInput).toHaveValue("http://first.youtrack.cloud")
   await expect.element(tokenLink).not.toBeInTheDocument()
 })
 
-function openForm(
+async function openForm(
   storedSettings: Settings,
   typedSettings: Partial<Settings> = {}
 ) {
+  await SettingsStore.save(storedSettings)
   const container = document.createElement("div")
   document.body.append(container)
   root = createRoot(container)

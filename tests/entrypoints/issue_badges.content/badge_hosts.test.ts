@@ -51,7 +51,7 @@ test("adds a host to an anchor that appears later", async () => {
 
   document.body.append(anchorWithText("PROJ-1"))
 
-  await vi.waitFor(() => expect(hostedIssueIds()).toEqual(["PROJ-1"]))
+  await expect.poll(hostedIssueIds).toEqual(["PROJ-1"])
 })
 
 test("adds a host once an anchor contains an issue id", async () => {
@@ -62,7 +62,7 @@ test("adds a host once an anchor contains an issue id", async () => {
 
   anchor.textContent = "PROJ-1"
 
-  await vi.waitFor(() => expect(hostedIssueIds()).toEqual(["PROJ-1"]))
+  await expect.poll(hostedIssueIds).toEqual(["PROJ-1"])
 })
 
 test("has a new host when the page writes another issue id into an anchor", async () => {
@@ -73,7 +73,7 @@ test("has a new host when the page writes another issue id into an anchor", asyn
 
   anchor.textContent = "PROJ-2"
 
-  await vi.waitFor(() => expect(hostedIssueIds()).toEqual(["PROJ-2"]))
+  await expect.poll(hostedIssueIds).toEqual(["PROJ-2"])
   expect(badgeHosts.snapshot()[0]?.id).not.toBe(firstHostId)
 })
 
@@ -84,7 +84,7 @@ test("has a new host when the page rewrites the text of an anchor in place", asy
 
   anchor.lastChild!.nodeValue = "PROJ-2"
 
-  await vi.waitFor(() => expect(hostedIssueIds()).toEqual(["PROJ-2"]))
+  await expect.poll(hostedIssueIds).toEqual(["PROJ-2"])
   expect(hostElements()).toHaveLength(1)
 })
 
@@ -95,7 +95,7 @@ test("has no host once the text of an anchor is cleared in place", async () => {
 
   anchor.lastChild!.nodeValue = ""
 
-  await vi.waitFor(() => expect(hostElements()).toEqual([]))
+  await expect.poll(hostElements).toEqual([])
 })
 
 test("has a host again when the page writes the same issue id into an anchor", async () => {
@@ -106,7 +106,7 @@ test("has a host again when the page writes the same issue id into an anchor", a
   anchor.textContent = "PROJ-1"
   expect(hostElements()).toEqual([])
 
-  await vi.waitFor(() => expect(hostElements()).toHaveLength(1))
+  await expect.poll(hostElements).toHaveLength(1)
   expect(hostedIssueIds()).toEqual(["PROJ-1"])
 })
 
@@ -117,7 +117,7 @@ test("has no host for an anchor that the page removed", async () => {
 
   anchor.remove()
 
-  await vi.waitFor(() => expect(hostedIssueIds()).toEqual(["PROJ-2"]))
+  await expect.poll(hostedIssueIds).toEqual(["PROJ-2"])
 })
 
 test("removes the host of an element that stops being an anchor", async () => {
@@ -128,7 +128,7 @@ test("removes the host of an element that stops being an anchor", async () => {
   anchor.className = ""
   document.body.append(document.createElement("p"))
 
-  await vi.waitFor(() => expect(hostElements()).toEqual([]))
+  await expect.poll(hostElements).toEqual([])
 })
 
 test("removes every host when unsubscribed", async () => {

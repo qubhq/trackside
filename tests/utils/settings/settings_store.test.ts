@@ -20,6 +20,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 test("reads the settings that earlier versions stored", async () => {
@@ -83,6 +84,24 @@ test("emits the stored settings, then the settings after a change", async () => 
       ...SETTINGS,
       youtrackToken: "second-token"
     })
+  )
+})
+
+test("reports settings that cannot be read and emits the settings after a change", async () => {
+  const readError = new Error("The storage cannot be read.")
+  vi.spyOn(browser.storage.sync, "get").mockRejectedValueOnce(readError)
+  const reportError = vi.fn()
+  vi.stubGlobal("reportError", reportError)
+  const onSettings = vi.fn()
+
+  SettingsStore.watch(onSettings)
+  await vi.waitFor(() =>
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(readError)
+  )
+  await SettingsStore.save(SETTINGS)
+
+  await vi.waitFor(() =>
+    expect(onSettings).toHaveBeenCalledExactlyOnceWith(SETTINGS)
   )
 })
 

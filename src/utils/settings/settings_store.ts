@@ -29,7 +29,9 @@ export class SettingsStore {
 
   static watch(onSettings: (settings: Settings) => void) {
     const { onChanged } = browser.storage.sync
-    const emitSettings = async () => onSettings(await this.read())
+    const emitSettings = () => {
+      this.read().then(onSettings).catch(reportError)
+    }
 
     onChanged.addListener(emitSettings)
     emitSettings()

@@ -1,25 +1,42 @@
+import * as z from "zod/mini"
+
 import { IssueRequestError } from "~/utils/youtrack_api/issue_request_error"
+import { IssueResponseError } from "~/utils/youtrack_api/issue_response_error"
 import type { FieldColor, FieldValue, Issue } from "~/utils/youtrack_api/types"
-
-type FieldColorResponse = FieldColor & { id: string }
-
-type FieldValueResponse = {
-  name: string
-  color?: FieldColorResponse
-}
-
-type IssueResponse = {
-  customFields: {
-    name: string
-    value: FieldValueResponse | FieldValueResponse[] | string | number | null
-  }[]
-}
 
 const ISSUE_FIELDS =
   "customFields(name,value(name,color(id,background,foreground)))"
 
 // YouTrack gives a value without a color the color id "0", with the background #fff and the foreground #444.
 const NO_COLOR_ID = "0"
+
+const colorResponseSchema = z.object({
+  id: z.string(),
+  background: z.nullable(z.string()),
+  foreground: z.nullable(z.string())
+})
+
+const namedValueResponseSchema = z.object({
+  name: z.string(),
+  color: z.optional(colorResponseSchema)
+})
+
+const otherValueResponseSchema = z.pipe(
+  z.union([z.null(), z.string(), z.number(), z.array(z.unknown())]),
+  z.transform(() => null)
+)
+
+const valueResponseSchema = z.union([
+  namedValueResponseSchema,
+  otherValueResponseSchema
+])
+
+const issueResponseSchema = z.object({
+  customFields: z.array(z.object({ name: z.string(), value: z.unknown() }))
+})
+
+type ColorResponse = z.infer<typeof colorResponseSchema>
+type IssueResponse = z.infer<typeof issueResponseSchema>
 
 export class YoutrackClient {
   private readonly baseURL: string
@@ -45,7 +62,16 @@ export class YoutrackClient {
     })
     if (!response.ok) throw new IssueRequestError(issueId, response.status)
 
-    const issueResponse: IssueResponse = await response.json()
+    try {
+      return this.issueInResponse(await response.json())
+    } catch (error) {
+      throw new IssueResponseError(issueId, error)
+    }
+  }
+
+  private issueInResponse(body: unknown): Issue {
+    const issueResponse = issueResponseSchema.parse(body)
+
     return {
       state: this.fieldValue(issueResponse, "State"),
       priority: this.fieldValue(issueResponse, "Priority")
@@ -56,16 +82,17 @@ export class YoutrackClient {
     { customFields }: IssueResponse,
     fieldName: string
   ): FieldValue | null {
-    const value = customFields.find(({ name }) => name === fieldName)?.value
-    if (!value || typeof value !== "object" || Array.isArray(value)) return null
+    const field = customFields.find(({ name }) => name === fieldName)
+    const value = field && valueResponseSchema.parse(field.value)
+    if (!value) return null
 
     return { name: value.name, color: this.fieldColor(value.color) }
   }
 
-  private fieldColor(color?: FieldColorResponse): FieldColor | null {
+  private fieldColor(color?: ColorResponse): FieldColor | null {
     if (!color || color.id === NO_COLOR_ID) return null
 
     const { background, foreground } = color
-    return { background, foreground }
+    return background && foreground ? { background, foreground } : null
   }
 }

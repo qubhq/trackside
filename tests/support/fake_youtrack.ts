@@ -1,5 +1,3 @@
-type JSONValue = string | number | null | JSONValue[] | JSONObject
-type JSONObject = { [name: string]: JSONValue }
 type FieldSelection = Map<string, FieldSelection>
 
 type ReceivedRequest = { issueId: string; authorization: string | null }
@@ -12,7 +10,7 @@ export class FakeYoutrack {
 
   constructor(
     private readonly baseURL: string,
-    private readonly customFieldsByIssueId: Record<string, JSONObject[]>
+    private readonly customFieldsByIssueId: Record<string, object[]>
   ) {}
 
   readonly fetch = async (input: URL, init: RequestInit) => {
@@ -49,10 +47,7 @@ export class FakeYoutrack {
     return root
   }
 
-  private selectedFields(
-    value: JSONValue,
-    selection: FieldSelection
-  ): JSONValue {
+  private selectedFields(value: unknown, selection: FieldSelection): unknown {
     if (Array.isArray(value)) {
       return value.map((item) => this.selectedFields(item, selection))
     }

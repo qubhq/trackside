@@ -33,10 +33,32 @@ const CUSTOM_FIELDS = {
     },
     { name: "Priority", value: null }
   ],
+  "NULLS-1": [
+    {
+      name: "State",
+      value: {
+        name: "Open",
+        color: { id: "13", background: null, foreground: "#523402" }
+      }
+    },
+    {
+      name: "Priority",
+      value: {
+        name: "Major",
+        color: { id: "20", background: "#DB3B4B", foreground: null }
+      }
+    }
+  ],
   "OTHER-1": [{ name: "Assignee", value: { name: "First assignee" } }],
   "TYPES-1": [
     { name: "State", value: [{ name: "Open" }] },
     { name: "Priority", value: 5 }
+  ],
+  "TEXT-1": [{ name: "State", value: "Open" }],
+  "PERIOD-1": [
+    { name: "Spent time", value: { minutes: 90 } },
+    { name: "Resolved", value: true },
+    { name: "State", value: { name: "Open" } }
   ],
   "SLASH/1?fields=id#": [{ name: "State", value: { name: "Open" } }],
   "USER-1": [{ name: "State", value: { name: "First assignee" } }]
@@ -71,6 +93,13 @@ test("returns a value that is without a color in the project", async () => {
   expect(state).toEqual({ name: "Duplicate", color: null })
 })
 
+test("returns a value without a color when a part of its color is null", async () => {
+  expect(await client.issue("NULLS-1")).toEqual({
+    state: { name: "Open", color: null },
+    priority: { name: "Major", color: null }
+  })
+})
+
 test("returns no value for a field that is empty", async () => {
   const { priority } = await client.issue("PLAIN-1")
 
@@ -79,6 +108,10 @@ test("returns no value for a field that is empty", async () => {
 
 test("returns no values for an issue without a state and a priority", async () => {
   expect(await client.issue("OTHER-1")).toEqual({ state: null, priority: null })
+})
+
+test("returns no value for a field that holds text", async () => {
+  expect(await client.issue("TEXT-1")).toEqual({ state: null, priority: null })
 })
 
 test("returns no values for fields that hold a list or a number", async () => {
@@ -95,6 +128,38 @@ test("requests an issue whose id contains the separators of a URL", async () => 
   const { state } = await client.issue("SLASH/1?fields=id#")
 
   expect(state).toEqual({ name: "Open", color: null })
+})
+
+test.each([
+  ["a page", "<!doctype html>"],
+  ["no object", "null"],
+  ["no custom fields", "{}"],
+  ["a custom field without a name", '{"customFields":[{"value":null}]}'],
+  [
+    "a state without a name",
+    '{"customFields":[{"name":"State","value":{"id":"1"}}]}'
+  ],
+  [
+    "a priority with an incomplete color",
+    '{"customFields":[{"name":"Priority","value":{"name":"Major","color":{"id":"20"}}}]}'
+  ]
+])("rejects with the issue id when the response is %s", async (_, body) => {
+  vi.stubGlobal("fetch", async () => new Response(body))
+
+  const error = await client.issue("COLOR-1").catch((error: unknown) => error)
+
+  expect(error).toMatchObject({
+    name: "IssueResponseError",
+    message: "The response for issue COLOR-1 could not be read",
+    cause: expect.any(Error)
+  })
+})
+
+test("returns the issue when another of its fields has a value of an unknown type", async () => {
+  expect(await client.issue("PERIOD-1")).toMatchObject({
+    state: { name: "Open" },
+    priority: null
+  })
 })
 
 test("rejects with the issue id and the status of a failed request", async () => {

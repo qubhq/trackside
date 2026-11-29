@@ -1,36 +1,29 @@
 {
   "name": "youtrack-brilliant",
-  "displayName": "Youtrack Brilliant",
   "version": "0.0.1",
   "description": "An extension that enhances the functionality of Youtrack and makes it a more brilliant task management tool.",
-  "author": "alex@brilliantov.me",
   "packageManager": "pnpm@10.34.7",
+  "type": "module",
   "scripts": {
-    "dev": "plasmo dev",
-    "build": "plasmo build",
-    "package": "plasmo package"
+    "dev": "wxt",
+    "build": "wxt build",
+    "package": "wxt zip",
+    "typecheck": "tsc",
+    "postinstall": "wxt prepare"
   },
   "dependencies": {
-    "plasmo": "0.90.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "swr": "2.5.1"
   },
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "4.7.1",
-    "@types/chrome": "0.3.9",
-    "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@wxt-dev/module-react": "1.2.2",
     "prettier": "3.10.1",
-    "typescript": "7.0.2"
-  },
-  "manifest": {
-    "host_permissions": [
-      "https://*/*"
-    ],
-    "permissions": [
-      "storage"
-    ]
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "wxt": "0.21.5"
   }
 }

@@ -1,4 +1,4 @@
-This is a [Plasmo extension](https://docs.plasmo.com/) project bootstrapped with [`plasmo init`](https://www.npmjs.com/package/plasmo).
+Youtrack Brilliant is a browser extension built with [WXT](https://wxt.dev).
 
 ## Getting Started
 
@@ -19,11 +19,14 @@ pnpm install
 pnpm dev
 ```
 
-Open your browser and load the appropriate development build. For example, if you are developing for the chrome browser, using manifest v3, use: `build/chrome-mv3-dev`.
+Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popup and the content script update as you change them.
 
-You can start editing the popup by modifying `popup.tsx`. It should auto-update as you make changes. To add an options page, simply add a `options.tsx` file to the root of the project, with a react component default exported. Likewise to add a content page, add a `content.ts` file to the root of the project, importing some module and do some logic, then reload the extension on your browser.
+## Structure
 
-For further guidance, [visit our Documentation](https://docs.plasmo.com/)
+- `entrypoints/popup` is the popup where the settings are entered.
+- `entrypoints/issue_badges.content` is the content script that shows the state and the priority of issues in YouTrack.
+- `settings` reads and saves the settings.
+- `youtrack` requests issues from YouTrack.
 
 ## Making production build
 
@@ -33,8 +36,12 @@ Run the following:
 pnpm build
 ```
 
-This should create a production bundle for your extension, ready to be zipped and published to the stores.
+This creates a production bundle in `.output/chrome-mv3`. To create the zip that is published to the store, run:
 
-## Submit to the webstores
+```bash
+pnpm package
+```
 
-The easiest way to deploy your Plasmo extension is to use the built-in [bpp](https://bpp.browser.market) GitHub action. Prior to using this action however, make sure to build your extension and upload the first version to the store to establish the basic credentials. Then, simply follow [this setup instruction](https://docs.plasmo.com/framework/workflows/submit) and you should be on your way for automated submission!
+## Submit to the Chrome Web Store
+
+Upload the first version to the store by hand. After that, the `Submit to Web Store` workflow submits new versions.

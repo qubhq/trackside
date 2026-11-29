@@ -1,4 +1,6 @@
-import type { Settings } from "~settings/types"
+import { browser } from "wxt/browser"
+
+import type { Settings } from "~/settings/types"
 
 const STORAGE_KEYS = {
   baseURL: "base_url",
@@ -7,7 +9,7 @@ const STORAGE_KEYS = {
 
 export class SettingsStore {
   static async read(): Promise<Settings> {
-    const stored = await chrome.storage.sync.get(Object.values(STORAGE_KEYS))
+    const stored = await browser.storage.sync.get(Object.values(STORAGE_KEYS))
 
     return {
       baseURL: this.settingInJSON(stored[STORAGE_KEYS.baseURL]),
@@ -16,13 +18,13 @@ export class SettingsStore {
   }
 
   static async save(name: keyof Settings, setting: string) {
-    await chrome.storage.sync.set({
+    await browser.storage.sync.set({
       [STORAGE_KEYS[name]]: JSON.stringify(setting)
     })
   }
 
   static watch(onSettings: (settings: Settings) => void) {
-    const { onChanged } = chrome.storage.sync
+    const { onChanged } = browser.storage.sync
     const emitSettings = async () => onSettings(await this.read())
 
     onChanged.addListener(emitSettings)

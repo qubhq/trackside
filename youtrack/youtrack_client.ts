@@ -1,9 +1,5 @@
-import { IssueRequestError } from "~youtrack/issue_request_error"
-
-type Issue = {
-  state: string | null
-  priority: string | null
-}
+import { IssueRequestError } from "~/youtrack/issue_request_error"
+import type { Issue } from "~/youtrack/types"
 
 type IssueResponse = {
   fields: { name: string; value: { name: string } | null }[]

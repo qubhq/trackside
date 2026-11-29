@@ -1,16 +1,10 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
-import { SettingsStore } from "~settings/settings_store"
-import type { Settings } from "~settings/types"
+import { SettingsStore } from "~/settings/settings_store"
+import type { Settings } from "~/settings/types"
 
-function IndexPopup() {
-  const [settings, setSettings] = useState<Settings>({
-    baseURL: "",
-    youtrackToken: ""
-  })
-  useEffect(() => {
-    SettingsStore.read().then(setSettings)
-  }, [])
+export function Popup({ storedSettings }: { storedSettings: Settings }) {
+  const [settings, setSettings] = useState(storedSettings)
 
   const changeSetting = (name: keyof Settings, setting: string) => {
     setSettings({ ...settings, [name]: setting })
@@ -57,5 +51,3 @@ function IndexPopup() {
     </div>
   )
 }
-
-export default IndexPopup

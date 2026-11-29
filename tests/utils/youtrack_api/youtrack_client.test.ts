@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { FakeYoutrack } from "./fake_youtrack"
-import { YoutrackClient } from "./youtrack_client"
+import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
+
+import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
 

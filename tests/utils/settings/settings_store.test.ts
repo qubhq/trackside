@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { browser } from "wxt/browser"
 import { fakeBrowser } from "wxt/testing/fake-browser"
 
-import { SettingsStore } from "./settings_store"
+import { SettingsStore } from "~/utils/settings/settings_store"
 
 const STORED_SETTINGS = {
   base_url: '"https://first.youtrack.cloud/"',

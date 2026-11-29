@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { BadgeHosts } from "./badge_hosts"
+import { BadgeHosts } from "~/entrypoints/issue_badges.content/badge_hosts"
 
 let badgeHosts: BadgeHosts
 let unsubscribe: () => void

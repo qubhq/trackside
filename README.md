@@ -32,6 +32,8 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 
 ## Checks
 
+The tests are in `tests` and run in the Google Chrome that is installed on your machine.
+
 ```bash
 pnpm test
 pnpm typecheck

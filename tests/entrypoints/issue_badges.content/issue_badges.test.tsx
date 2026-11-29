@@ -4,10 +4,10 @@ import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { fakeBrowser } from "wxt/testing/fake-browser"
 
+import { IssueBadges } from "~/entrypoints/issue_badges.content/issue_badges"
 import { SettingsStore } from "~/utils/settings/settings_store"
-import { FakeYoutrack } from "~/utils/youtrack_api/fake_youtrack"
 
-import { IssueBadges } from "./issue_badges"
+import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
 
@@ -59,6 +59,7 @@ afterEach(async () => {
   )
   await unload({ revalidate: false })
   document.body.replaceChildren()
+  document.body.removeAttribute("style")
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -80,20 +81,50 @@ test("shows the badges in the colors of the project", async () => {
 
   await vi.waitFor(() =>
     expect(badgeColors()).toEqual([
-      { background: "#DB3B4B", border: "#DB3B4B", foreground: "#FFFFFF" },
-      { background: "#FFAF0F", border: "#FFAF0F", foreground: "#523402" }
+      {
+        background: "rgb(219, 59, 75)",
+        border: "rgb(219, 59, 75)",
+        foreground: "rgb(255, 255, 255)"
+      },
+      {
+        background: "rgb(255, 175, 15)",
+        border: "rgb(255, 175, 15)",
+        foreground: "rgb(82, 52, 2)"
+      }
     ])
   )
 })
 
-test("gives no color of its own to a badge whose value is without a color", async () => {
+test("shows a badge whose value is without a color in the colors of the page", async () => {
+  document.body.style.setProperty("--ring-content-background-color", "#010203")
+  document.body.style.setProperty("--ring-borders-color", "#040506")
+  document.body.style.setProperty("--ring-text-color", "#070809")
   addSwimlane("PROJ-2")
 
   renderBadges()
 
-  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Urgent"]))
-  expect(badgeColors()).toEqual([
-    { background: "", border: "", foreground: "" }
+  await vi.waitFor(() =>
+    expect(badgeColors()).toEqual([
+      {
+        background: "rgb(1, 2, 3)",
+        border: "rgb(4, 5, 6)",
+        foreground: "rgb(7, 8, 9)"
+      }
+    ])
+  )
+})
+
+test("keeps the line through a resolved issue off its badges", async () => {
+  addSwimlane("PROJ-1").style.textDecoration = "line-through"
+
+  renderBadges()
+
+  await vi.waitFor(() =>
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+  )
+  expect(badges().map((badge) => getComputedStyle(badge).display)).toEqual([
+    "inline-block",
+    "inline-block"
   ])
 })
 
@@ -297,11 +328,14 @@ function badgeLabels() {
 }
 
 function badgeColors() {
-  return badges().map(({ style }) => ({
-    background: style.backgroundColor,
-    border: style.borderColor,
-    foreground: style.color
-  }))
+  return badges().map((badge) => {
+    const { backgroundColor, borderColor, color } = getComputedStyle(badge)
+    return {
+      background: backgroundColor,
+      border: borderColor,
+      foreground: color
+    }
+  })
 }
 
 function requestedIssueIds() {

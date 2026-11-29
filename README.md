@@ -40,6 +40,13 @@ The styles are plain CSS files. A library that inserts styles at runtime, such a
 - A value that YouTrack returns, such as the color of a state, is set with the `style` prop. All other styles are in the CSS file.
 - In the popup, a component imports the CSS file beside it. Once its classes collide with another component's, rename the file to `.module.css`.
 
+## React Compiler
+
+The [React Compiler](https://react.dev/learn/react-compiler) memoizes the components and the hooks, so they need no `useMemo` and no `useCallback`. `react_compiler.ts` adds it to the build, the development server and the tests. Vitest does not read the Vite plugins of `wxt.config.ts`, so `vitest.config.ts` adds it too.
+
+- `HostedIssue` still needs `memo`. The compiler caches the list of hosted issues as a whole, so without `memo` one new row renders `HostedIssue` for every row.
+- The compiler skips code that it does not support, without an error. `pnpm check` reports such code.
+
 ## Icon
 
 The sources are in `assets/icon`: `icon.svg`, `icon_small.svg` for 16 and 32 pixels, and the one-color `icon_dark.svg` and `icon_light.svg`. The browser uses the PNG files in `public/icon`. After changing a source, export them with [librsvg](https://wiki.gnome.org/Projects/LibRsvg):

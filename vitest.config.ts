@@ -2,6 +2,8 @@ import { playwright } from "@vitest/browser-playwright"
 import { defineConfig, type Plugin } from "vitest/config"
 import { WxtVitest } from "wxt/testing/vitest-plugin"
 
+import { reactCompiler } from "./react_compiler.ts"
+
 // WxtVitest sets up the tests in a virtual module, which Vitest cannot load in a browser.
 const setupInBrowser: Plugin = {
   name: "setup-in-browser",
@@ -12,7 +14,7 @@ const setupInBrowser: Plugin = {
 }
 
 export default defineConfig({
-  plugins: [WxtVitest(), setupInBrowser],
+  plugins: [reactCompiler(), WxtVitest(), setupInBrowser],
   test: {
     restoreMocks: true,
     unstubGlobals: true,

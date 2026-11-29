@@ -20,8 +20,11 @@
   },
   "ignorePatterns": [
     ".agents",
+    ".ai",
     ".claude",
     ".mise",
+    "AGENTS.md",
+    "CLAUDE.md",
     "mise.lock",
     "pnpm-lock.yaml",
     "skills-lock.json"

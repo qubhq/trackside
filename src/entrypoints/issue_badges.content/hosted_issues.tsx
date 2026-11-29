@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ComponentType } from "react"
+import { memo, useSyncExternalStore, type ComponentType } from "react"
 import { createPortal } from "react-dom"
 
 import type { Issue } from "~/utils/youtrack_api/types"
@@ -30,8 +30,11 @@ type HostedIssueProps = {
   Badges: IssueBadgesComponent
 }
 
-function HostedIssue({ issueId, Badges }: HostedIssueProps) {
+const HostedIssue = memo(function HostedIssue({
+  issueId,
+  Badges
+}: HostedIssueProps) {
   const issue = useIssue(issueId)
 
   return issue && <Badges issue={issue} />
-}
+})

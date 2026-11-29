@@ -1,4 +1,3 @@
-import type { Settings } from "~/utils/settings/types"
 import type { Issue } from "~/utils/youtrack_api/types"
 
 import { BadgeHosts } from "./badge_hosts"
@@ -10,14 +9,8 @@ const SUBTASK_HOSTS = new BadgeHosts(
   (anchor) => anchor.querySelector("[data-test~=item-id-link]")?.textContent
 )
 
-export function IssuePageSubtasks({ settings }: { settings: Settings }) {
-  return (
-    <HostedIssues
-      badgeHosts={SUBTASK_HOSTS}
-      settings={settings}
-      Badges={SubtaskBadges}
-    />
-  )
+export function IssuePageSubtasks() {
+  return <HostedIssues badgeHosts={SUBTASK_HOSTS} Badges={SubtaskBadges} />
 }
 
 function SubtaskBadges({ issue }: { issue: Issue }) {

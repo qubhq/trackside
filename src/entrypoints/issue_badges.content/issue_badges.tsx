@@ -5,6 +5,7 @@ import type { Settings } from "~/utils/settings/types"
 
 import { AgileBoardSwimlanes } from "./agile_board_swimlanes"
 import { IssuePageSubtasks } from "./issue_page_subtasks"
+import { SettingsContext } from "./settings_context"
 
 export function IssueBadges() {
   const [settings, setSettings] = useState<Settings>()
@@ -13,9 +14,9 @@ export function IssueBadges() {
   if (!settings?.baseURL || !settings.youtrackToken) return null
 
   return (
-    <>
-      <AgileBoardSwimlanes settings={settings} />
-      <IssuePageSubtasks settings={settings} />
-    </>
+    <SettingsContext value={settings}>
+      <AgileBoardSwimlanes />
+      <IssuePageSubtasks />
+    </SettingsContext>
   )
 }

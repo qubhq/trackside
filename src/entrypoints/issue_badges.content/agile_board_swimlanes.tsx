@@ -1,4 +1,3 @@
-import type { Settings } from "~/utils/settings/types"
 import type { Issue } from "~/utils/youtrack_api/types"
 
 import { BadgeHosts } from "./badge_hosts"
@@ -10,14 +9,8 @@ const SWIMLANE_HOSTS = new BadgeHosts(
   (anchor) => anchor.textContent
 )
 
-export function AgileBoardSwimlanes({ settings }: { settings: Settings }) {
-  return (
-    <HostedIssues
-      badgeHosts={SWIMLANE_HOSTS}
-      settings={settings}
-      Badges={SwimlaneBadges}
-    />
-  )
+export function AgileBoardSwimlanes() {
+  return <HostedIssues badgeHosts={SWIMLANE_HOSTS} Badges={SwimlaneBadges} />
 }
 
 function SwimlaneBadges({ issue }: { issue: Issue }) {

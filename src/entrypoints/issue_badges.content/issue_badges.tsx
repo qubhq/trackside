@@ -5,7 +5,7 @@ import type { Settings } from "~/utils/settings/types"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 
 import { AgileBoardSwimlanes } from "./agile_board_swimlanes"
-import { IssuePageSubtasks } from "./issue_page_subtasks"
+import { IssuePageLinkedIssues } from "./issue_page_linked_issues"
 import { SettingsContext } from "./settings_context"
 
 export function IssueBadges({ pageOrigin }: { pageOrigin: string }) {
@@ -17,7 +17,7 @@ export function IssueBadges({ pageOrigin }: { pageOrigin: string }) {
   return (
     <SettingsContext value={settings}>
       <AgileBoardSwimlanes />
-      <IssuePageSubtasks />
+      <IssuePageLinkedIssues />
     </SettingsContext>
   )
 }

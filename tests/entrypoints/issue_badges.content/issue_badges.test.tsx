@@ -133,17 +133,17 @@ test("keeps the line through a resolved issue off its badges", async () => {
   ])
 })
 
-test("shows only the state of a subtask", async () => {
-  addSubtask("PROJ-1")
+test("shows only the state of a linked issue", async () => {
+  addLinkedIssue("PROJ-1")
 
   renderBadges()
 
   await vi.waitFor(() => expect(badgeLabels()).toEqual(["To Verify"]))
 })
 
-test("shows no badge for a subtask whose issue is without a state", async () => {
-  addSubtask("PROJ-2")
-  addSubtask("PROJ-1")
+test("shows no badge for a linked issue without a state", async () => {
+  addLinkedIssue("PROJ-2")
+  addLinkedIssue("PROJ-1")
 
   renderBadges()
 
@@ -195,7 +195,7 @@ test("shows no badge for an issue without a state and a priority", async () => {
 
 test("requests an issue once for all of its badges", async () => {
   addSwimlane("PROJ-1")
-  addSubtask("PROJ-1")
+  addLinkedIssue("PROJ-1")
 
   renderBadges()
 
@@ -403,7 +403,7 @@ function addSwimlane(issueId: string) {
   return issueLink
 }
 
-function addSubtask(issueId: string) {
+function addLinkedIssue(issueId: string) {
   const linkedTicket = document.createElement("div")
   linkedTicket.dataset.test = "linked-ticket"
   const issueLink = document.createElement("a")

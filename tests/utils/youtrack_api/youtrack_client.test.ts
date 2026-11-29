@@ -83,6 +83,8 @@ const ISSUES = {
   }
 }
 
+const ISSUE_RESPONSE = { customFields: [], subtasks: { issues: [] } }
+
 const client = new YoutrackClient(new BaseURL(BASE_URL), "first-token")
 
 beforeEach(() => {
@@ -164,23 +166,37 @@ test("requests an issue whose id contains the separators of a URL", async () => 
 test.each([
   ["a page", "<!doctype html>"],
   ["no object", "null"],
-  ["no custom fields", '{"subtasks":{"issues":[]}}'],
+  [
+    "no custom fields",
+    JSON.stringify({ ...ISSUE_RESPONSE, customFields: undefined })
+  ],
   [
     "custom fields that are no objects",
-    '{"customFields":[1],"subtasks":{"issues":[]}}'
+    JSON.stringify({ ...ISSUE_RESPONSE, customFields: [1] })
   ],
   [
     "a state whose name is not text",
-    '{"customFields":[{"name":"State","value":{"name":1}}],"subtasks":{"issues":[]}}'
+    JSON.stringify({
+      ...ISSUE_RESPONSE,
+      customFields: [{ name: "State", value: { name: 1 } }]
+    })
   ],
   [
     "a priority with an incomplete color",
-    '{"customFields":[{"name":"Priority","value":{"name":"Major","color":{"id":"20"}}}],"subtasks":{"issues":[]}}'
+    JSON.stringify({
+      ...ISSUE_RESPONSE,
+      customFields: [
+        { name: "Priority", value: { name: "Major", color: { id: "20" } } }
+      ]
+    })
   ],
-  ["no list of subtasks", '{"customFields":[]}'],
+  [
+    "no list of subtasks",
+    JSON.stringify({ ...ISSUE_RESPONSE, subtasks: undefined })
+  ],
   [
     "a subtask that is neither resolved nor unresolved",
-    '{"customFields":[],"subtasks":{"issues":[{}]}}'
+    JSON.stringify({ ...ISSUE_RESPONSE, subtasks: { issues: [{}] } })
   ]
 ])("rejects with the issue id when the response is %s", async (_, body) => {
   vi.stubGlobal("fetch", async () => new Response(body))
@@ -200,7 +216,7 @@ test.each([
 ])("returns the issue when another of its fields %s", async (_, field) => {
   const customFields = [field, { name: "State", value: { name: "Open" } }]
   vi.stubGlobal("fetch", async () =>
-    Response.json({ customFields, subtasks: { issues: [] } })
+    Response.json({ ...ISSUE_RESPONSE, customFields })
   )
 
   expect(await client.issue("COLOR-1")).toEqual({
@@ -222,7 +238,7 @@ test.each([
   const priority = { name: "Priority", value: { name: "Major", color: null } }
   const customFields = [{ name: "State", ...state }, priority]
   vi.stubGlobal("fetch", async () =>
-    Response.json({ customFields, subtasks: { issues: [] } })
+    Response.json({ ...ISSUE_RESPONSE, customFields })
   )
 
   expect(await client.issue("COLOR-1")).toEqual({

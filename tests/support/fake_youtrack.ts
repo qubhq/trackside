@@ -15,9 +15,9 @@ export class FakeYoutrack {
     private readonly customFieldsByIssueId: Record<string, JSONObject[]>
   ) {}
 
-  readonly fetch = async (input: string, init: RequestInit) => {
-    const { origin, pathname, searchParams } = new URL(input)
-    const issueId = pathname.match(ISSUE_PATH)?.[1]
+  readonly fetch = async (input: URL, init: RequestInit) => {
+    const { origin, pathname, searchParams } = input
+    const issueId = decodeURIComponent(pathname.match(ISSUE_PATH)?.[1] ?? "")
     if (origin !== this.baseURL || !issueId) {
       throw new Error(`Unexpected request to ${input}`)
     }

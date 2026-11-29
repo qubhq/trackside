@@ -38,6 +38,7 @@ const CUSTOM_FIELDS = {
     { name: "State", value: [{ name: "Open" }] },
     { name: "Priority", value: 5 }
   ],
+  "SLASH/1?fields=id#": [{ name: "State", value: { name: "Open" } }],
   "USER-1": [{ name: "State", value: { name: "First assignee" } }]
 }
 
@@ -88,6 +89,12 @@ test("returns a value of a type that is always without a color", async () => {
   const { state } = await client.issue("USER-1")
 
   expect(state).toEqual({ name: "First assignee", color: null })
+})
+
+test("requests an issue whose id contains the separators of a URL", async () => {
+  const { state } = await client.issue("SLASH/1?fields=id#")
+
+  expect(state).toEqual({ name: "Open", color: null })
 })
 
 test("rejects with the issue id and the status of a failed request", async () => {

@@ -32,15 +32,17 @@ export class YoutrackClient {
   }
 
   async issue(issueId: string): Promise<Issue> {
-    const response = await fetch(
-      `${this.baseURL}/youtrack/api/issues/${issueId}?$top=-1&$topLinks=0&fields=${ISSUE_FIELDS}`,
-      {
-        headers: {
-          Authorization: `Bearer ${this.youtrackToken}`,
-          "Content-Type": "application/json"
-        }
-      }
+    const url = new URL(
+      `${this.baseURL}/youtrack/api/issues/${encodeURIComponent(issueId)}`
     )
+    url.searchParams.set("fields", ISSUE_FIELDS)
+
+    const response = await fetch(url, {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${this.youtrackToken}`
+      }
+    })
     if (!response.ok) throw new IssueRequestError(issueId, response.status)
 
     const issueResponse: IssueResponse = await response.json()

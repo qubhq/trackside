@@ -4,8 +4,8 @@ import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { fakeBrowser } from "wxt/testing/fake-browser"
 
-import { SettingsStore } from "~/settings/settings_store"
-import { FakeYoutrack } from "~/youtrack/fake_youtrack"
+import { SettingsStore } from "~/utils/settings/settings_store"
+import { FakeYoutrack } from "~/utils/youtrack_api/fake_youtrack"
 
 import { IssueBadges } from "./issue_badges"
 

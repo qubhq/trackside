@@ -2,9 +2,9 @@ import { useSyncExternalStore, type ComponentType } from "react"
 import { createPortal } from "react-dom"
 import useSWR, { type SWRConfiguration } from "swr"
 
-import type { Settings } from "~/settings/types"
-import type { Issue } from "~/youtrack/types"
-import { YoutrackClient } from "~/youtrack/youtrack_client"
+import type { Settings } from "~/utils/settings/types"
+import type { Issue } from "~/utils/youtrack_api/types"
+import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 
 import type { BadgeHosts } from "./badge_hosts"
 

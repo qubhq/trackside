@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 
-import { SettingsStore } from "~/settings/settings_store"
-import type { Settings } from "~/settings/types"
+import { SettingsStore } from "~/utils/settings/settings_store"
+import type { Settings } from "~/utils/settings/types"
 
 import { AgileBoardSwimlanes } from "./agile_board_swimlanes"
 import { IssuePageSubtasks } from "./issue_page_subtasks"

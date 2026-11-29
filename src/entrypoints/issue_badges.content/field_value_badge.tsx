@@ -1,4 +1,4 @@
-import type { FieldValue } from "~/youtrack/types"
+import type { FieldValue } from "~/utils/youtrack_api/types"
 
 export function FieldValueBadge({ value }: { value: FieldValue }) {
   const { name, color } = value

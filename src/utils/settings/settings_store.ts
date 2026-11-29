@@ -1,6 +1,6 @@
 import { browser } from "wxt/browser"
 
-import type { Settings } from "~/settings/types"
+import type { Settings } from "~/utils/settings/types"
 
 const STORAGE_KEYS = {
   baseURL: "base_url",

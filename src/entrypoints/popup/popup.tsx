@@ -1,7 +1,7 @@
 import { useState } from "react"
 
-import { SettingsStore } from "~/settings/settings_store"
-import type { Settings } from "~/settings/types"
+import { SettingsStore } from "~/utils/settings/settings_store"
+import type { Settings } from "~/utils/settings/types"
 
 export function Popup({ storedSettings }: { storedSettings: Settings }) {
   const [settings, setSettings] = useState(storedSettings)

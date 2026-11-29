@@ -1,5 +1,5 @@
-import { IssueRequestError } from "~/youtrack/issue_request_error"
-import type { FieldColor, FieldValue, Issue } from "~/youtrack/types"
+import { IssueRequestError } from "~/utils/youtrack_api/issue_request_error"
+import type { FieldColor, FieldValue, Issue } from "~/utils/youtrack_api/types"
 
 type FieldColorResponse = FieldColor & { id: string }
 

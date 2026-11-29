@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client"
 
-import { SettingsStore } from "~/settings/settings_store"
+import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { Popup } from "./popup"
 

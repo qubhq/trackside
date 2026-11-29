@@ -4,11 +4,12 @@
 
 /* YouTrack draws a value without a color with these three Ring UI properties. */
 .ch-badge {
+  display: inline-block;
   color: var(--ring-text-color, black);
   background-color: var(--ring-content-background-color, #F5F5F5FF);
   border: 1px solid var(--ring-borders-color, transparent);
   padding: 3px 7px;
   text-align: center;
   border-radius: 10px;
-  margin: 0 4px;
+  margin: -4px 4px;
 }

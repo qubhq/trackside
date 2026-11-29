@@ -48,9 +48,13 @@ The tests are in `tests` and run in the Google Chrome that is installed on your 
 
 ```bash
 pnpm test
-pnpm typecheck
-pnpm lint
-pnpm format:check
+pnpm check
+```
+
+`pnpm check` checks the formatting, the lint rules and the types. To fix the formatting and what the lint rules can fix, run:
+
+```bash
+pnpm fix
 ```
 
 ## Making production build

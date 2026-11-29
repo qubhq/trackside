@@ -11,7 +11,8 @@
     "vitest"
   ],
   "options": {
-    "typeAware": true
+    "typeAware": true,
+    "typeCheck": true
   },
   "categories": {
     "correctness": "error",

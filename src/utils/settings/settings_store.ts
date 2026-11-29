@@ -17,10 +17,14 @@ export class SettingsStore {
     }
   }
 
-  static async save(name: keyof Settings, setting: string) {
-    await browser.storage.sync.set({
-      [STORAGE_KEYS[name]]: JSON.stringify(setting)
-    })
+  static async save(settings: Partial<Settings>) {
+    const names = Object.keys(settings) as (keyof Settings)[]
+    const settingsInJSON = names.map((name) => [
+      STORAGE_KEYS[name],
+      JSON.stringify(settings[name])
+    ])
+
+    await browser.storage.sync.set(Object.fromEntries(settingsInJSON))
   }
 
   static watch(onSettings: (settings: Settings) => void) {

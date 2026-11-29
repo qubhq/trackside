@@ -1,0 +1,8 @@
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 20rem;
+  min-height: 30rem;
+  padding: 16px;
+}

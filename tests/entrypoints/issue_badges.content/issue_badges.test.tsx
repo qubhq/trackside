@@ -11,6 +11,8 @@ import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
 
+const SETTINGS = { baseURL: `${BASE_URL}/`, youtrackToken: "first-token" }
+
 const CUSTOM_FIELDS = {
   "PROJ-1": [
     {
@@ -48,8 +50,7 @@ beforeEach(async () => {
   fakeBrowser.reset()
   youtrack = new FakeYoutrack(BASE_URL, CUSTOM_FIELDS)
   vi.stubGlobal("fetch", vi.fn(youtrack.fetch))
-  await SettingsStore.save("baseURL", `${BASE_URL}/`)
-  await SettingsStore.save("youtrackToken", "first-token")
+  await SettingsStore.save(SETTINGS)
 })
 
 afterEach(async () => {
@@ -203,14 +204,13 @@ test("requests an issue once for all of its badges", async () => {
 test.each(["baseURL", "youtrackToken"] as const)(
   "requests no issue until the %s setting is stored",
   async (name) => {
-    const settings = await SettingsStore.read()
-    await SettingsStore.save(name, "")
+    await SettingsStore.save({ ...SETTINGS, [name]: "" })
     addSwimlane("PROJ-1")
     await renderBadgesWithStoredSettings()
     expect(fetch).not.toHaveBeenCalled()
     expect(document.querySelector("issue-badges")).toBeNull()
 
-    await SettingsStore.save(name, settings[name])
+    await SettingsStore.save(SETTINGS)
 
     await vi.waitFor(() =>
       expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
@@ -225,7 +225,7 @@ test("requests the issue again, and shows each badge once, after the token chang
     expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
   )
 
-  await SettingsStore.save("youtrackToken", "second-token")
+  await SettingsStore.save({ ...SETTINGS, youtrackToken: "second-token" })
 
   await vi.waitFor(() =>
     expect(youtrack.receivedRequests).toEqual([
@@ -245,7 +245,7 @@ test("removes the badges after the token is cleared", async () => {
     expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
   )
 
-  await SettingsStore.save("youtrackToken", "")
+  await SettingsStore.save({ ...SETTINGS, youtrackToken: "" })
 
   await vi.waitFor(() =>
     expect(document.querySelector("issue-badges")).toBeNull()

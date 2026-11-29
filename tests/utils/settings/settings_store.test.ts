@@ -48,8 +48,7 @@ test("reads a stored value that is not text as empty", async () => {
 })
 
 test("stores settings in the format that earlier versions read", async () => {
-  await SettingsStore.save("baseURL", SETTINGS.baseURL)
-  await SettingsStore.save("youtrackToken", SETTINGS.youtrackToken)
+  await SettingsStore.save(SETTINGS)
 
   expect(await browser.storage.sync.get()).toEqual(STORED_SETTINGS)
 })
@@ -57,9 +56,18 @@ test("stores settings in the format that earlier versions read", async () => {
 test("leaves the other setting as it is stored", async () => {
   await browser.storage.sync.set(STORED_SETTINGS)
 
-  await SettingsStore.save("youtrackToken", "")
+  await SettingsStore.save({ youtrackToken: "" })
 
   expect(await SettingsStore.read()).toEqual({ ...SETTINGS, youtrackToken: "" })
+})
+
+test("stores both settings in one change", async () => {
+  const onChanged = vi.fn()
+  browser.storage.sync.onChanged.addListener(onChanged)
+
+  await SettingsStore.save(SETTINGS)
+
+  expect(onChanged).toHaveBeenCalledOnce()
 })
 
 test("emits the stored settings, then the settings after a change", async () => {
@@ -68,7 +76,7 @@ test("emits the stored settings, then the settings after a change", async () => 
 
   SettingsStore.watch(onSettings)
   await vi.waitFor(() => expect(onSettings).toHaveBeenLastCalledWith(SETTINGS))
-  await SettingsStore.save("youtrackToken", "second-token")
+  await SettingsStore.save({ ...SETTINGS, youtrackToken: "second-token" })
 
   await vi.waitFor(() =>
     expect(onSettings).toHaveBeenLastCalledWith({
@@ -84,7 +92,7 @@ test("emits nothing after the watch ends", async () => {
   await vi.waitFor(() => expect(onSettings).toHaveBeenCalledOnce())
 
   endWatch()
-  await SettingsStore.save("youtrackToken", "second-token")
+  await SettingsStore.save({ ...SETTINGS, youtrackToken: "second-token" })
 
   expect(onSettings).toHaveBeenCalledOnce()
 })

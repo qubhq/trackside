@@ -1,53 +1,109 @@
-import { useState } from "react"
+import {
+  startTransition,
+  useActionState,
+  useState,
+  type ChangeEvent
+} from "react"
 
 import { SettingsStore } from "~/utils/settings/settings_store"
 import type { Settings } from "~/utils/settings/types"
 
-export function Popup({ storedSettings }: { storedSettings: Settings }) {
-  const [settings, setSettings] = useState(storedSettings)
+import { SettingsDraft } from "./settings_draft"
 
-  const changeSetting = (name: keyof Settings, setting: string) => {
-    setSettings({ ...settings, [name]: setting })
-    SettingsStore.save(name, setting)
+import "./popup.css"
+
+type PopupProps = {
+  storedSettings: Settings
+  storedDraft: Partial<Settings>
+}
+
+type Save = {
+  storedSettings: Settings
+  status: "not-requested" | "succeeded" | "failed"
+}
+
+export function Popup({ storedSettings, storedDraft }: PopupProps) {
+  const [draft, setDraft] = useState(storedDraft)
+  const [save, saveDraft, isSaving] = useActionState<Save>(
+    async (previousSave) => {
+      try {
+        await SettingsStore.save(draft)
+        await SettingsDraft.clear()
+        startTransition(() => setDraft({}))
+        return {
+          storedSettings: { ...previousSave.storedSettings, ...draft },
+          status: "succeeded"
+        }
+      } catch (error) {
+        reportError(error)
+        return { ...previousSave, status: "failed" }
+      }
+    },
+    { storedSettings, status: "not-requested" }
+  )
+
+  const changeSetting = ({ target }: ChangeEvent<HTMLInputElement>) => {
+    const changedDraft = { ...draft, [target.name]: target.value }
+    setDraft(changedDraft)
+    SettingsDraft.save(changedDraft).catch(reportError)
   }
 
+  const settings = { ...save.storedSettings, ...draft }
   const { baseURL, youtrackToken } = settings
-
   const hostname = URL.parse(baseURL)?.hostname
-  const tokenUrl = hostname
-    ? `https://${hostname}/youtrack/users/me?tab=account-security`
-    : null
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        padding: 16,
-        minHeight: "30rem",
-        minWidth: "20rem"
-      }}>
-      {tokenUrl != null && (
+    <form className="settings-form" action={saveDraft}>
+      {hostname && (
         <h2>
           Youtrack plugin{" "}
-          <a href={tokenUrl} target="_blank">
+          <a
+            href={`https://${hostname}/youtrack/users/me?tab=account-security`}
+            target="_blank"
+            rel="noreferrer">
             Get Your Token here
-          </a>{" "}
+          </a>
         </h2>
       )}
 
       <label htmlFor="base_url">Youtrack base URL</label>
       <input
-        onChange={(e) => changeSetting("baseURL", e.target.value)}
         id="base_url"
+        name="baseURL"
+        type="url"
+        pattern="https://.+"
+        title="An address that starts with https://"
+        placeholder="https://example.youtrack.cloud"
         value={baseURL}
+        readOnly={isSaving}
+        onChange={changeSetting}
       />
       <label htmlFor="youtrack_token">Insert your youtrack token</label>
       <input
-        onChange={(e) => changeSetting("youtrackToken", e.target.value)}
         id="youtrack_token"
+        name="youtrackToken"
+        type="password"
+        autoComplete="off"
         value={youtrackToken}
+        readOnly={isSaving}
+        onChange={changeSetting}
       />
-    </div>
+
+      <button type="submit" disabled={isSaving}>
+        Save settings
+      </button>
+      <p role="status">{isSaving ? "Saving…" : saveMessage(settings, save)}</p>
+    </form>
   )
+}
+
+function saveMessage(settings: Settings, { storedSettings, status }: Save) {
+  const isStored =
+    settings.baseURL === storedSettings.baseURL &&
+    settings.youtrackToken === storedSettings.youtrackToken
+
+  if (isStored) return status === "succeeded" ? "Settings saved." : null
+  return status === "failed"
+    ? "The settings could not be saved. Try again."
+    : "These settings are not saved yet."
 }

@@ -121,6 +121,18 @@ test("keeps the line through a resolved issue off its badges", async () => {
   ])
 })
 
+test.each([
+  ["a swimlane", addSwimlane, [1, 1]],
+  ["a linked issue", addLinkedIssue, [1]]
+])("keeps every badge of %s on one line", async (_, addIssue, lineCounts) => {
+  document.body.style.width = "0"
+  addIssue("PROJ-1")
+
+  renderBadges()
+
+  await expect.poll(badgeLineCounts).toEqual(lineCounts)
+})
+
 test("shows only the state of a linked issue", async () => {
   addLinkedIssue("PROJ-1")
 
@@ -365,6 +377,7 @@ function addSwimlane(issueId: string) {
 function addLinkedIssue(issueId: string) {
   const linkedTicket = document.createElement("div")
   linkedTicket.dataset.test = "linked-ticket"
+  linkedTicket.style.display = "flex"
   const issueLink = document.createElement("a")
   issueLink.dataset.test = "item-id-link"
   issueLink.textContent = issueId
@@ -390,6 +403,14 @@ function badgeColors() {
       border: borderColor,
       foreground: color
     }
+  })
+}
+
+function badgeLineCounts() {
+  return badges().map((badge) => {
+    const text = document.createRange()
+    text.selectNodeContents(badge)
+    return text.getClientRects().length
   })
 }
 

@@ -4,6 +4,7 @@
   "version": "0.0.1",
   "description": "An extension that enhances the functionality of Youtrack and makes it a more brilliant task management tool.",
   "author": "alex@brilliantov.me",
+  "packageManager": "pnpm@10.34.7",
   "scripts": {
     "dev": "plasmo dev",
     "build": "plasmo build",

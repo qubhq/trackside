@@ -30,6 +30,18 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 - `src/utils/settings` reads and saves the settings.
 - `src/utils/youtrack_api` requests issues from YouTrack.
 
+## Icon
+
+The sources are in `assets/icon`: `icon.svg`, `icon_small.svg` for 16 and 32 pixels, and the one-color `icon_dark.svg` and `icon_light.svg`. The browser uses the PNG files in `public/icon`. After changing a source, export them with [librsvg](https://wiki.gnome.org/Projects/LibRsvg):
+
+```bash
+for size in 16 32; do rsvg-convert -w $size -h $size assets/icon/icon_small.svg -o public/icon/$size.png; done
+for size in 48 64; do rsvg-convert -w $size -h $size assets/icon/icon.svg -o public/icon/$size.png; done
+rsvg-convert -w 96 -h 96 --page-width 128 --page-height 128 --left 16 --top 16 assets/icon/icon.svg -o public/icon/128.png
+```
+
+The store asks for 16 transparent pixels around the 128 pixel icon.
+
 ## Checks
 
 The tests are in `tests` and run in the Google Chrome that is installed on your machine.

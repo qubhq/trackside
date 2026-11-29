@@ -51,4 +51,9 @@ pnpm package
 
 ## Submit to the Chrome Web Store
 
-Upload the first version to the store by hand. After that, the `Submit to Web Store` workflow submits new versions.
+Upload the first version to the store by hand. After that, the `Submit to Web Store` workflow submits new versions through [`wxt submit`](https://wxt.dev/guide/essentials/publishing.html), once these secrets are set in the repository:
+
+- `CHROME_EXTENSION_ID`
+- `CHROME_PUBLISHER_ID`
+- `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL`
+- `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY`

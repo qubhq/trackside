@@ -13,12 +13,30 @@ const BASE_URL = "https://first.youtrack.cloud"
 
 const CUSTOM_FIELDS = {
   "PROJ-1": [
-    { name: "State", value: { name: "Open" } },
-    { name: "Priority", value: { name: "Major" } }
+    {
+      name: "State",
+      value: {
+        name: "To Verify",
+        color: { id: "13", background: "#FFAF0F", foreground: "#523402" }
+      }
+    },
+    {
+      name: "Priority",
+      value: {
+        name: "Show-stopper",
+        color: { id: "20", background: "#DB3B4B", foreground: "#FFFFFF" }
+      }
+    }
   ],
   "PROJ-2": [
     { name: "State", value: null },
-    { name: "Priority", value: { name: "Normal" } }
+    {
+      name: "Priority",
+      value: {
+        name: "Urgent",
+        color: { id: "0", background: "#fff", foreground: "#444" }
+      }
+    }
   ],
   "PROJ-3": [{ name: "Assignee", value: { name: "First assignee" } }]
 }
@@ -50,8 +68,33 @@ test("shows the priority, then the state, of the issue in a swimlane", async () 
 
   renderBadges()
 
-  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Major", "Open"]))
-  expect(badgeClasses()).toEqual(["ch-badge ch-major", "ch-badge ch-open"])
+  await vi.waitFor(() =>
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+  )
+})
+
+test("shows the badges in the colors of the project", async () => {
+  addSwimlane("PROJ-1")
+
+  renderBadges()
+
+  await vi.waitFor(() =>
+    expect(badgeColors()).toEqual([
+      { background: "#DB3B4B", border: "#DB3B4B", foreground: "#FFFFFF" },
+      { background: "#FFAF0F", border: "#FFAF0F", foreground: "#523402" }
+    ])
+  )
+})
+
+test("gives no color of its own to a badge whose value is without a color", async () => {
+  addSwimlane("PROJ-2")
+
+  renderBadges()
+
+  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Urgent"]))
+  expect(badgeColors()).toEqual([
+    { background: "", border: "", foreground: "" }
+  ])
 })
 
 test("shows only the state of a subtask", async () => {
@@ -59,7 +102,7 @@ test("shows only the state of a subtask", async () => {
 
   renderBadges()
 
-  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Open"]))
+  await vi.waitFor(() => expect(badgeLabels()).toEqual(["To Verify"]))
 })
 
 test("shows no badge for a subtask whose issue is without a state", async () => {
@@ -68,7 +111,7 @@ test("shows no badge for a subtask whose issue is without a state", async () => 
 
   renderBadges()
 
-  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Open"]))
+  await vi.waitFor(() => expect(badgeLabels()).toEqual(["To Verify"]))
   expect(requestedIssueIds()).toEqual(["PROJ-2", "PROJ-1"])
 })
 
@@ -79,11 +122,18 @@ test("shows the badges of an issue in every swimlane that contains it", async ()
 
   renderBadges()
   await vi.waitFor(() =>
-    expect(badgeLabels()).toEqual(["Major", "Open", "Major", "Open"])
+    expect(badgeLabels()).toEqual([
+      "Show-stopper",
+      "To Verify",
+      "Show-stopper",
+      "To Verify"
+    ])
   )
   issueLink.remove()
 
-  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Major", "Open"]))
+  await vi.waitFor(() =>
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+  )
   expect(reactError).not.toHaveBeenCalled()
 })
 
@@ -92,7 +142,7 @@ test("shows no badge for a field without a value", async () => {
 
   renderBadges()
 
-  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Normal"]))
+  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Urgent"]))
 })
 
 test("shows no badge for an issue without a state and a priority", async () => {
@@ -101,7 +151,9 @@ test("shows no badge for an issue without a state and a priority", async () => {
 
   renderBadges()
 
-  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Major", "Open"]))
+  await vi.waitFor(() =>
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+  )
   expect(requestedIssueIds()).toEqual(["PROJ-1", "PROJ-3"])
 })
 
@@ -112,7 +164,7 @@ test("requests an issue once for all of its badges", async () => {
   renderBadges()
 
   await vi.waitFor(() =>
-    expect(badgeLabels()).toEqual(["Major", "Open", "Open"])
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify", "To Verify"])
   )
   expect(requestedIssueIds()).toEqual(["PROJ-1"])
 })
@@ -129,14 +181,18 @@ test.each(["baseURL", "youtrackToken"] as const)(
 
     await SettingsStore.save(name, settings[name])
 
-    await vi.waitFor(() => expect(badgeLabels()).toEqual(["Major", "Open"]))
+    await vi.waitFor(() =>
+      expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+    )
   }
 )
 
 test("requests the issue again, and shows each badge once, after the token changes", async () => {
   addSwimlane("PROJ-1")
   renderBadges()
-  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Major", "Open"]))
+  await vi.waitFor(() =>
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+  )
 
   await SettingsStore.save("youtrackToken", "second-token")
 
@@ -146,13 +202,17 @@ test("requests the issue again, and shows each badge once, after the token chang
       { issueId: "PROJ-1", authorization: "Bearer second-token" }
     ])
   )
-  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Major", "Open"]))
+  await vi.waitFor(() =>
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+  )
 })
 
 test("removes the badges after the token is cleared", async () => {
   addSwimlane("PROJ-1")
   renderBadges()
-  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Major", "Open"]))
+  await vi.waitFor(() =>
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+  )
 
   await SettingsStore.save("youtrackToken", "")
 
@@ -164,11 +224,13 @@ test("removes the badges after the token is cleared", async () => {
 test("shows the badges of the issue that replaced another in a swimlane", async () => {
   const issueLink = addSwimlane("PROJ-1")
   renderBadges()
-  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Major", "Open"]))
+  await vi.waitFor(() =>
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+  )
 
   issueLink.textContent = "PROJ-2"
 
-  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Normal"]))
+  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Urgent"]))
 })
 
 test("reports a failed request and shows the badges of the other issues", async () => {
@@ -179,7 +241,9 @@ test("reports a failed request and shows the badges of the other issues", async 
 
   renderBadges()
 
-  await vi.waitFor(() => expect(badgeLabels()).toEqual(["Major", "Open"]))
+  await vi.waitFor(() =>
+    expect(badgeLabels()).toEqual(["Show-stopper", "To Verify"])
+  )
   await vi.waitFor(() => expect(reportError).toHaveBeenCalledOnce())
   expect(reportError.mock.lastCall?.[0]).toMatchObject({
     name: "IssueRequestError",
@@ -232,8 +296,12 @@ function badgeLabels() {
   return badges().map(({ textContent }) => textContent)
 }
 
-function badgeClasses() {
-  return badges().map(({ className }) => className)
+function badgeColors() {
+  return badges().map(({ style }) => ({
+    background: style.backgroundColor,
+    border: style.borderColor,
+    foreground: style.color
+  }))
 }
 
 function requestedIssueIds() {

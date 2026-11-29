@@ -2,9 +2,8 @@ import type { Settings } from "~/settings/types"
 import type { Issue } from "~/youtrack/types"
 
 import { BadgeHosts } from "./badge_hosts"
+import { FieldValueBadge } from "./field_value_badge"
 import { HostedIssues } from "./hosted_issues"
-import { PriorityBadge } from "./priority_badge"
-import { StateBadge } from "./state_badge"
 
 const SWIMLANE_HOSTS = new BadgeHosts(
   ".yt-agile-table__row-title__summary .yt-swimlane-issue-id",
@@ -24,8 +23,8 @@ export function AgileBoardSwimlanes({ settings }: { settings: Settings }) {
 function SwimlaneBadges({ issue }: { issue: Issue }) {
   return (
     <>
-      {issue.priority && <PriorityBadge priority={issue.priority} />}
-      {issue.state && <StateBadge state={issue.state} />}
+      {issue.priority && <FieldValueBadge value={issue.priority} />}
+      {issue.state && <FieldValueBadge value={issue.state} />}
     </>
   )
 }

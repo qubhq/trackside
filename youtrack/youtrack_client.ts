@@ -1,11 +1,25 @@
 import { IssueRequestError } from "~/youtrack/issue_request_error"
-import type { Issue } from "~/youtrack/types"
+import type { FieldColor, FieldValue, Issue } from "~/youtrack/types"
 
-type IssueResponse = {
-  customFields: { name: string; value: { name: string } | null }[]
+type FieldColorResponse = FieldColor & { id: string }
+
+type FieldValueResponse = {
+  name: string
+  color?: FieldColorResponse
 }
 
-const ISSUE_FIELDS = "customFields(name,value(name))"
+type IssueResponse = {
+  customFields: {
+    name: string
+    value: FieldValueResponse | FieldValueResponse[] | string | number | null
+  }[]
+}
+
+const ISSUE_FIELDS =
+  "customFields(name,value(name,color(id,background,foreground)))"
+
+// YouTrack gives a value without a color the color id "0", with the background #fff and the foreground #444.
+const NO_COLOR_ID = "0"
 
 export class YoutrackClient {
   private readonly baseURL: string
@@ -31,14 +45,25 @@ export class YoutrackClient {
 
     const issueResponse: IssueResponse = await response.json()
     return {
-      state: this.fieldValueName(issueResponse, "State"),
-      priority: this.fieldValueName(issueResponse, "Priority")
+      state: this.fieldValue(issueResponse, "State"),
+      priority: this.fieldValue(issueResponse, "Priority")
     }
   }
 
-  private fieldValueName({ customFields }: IssueResponse, fieldName: string) {
-    return (
-      customFields.find(({ name }) => name === fieldName)?.value?.name ?? null
-    )
+  private fieldValue(
+    { customFields }: IssueResponse,
+    fieldName: string
+  ): FieldValue | null {
+    const value = customFields.find(({ name }) => name === fieldName)?.value
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null
+
+    return { name: value.name, color: this.fieldColor(value.color) }
+  }
+
+  private fieldColor(color?: FieldColorResponse): FieldColor | null {
+    if (!color || color.id === NO_COLOR_ID) return null
+
+    const { background, foreground } = color
+    return { background, foreground }
   }
 }

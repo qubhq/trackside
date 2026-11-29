@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "semi": false,
+  "trailingComma": "none",
+  "bracketSameLine": true,
+  "sortPackageJson": false,
+  "sortImports": {
+    "customGroups": [
+      { "groupName": "source", "elementNamePattern": ["~**", "~/**"] }
+    ],
+    "groups": [
+      ["builtin", "external"],
+      "source",
+      ["parent", "sibling", "index"],
+      ["side_effect_style", "side_effect"],
+      "unknown"
+    ],
+    "newlinesBetween": true
+  },
+  "ignorePatterns": [
+    ".agents",
+    ".claude",
+    ".mise",
+    "mise.lock",
+    "pnpm-lock.yaml",
+    "skills-lock.json"
+  ],
+  "overrides": [{ "files": ["README.md"], "options": { "endOfLine": "crlf" } }]
+}

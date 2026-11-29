@@ -1,4 +1,4 @@
-import { memo, use, useSyncExternalStore, type ComponentType } from "react"
+import { type ComponentType, memo, use, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import useSWR, { type SWRConfiguration } from "swr"
 

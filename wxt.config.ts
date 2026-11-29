@@ -7,7 +7,6 @@ export default defineConfig({
   manifest: {
     name: "Youtrack Brilliant",
     author: { email: "gheo@qubhq.com" },
-    permissions: ["storage"],
-    host_permissions: ["https://*/*"]
+    permissions: ["storage"]
   }
 })

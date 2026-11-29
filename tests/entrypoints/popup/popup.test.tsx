@@ -235,6 +235,38 @@ test("keeps the typed settings, and reports why, when they cannot be stored", as
   expect(reportError).toHaveBeenCalledExactlyOnceWith(quotaError)
 })
 
+test("shows that settings are not saved when they change after they could not be stored", async () => {
+  vi.spyOn(browser.storage.sync, "set").mockRejectedValueOnce(new Error())
+  vi.stubGlobal("reportError", vi.fn())
+  openPopup(STORED_SETTINGS)
+  await userEvent.fill(tokenInput, "rejected-token")
+  await saveButton.click()
+  await expect
+    .element(saveMessage)
+    .toHaveTextContent("The settings could not be saved. Try again.")
+
+  await userEvent.fill(tokenInput, CHANGED_SETTINGS.youtrackToken)
+
+  await expect
+    .element(saveMessage)
+    .toHaveTextContent("These settings are not saved yet.")
+})
+
+test("shows that the settings are saved, and reports why, when their draft cannot be cleared", async () => {
+  const clearError = new Error("The session storage is not available.")
+  vi.spyOn(browser.storage.session, "remove").mockRejectedValueOnce(clearError)
+  const reportError = vi.fn()
+  vi.stubGlobal("reportError", reportError)
+  openPopup(STORED_SETTINGS)
+  await typeSettings(CHANGED_SETTINGS)
+
+  await saveButton.click()
+
+  await expect.element(saveMessage).toHaveTextContent("Settings saved.")
+  expect(await SettingsStore.read()).toEqual(CHANGED_SETTINGS)
+  expect(reportError).toHaveBeenCalledExactlyOnceWith(clearError)
+})
+
 test("stores settings that could not be stored before", async () => {
   vi.spyOn(browser.storage.sync, "set").mockRejectedValueOnce(new Error())
   vi.stubGlobal("reportError", vi.fn())

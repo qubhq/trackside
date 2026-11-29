@@ -9,23 +9,26 @@ import { SettingsDraftStore } from "./settings_draft_store"
 
 import "./popup.css"
 
-type SaveStatus = "not-requested" | "succeeded" | "failed"
+type Save =
+  | { status: "not-requested" | "succeeded" }
+  | { status: "failed"; draft: SettingsDraft }
 
 export function Popup({ storedDraft }: { storedDraft: SettingsDraft }) {
   const [draft, setDraft] = useState(storedDraft)
-  const [saveStatus, saveDraft, isSaving] = useActionState<SaveStatus>(
+  const [save, saveDraft, isSaving] = useActionState<Save>(
     async () => {
       try {
         await SettingsStore.save(draft.changedSettings)
-        await SettingsDraftStore.clear()
-        startTransition(() => setDraft(new SettingsDraft(draft.settings)))
-        return "succeeded"
       } catch (error) {
         reportError(error)
-        return "failed"
+        return { status: "failed", draft }
       }
+
+      SettingsDraftStore.clear().catch(reportError)
+      startTransition(() => setDraft(new SettingsDraft(draft.settings)))
+      return { status: "succeeded" }
     },
-    "not-requested"
+    { status: "not-requested" }
   )
 
   const changeSetting = (name: keyof Settings, setting: string) => {
@@ -80,16 +83,16 @@ export function Popup({ storedDraft }: { storedDraft: SettingsDraft }) {
       <button type="submit" disabled={isSaving}>
         Save settings
       </button>
-      <output>{isSaving ? "Saving…" : saveMessage(draft, saveStatus)}</output>
+      <output>{isSaving ? "Saving…" : saveMessage(draft, save)}</output>
     </form>
   )
 }
 
-function saveMessage(draft: SettingsDraft, saveStatus: SaveStatus) {
+function saveMessage(draft: SettingsDraft, save: Save) {
   if (!draft.hasChanges) {
-    return saveStatus === "succeeded" ? "Settings saved." : null
+    return save.status === "succeeded" ? "Settings saved." : null
   }
-  return saveStatus === "failed"
+  return save.status === "failed" && save.draft === draft
     ? "The settings could not be saved. Try again."
     : "These settings are not saved yet."
 }

@@ -27,10 +27,10 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 
 ## Structure
 
-- `src/entrypoints/popup` is the popup where the settings are entered.
+- `src/entrypoints/popup` is the popup where the settings are entered. It shows whether they connect to YouTrack.
 - `src/entrypoints/issue_badges.content` is the content script that shows the state, the priority, the blockers, the subtask progress and the assignee of issues in YouTrack.
 - `src/utils/settings` reads and saves the settings.
-- `src/utils/youtrack_api` requests issues from YouTrack.
+- `src/utils/youtrack_api` requests issues and the user of the token from YouTrack. Its `YOUTRACK_CLOUD_PATTERN` says where the content script runs, which address the popup accepts, and which hosts the popup may request.
 
 ## Styles
 
@@ -40,6 +40,7 @@ The styles are plain CSS files. A library that inserts styles at runtime, such a
 - `badges.css` is imported with `?inline`, and each `BadgeHosts` shares it as one stylesheet among its shadow roots. Without `?inline`, WXT adds the file to the page, where it does not reach the badges.
 - Colors of the page come from the `--ring-*` properties of YouTrack, each with a fallback.
 - A value that YouTrack returns, such as the color of a state, is set with the `style` prop. All other styles are in the CSS file.
+- The popup is built with [Ring UI](https://github.com/JetBrains/ring-ui), the components of YouTrack. `@jetbrains/ring-ui-built` is compiled, so it needs no webpack and no PostCSS. `popup.css` imports its styles into a cascade layer, where a rule of the popup wins over them in any order.
 - In the popup, a component imports the CSS file beside it. Once its classes collide with another component's, rename the file to `.module.css`.
 
 ## React Compiler

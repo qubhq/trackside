@@ -19,3 +19,11 @@
   color: var(--ring-error-color, #cc3645);
   border-color: currentColor;
 }
+
+.ch-assignee-badge {
+  width: 20px;
+  height: 20px;
+  margin: -4px 4px;
+  border-radius: 50%;
+  object-fit: cover;
+}

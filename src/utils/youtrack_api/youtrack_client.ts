@@ -8,11 +8,12 @@ import type {
   FieldColor,
   FieldValue,
   Issue,
-  SubtaskProgress
+  SubtaskProgress,
+  User
 } from "~/utils/youtrack_api/types"
 
 const ISSUE_FIELDS = [
-  "customFields(name,value(name,color(id,background,foreground)))",
+  "customFields(name,value(name,fullName,avatarUrl,color(id,background,foreground)))",
   "resolved",
   "subtasks(issues(resolved))",
   "links(direction,linkType(targetToSource),issues(idReadable,summary,resolved))"
@@ -32,15 +33,32 @@ const namedValueResponseSchema = z.object({
   color: z.nullish(colorResponseSchema)
 })
 
+const userResponseSchema = z.object({
+  fullName: z.string(),
+  avatarUrl: z.string()
+})
+
+const simpleValueResponseSchema = z.union([
+  z.undefined(),
+  z.null(),
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.array(z.unknown())
+])
+
 const namelessValueResponseSchema = z.pipe(
   z.union([
-    z.undefined(),
-    z.null(),
-    z.string(),
-    z.number(),
-    z.boolean(),
-    z.array(z.unknown()),
+    simpleValueResponseSchema,
     z.object({ name: z.optional(z.undefined()) })
+  ]),
+  z.transform(() => null)
+)
+
+const userlessValueResponseSchema = z.pipe(
+  z.union([
+    simpleValueResponseSchema,
+    z.object({ fullName: z.optional(z.undefined()) })
   ]),
   z.transform(() => null)
 )
@@ -48,6 +66,11 @@ const namelessValueResponseSchema = z.pipe(
 const valueResponseSchema = z.union([
   namedValueResponseSchema,
   namelessValueResponseSchema
+])
+
+const userValueResponseSchema = z.union([
+  userResponseSchema,
+  userlessValueResponseSchema
 ])
 
 const resolvedResponseSchema = z.nullable(z.number())
@@ -106,16 +129,18 @@ export class YoutrackClient {
       state: this.fieldValue(issueResponse, "State"),
       priority: this.fieldValue(issueResponse, "Priority"),
       subtaskProgress: this.subtaskProgress(issueResponse),
-      blockers: this.blockers(issueResponse)
+      blockers: this.blockers(issueResponse),
+      assignee: this.assignee(issueResponse)
     }
   }
 
   private fieldValue(
-    { customFields }: IssueResponse,
+    issueResponse: IssueResponse,
     fieldName: string
   ): FieldValue | null {
-    const field = customFields.find(({ name }) => name === fieldName)
-    const value = valueResponseSchema.parse(field?.value)
+    const value = valueResponseSchema.parse(
+      this.customFieldValue(issueResponse, fieldName)
+    )
     if (!value) return null
 
     return { name: value.name, color: this.fieldColor(value.color) }
@@ -128,6 +153,20 @@ export class YoutrackClient {
 
     const { background, foreground } = color
     return background && foreground ? { background, foreground } : null
+  }
+
+  private assignee(issueResponse: IssueResponse): User | null {
+    const value = userValueResponseSchema.parse(
+      this.customFieldValue(issueResponse, "Assignee")
+    )
+    if (!value) return null
+
+    const { fullName, avatarUrl } = value
+    return { name: fullName, avatarURL: this.baseURL.avatarURL(avatarUrl).href }
+  }
+
+  private customFieldValue({ customFields }: IssueResponse, fieldName: string) {
+    return customFields.find(({ name }) => name === fieldName)?.value
   }
 
   private subtaskProgress({

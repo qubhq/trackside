@@ -34,6 +34,11 @@ const ISSUE_WITHOUT_SUMMARY = {
   resolved: null
 }
 
+const USER = {
+  fullName: "First User",
+  avatarUrl: "https://hub.example.com/api/rest/avatar/1?s=48"
+}
+
 const ISSUES = {
   "COLOR-1": {
     customFields: [
@@ -84,7 +89,7 @@ const ISSUES = {
     ]
   },
   "OTHER-1": {
-    customFields: [{ name: "Assignee", value: { name: "First assignee" } }]
+    customFields: [{ name: "Type", value: { name: "Task" } }]
   },
   "SLASH/1?fields=id#": {
     customFields: [{ name: "State", value: { name: "Open" } }]
@@ -127,6 +132,30 @@ const ISSUES = {
     resolved: RESOLVED_AT,
     links: [{ direction: "INWARD", linkType: DEPEND, issues: [FIRST_ISSUE] }]
   },
+  "ASSIGNED-1": {
+    customFields: [
+      {
+        name: "Assignee",
+        value: {
+          name: "first-user",
+          fullName: "First User",
+          avatarUrl: "/hub/api/rest/avatar/1?s=48"
+        }
+      }
+    ]
+  },
+  "ASSIGNED-2": {
+    customFields: [
+      {
+        name: "Assignee",
+        value: {
+          name: "first-user",
+          fullName: "First User",
+          avatarUrl: "https://hub.example.com/api/rest/avatar/1?s=48"
+        }
+      }
+    ]
+  },
   "USER-1": {
     customFields: [{ name: "State", value: { name: "First assignee" } }]
   }
@@ -156,7 +185,8 @@ test("returns the state and the priority in the colors of the project", async ()
       color: { background: "#DB3B4B", foreground: "#fff" }
     },
     subtaskProgress: null,
-    blockers: []
+    blockers: [],
+    assignee: null
   })
 })
 
@@ -171,7 +201,8 @@ test("returns a value without a color when a part of its color is null", async (
     state: { name: "Open", color: null },
     priority: { name: "Major", color: null },
     subtaskProgress: null,
-    blockers: []
+    blockers: [],
+    assignee: null
   })
 })
 
@@ -186,7 +217,8 @@ test("returns no values for an issue without a state and a priority", async () =
     state: null,
     priority: null,
     subtaskProgress: null,
-    blockers: []
+    blockers: [],
+    assignee: null
   })
 })
 
@@ -229,6 +261,39 @@ test("returns no blockers for a resolved issue", async () => {
   expect(blockers).toEqual([])
 })
 
+test.each([
+  [
+    "relative",
+    "ASSIGNED-1",
+    "https://first.youtrack.cloud/hub/api/rest/avatar/1?s=48"
+  ],
+  ["absolute", "ASSIGNED-2", "https://hub.example.com/api/rest/avatar/1?s=48"]
+])(
+  "returns the user who is the assignee of an issue, with an avatar whose address is %s",
+  async (_, issueId, avatarURL) => {
+    const { assignee } = await client.issue(issueId)
+
+    expect(assignee).toEqual({ name: "First User", avatarURL })
+  }
+)
+
+test.each([
+  ["is missing", {}],
+  ["is null", { value: null }],
+  ["is text", { value: "First User" }],
+  ["is a number", { value: 5 }],
+  ["is true", { value: true }],
+  ["is a list", { value: [USER] }],
+  ["is no user", { value: { name: "First team" } }]
+])("returns no assignee when the assignee %s", async (_, assignee) => {
+  const customFields = [{ name: "Assignee", ...assignee }]
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ ...ISSUE_RESPONSE, customFields })
+  )
+
+  expect((await client.issue("COLOR-1")).assignee).toBeNull()
+})
+
 test("requests an issue whose id contains the separators of a URL", async () => {
   const { state } = await client.issue("SLASH/1?fields=id#")
 
@@ -269,6 +334,22 @@ test.each([
   [
     "a subtask that is neither resolved nor unresolved",
     JSON.stringify({ ...ISSUE_RESPONSE, subtasks: { issues: [{}] } })
+  ],
+  [
+    "an assignee without an avatar",
+    JSON.stringify({
+      ...ISSUE_RESPONSE,
+      customFields: [
+        { name: "Assignee", value: { ...USER, avatarUrl: undefined } }
+      ]
+    })
+  ],
+  [
+    "an assignee whose full name is not text",
+    JSON.stringify({
+      ...ISSUE_RESPONSE,
+      customFields: [{ name: "Assignee", value: { ...USER, fullName: 1 } }]
+    })
   ],
   ["no links", JSON.stringify({ ...ISSUE_RESPONSE, links: undefined })],
   [
@@ -313,7 +394,8 @@ test.each([
     state: { name: "Open", color: null },
     priority: null,
     subtaskProgress: null,
-    blockers: []
+    blockers: [],
+    assignee: null
   })
 })
 
@@ -336,7 +418,8 @@ test.each([
     state: null,
     priority: { name: "Major", color: null },
     subtaskProgress: null,
-    blockers: []
+    blockers: [],
+    assignee: null
   })
 })
 

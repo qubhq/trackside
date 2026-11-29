@@ -32,6 +32,18 @@ test("builds addresses with the port of the base URL", () => {
   )
 })
 
+test.each([
+  [
+    "/hub/api/rest/avatar/1",
+    "https://first.youtrack.cloud/hub/api/rest/avatar/1"
+  ],
+  ["https://hub.example.com/avatar/1", "https://hub.example.com/avatar/1"]
+])("builds the address of an avatar at %s", (avatarAddress, avatarURL) => {
+  const baseURL = new BaseURL("https://first.youtrack.cloud")
+
+  expect(baseURL.avatarURL(avatarAddress).href).toBe(avatarURL)
+})
+
 test("encodes the separators of a URL in an issue id", () => {
   const { pathname } = new BaseURL("https://first.youtrack.cloud").issueURL(
     "../users/me?fields=id#"

@@ -1,5 +1,6 @@
 import type { Issue, SubtaskProgress } from "~/utils/youtrack_api/types"
 
+import { AssigneeBadge } from "./assignee_badge"
 import { BadgeHosts } from "./badge_hosts"
 import { BlockedBadge } from "./blocked_badge"
 import { FieldValueBadge } from "./field_value_badge"
@@ -23,6 +24,7 @@ function SwimlaneBadges({ issue }: { issue: Issue }) {
       {issue.subtaskProgress && (
         <SubtaskProgressBadge progress={issue.subtaskProgress} />
       )}
+      {issue.assignee && <AssigneeBadge assignee={issue.assignee} />}
     </>
   )
 }

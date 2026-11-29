@@ -16,6 +16,9 @@ const SETTINGS = { baseURL: `${BASE_URL}/`, youtrackToken: "first-token" }
 
 const RESOLVED_AT = Date.UTC(2026, 0, 1)
 
+const AVATAR_URL =
+  "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='24'/>"
+
 const ISSUES = {
   "PROJ-1": {
     customFields: [
@@ -48,7 +51,7 @@ const ISSUES = {
     ]
   },
   "PROJ-3": {
-    customFields: [{ name: "Assignee", value: { name: "First assignee" } }]
+    customFields: [{ name: "Type", value: { name: "Task" } }]
   },
   "PROJ-4": {
     customFields: [
@@ -66,7 +69,11 @@ const ISSUES = {
   "PROJ-5": {
     customFields: [
       { name: "State", value: { name: "Open", color: null } },
-      { name: "Priority", value: { name: "Major", color: null } }
+      { name: "Priority", value: { name: "Major", color: null } },
+      {
+        name: "Assignee",
+        value: { fullName: "First User", avatarUrl: AVATAR_URL }
+      }
     ],
     subtasks: { issues: [{ resolved: null }] },
     links: [
@@ -132,6 +139,49 @@ test.each([
   renderBadges()
 
   await expect.poll(badgeLabels).toEqual(labels)
+})
+
+test.each([
+  ["the issue in a swimlane", addSwimlane],
+  ["a linked issue", addLinkedIssue]
+])(
+  "shows the avatar of the assignee of %s after its badges",
+  async (_, addIssue) => {
+    addIssue("PROJ-5")
+
+    renderBadges()
+
+    await expect
+      .poll(() => badgeElements().at(-1))
+      .toMatchObject({
+        tagName: "IMG",
+        src: new URL(AVATAR_URL).href,
+        alt: "Assignee: First User",
+        title: "Assignee: First User"
+      })
+  }
+)
+
+test("shows no avatar for an issue without an assignee", async () => {
+  addLinkedIssue("PROJ-1")
+
+  renderBadges()
+
+  await expect.poll(badgeLabels).toEqual(["To Verify"])
+  expect(badgeElements().map(({ tagName }) => tagName)).toEqual(["SPAN"])
+})
+
+test("keeps the avatar of an assignee at its size when its row runs out of space", async () => {
+  document.body.style.width = "0"
+  addLinkedIssue("PROJ-5")
+
+  renderBadges()
+
+  await expect.poll(() => badgeElements().at(-1)?.tagName).toBe("IMG")
+  expect(badgeElements().at(-1)?.getBoundingClientRect()).toMatchObject({
+    width: 20,
+    height: 20
+  })
 })
 
 test("lists the blockers of an issue in the title of its badge", async () => {
@@ -516,8 +566,12 @@ function addLinkedIssue(issueId: string) {
 }
 
 function badges() {
+  return badgeElements().filter((element) => element instanceof HTMLSpanElement)
+}
+
+function badgeElements() {
   return [...document.querySelectorAll("issue-badges")].flatMap((element) => [
-    ...element.shadowRoot!.querySelectorAll("span")
+    ...element.shadowRoot!.querySelectorAll<HTMLElement>("span, img")
   ])
 }
 

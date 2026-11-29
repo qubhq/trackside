@@ -26,7 +26,7 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 ## Structure
 
 - `src/entrypoints/popup` is the popup where the settings are entered.
-- `src/entrypoints/issue_badges.content` is the content script that shows the state, the priority, the blockers and the subtask progress of issues in YouTrack.
+- `src/entrypoints/issue_badges.content` is the content script that shows the state, the priority, the blockers, the subtask progress and the assignee of issues in YouTrack.
 - `src/utils/settings` reads and saves the settings.
 - `src/utils/youtrack_api` requests issues from YouTrack.
 

@@ -18,9 +18,15 @@ export type Blocker = {
   summary: string | null
 }
 
+export type User = {
+  name: string
+  avatarURL: string
+}
+
 export type Issue = {
   state: FieldValue | null
   priority: FieldValue | null
   subtaskProgress: SubtaskProgress | null
   blockers: Blocker[]
+  assignee: User | null
 }

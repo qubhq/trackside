@@ -21,6 +21,10 @@ export class BaseURL {
     )
   }
 
+  avatarURL(avatarAddress: string) {
+    return new URL(avatarAddress, this.origin)
+  }
+
   get accountSecurityURL() {
     return new URL("/youtrack/users/me?tab=account-security", this.origin)
   }

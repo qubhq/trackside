@@ -1,4 +1,4 @@
-import type { Issue } from "~/utils/youtrack_api/types"
+import type { Issue, SubtaskProgress } from "~/utils/youtrack_api/types"
 
 import { BadgeHosts } from "./badge_hosts"
 import { FieldValueBadge } from "./field_value_badge"
@@ -18,6 +18,21 @@ function SwimlaneBadges({ issue }: { issue: Issue }) {
     <>
       {issue.priority && <FieldValueBadge value={issue.priority} />}
       {issue.state && <FieldValueBadge value={issue.state} />}
+      {issue.subtaskProgress && (
+        <SubtaskProgressBadge progress={issue.subtaskProgress} />
+      )}
     </>
+  )
+}
+
+function SubtaskProgressBadge({ progress }: { progress: SubtaskProgress }) {
+  const { resolvedCount, subtaskCount } = progress
+
+  return (
+    <span
+      className="ch-badge"
+      title={`Resolved subtasks: ${resolvedCount} of ${subtaskCount}`}>
+      {`${resolvedCount}/${subtaskCount}`}
+    </span>
   )
 }

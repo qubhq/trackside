@@ -14,6 +14,8 @@ const BASE_URL = "https://first.youtrack.cloud"
 
 const SETTINGS = { baseURL: `${BASE_URL}/`, youtrackToken: "first-token" }
 
+const RESOLVED_AT = Date.UTC(2026, 0, 1)
+
 const ISSUES = {
   "PROJ-1": {
     customFields: [
@@ -47,6 +49,19 @@ const ISSUES = {
   },
   "PROJ-3": {
     customFields: [{ name: "Assignee", value: { name: "First assignee" } }]
+  },
+  "PROJ-4": {
+    customFields: [
+      { name: "State", value: { name: "Open", color: null } },
+      { name: "Priority", value: { name: "Major", color: null } }
+    ],
+    subtasks: {
+      issues: [
+        { resolved: RESOLVED_AT },
+        { resolved: null },
+        { resolved: RESOLVED_AT }
+      ]
+    }
   }
 }
 
@@ -80,6 +95,15 @@ test("shows the priority, then the state, of the issue in a swimlane", async () 
   renderBadges()
 
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
+})
+
+test("shows the subtask progress of the issue in a swimlane after its state", async () => {
+  addSwimlane("PROJ-4")
+
+  renderBadges()
+
+  await expect.poll(badgeLabels).toEqual(["Major", "Open", "2/3"])
+  expect(badges().at(-1)?.title).toBe("Resolved subtasks: 2 of 3")
 })
 
 test("shows the badges in the colors of the project", async () => {
@@ -143,11 +167,11 @@ test.each([
 })
 
 test("shows only the state of a linked issue", async () => {
-  addLinkedIssue("PROJ-1")
+  addLinkedIssue("PROJ-4")
 
   renderBadges()
 
-  await expect.poll(badgeLabels).toEqual(["To Verify"])
+  await expect.poll(badgeLabels).toEqual(["Open"])
 })
 
 test("shows no badge for a linked issue without a state", async () => {

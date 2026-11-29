@@ -1,10 +1,11 @@
 type FieldSelection = Map<string, FieldSelection>
 
-type FakeIssue = { customFields: object[] }
+type FakeIssue = { customFields: object[]; subtasks?: { issues: object[] } }
 
 type ReceivedRequest = { issueId: string; authorization: string | null }
 
 const ISSUE_PATH = "/youtrack/api/issues/:issueId"
+const NO_SUBTASKS = { issues: [] }
 const FIELD_TOKEN = /[^(),]+|[()]/g
 
 export class FakeYoutrack {
@@ -41,7 +42,9 @@ export class FakeYoutrack {
     const selection = this.selectionInFields(
       input.searchParams.get("fields") ?? ""
     )
-    return Response.json(this.selectedFields(issue, selection))
+    return Response.json(
+      this.selectedFields({ subtasks: NO_SUBTASKS, ...issue }, selection)
+    )
   }
 
   private selectionInFields(fields: string) {

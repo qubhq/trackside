@@ -7,6 +7,8 @@ import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
 
+const RESOLVED_AT = Date.UTC(2026, 0, 1)
+
 const ISSUES = {
   "COLOR-1": {
     customFields: [
@@ -62,6 +64,20 @@ const ISSUES = {
   "SLASH/1?fields=id#": {
     customFields: [{ name: "State", value: { name: "Open" } }]
   },
+  "PARENT-1": {
+    customFields: [],
+    subtasks: {
+      issues: [
+        { resolved: RESOLVED_AT },
+        { resolved: null },
+        { resolved: RESOLVED_AT }
+      ]
+    }
+  },
+  "UNRESOLVED-1": {
+    customFields: [],
+    subtasks: { issues: [{ resolved: null }] }
+  },
   "USER-1": {
     customFields: [{ name: "State", value: { name: "First assignee" } }]
   }
@@ -82,7 +98,8 @@ test("returns the state and the priority in the colors of the project", async ()
     priority: {
       name: "Show-stopper",
       color: { background: "#DB3B4B", foreground: "#fff" }
-    }
+    },
+    subtaskProgress: null
   })
 })
 
@@ -95,7 +112,8 @@ test("returns a value that is without a color in the project", async () => {
 test("returns a value without a color when a part of its color is null", async () => {
   expect(await client.issue("NULLS-1")).toEqual({
     state: { name: "Open", color: null },
-    priority: { name: "Major", color: null }
+    priority: { name: "Major", color: null },
+    subtaskProgress: null
   })
 })
 
@@ -106,13 +124,35 @@ test("returns no value for a field that is empty", async () => {
 })
 
 test("returns no values for an issue without a state and a priority", async () => {
-  expect(await client.issue("OTHER-1")).toEqual({ state: null, priority: null })
+  expect(await client.issue("OTHER-1")).toEqual({
+    state: null,
+    priority: null,
+    subtaskProgress: null
+  })
 })
 
 test("returns a value of a type that is always without a color", async () => {
   const { state } = await client.issue("USER-1")
 
   expect(state).toEqual({ name: "First assignee", color: null })
+})
+
+test("returns how many of the subtasks of an issue are resolved", async () => {
+  const { subtaskProgress } = await client.issue("PARENT-1")
+
+  expect(subtaskProgress).toEqual({ resolvedCount: 2, subtaskCount: 3 })
+})
+
+test("returns the subtask progress of an issue without a resolved subtask", async () => {
+  const { subtaskProgress } = await client.issue("UNRESOLVED-1")
+
+  expect(subtaskProgress).toEqual({ resolvedCount: 0, subtaskCount: 1 })
+})
+
+test("returns no subtask progress for an issue without subtasks", async () => {
+  const { subtaskProgress } = await client.issue("COLOR-1")
+
+  expect(subtaskProgress).toBeNull()
 })
 
 test("requests an issue whose id contains the separators of a URL", async () => {
@@ -124,15 +164,23 @@ test("requests an issue whose id contains the separators of a URL", async () => 
 test.each([
   ["a page", "<!doctype html>"],
   ["no object", "null"],
-  ["no custom fields", "{}"],
-  ["custom fields that are no objects", '{"customFields":[1]}'],
+  ["no custom fields", '{"subtasks":{"issues":[]}}'],
+  [
+    "custom fields that are no objects",
+    '{"customFields":[1],"subtasks":{"issues":[]}}'
+  ],
   [
     "a state whose name is not text",
-    '{"customFields":[{"name":"State","value":{"name":1}}]}'
+    '{"customFields":[{"name":"State","value":{"name":1}}],"subtasks":{"issues":[]}}'
   ],
   [
     "a priority with an incomplete color",
-    '{"customFields":[{"name":"Priority","value":{"name":"Major","color":{"id":"20"}}}]}'
+    '{"customFields":[{"name":"Priority","value":{"name":"Major","color":{"id":"20"}}}],"subtasks":{"issues":[]}}'
+  ],
+  ["no list of subtasks", '{"customFields":[]}'],
+  [
+    "a subtask that is neither resolved nor unresolved",
+    '{"customFields":[],"subtasks":{"issues":[{}]}}'
   ]
 ])("rejects with the issue id when the response is %s", async (_, body) => {
   vi.stubGlobal("fetch", async () => new Response(body))
@@ -151,11 +199,14 @@ test.each([
   ["has a value of an unknown type", { name: "Spent time", value: { a: 1 } }]
 ])("returns the issue when another of its fields %s", async (_, field) => {
   const customFields = [field, { name: "State", value: { name: "Open" } }]
-  vi.stubGlobal("fetch", async () => Response.json({ customFields }))
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ customFields, subtasks: { issues: [] } })
+  )
 
   expect(await client.issue("COLOR-1")).toEqual({
     state: { name: "Open", color: null },
-    priority: null
+    priority: null,
+    subtaskProgress: null
   })
 })
 
@@ -170,11 +221,14 @@ test.each([
 ])("returns the priority when the state %s", async (_, state) => {
   const priority = { name: "Priority", value: { name: "Major", color: null } }
   const customFields = [{ name: "State", ...state }, priority]
-  vi.stubGlobal("fetch", async () => Response.json({ customFields }))
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ customFields, subtasks: { issues: [] } })
+  )
 
   expect(await client.issue("COLOR-1")).toEqual({
     state: null,
-    priority: { name: "Major", color: null }
+    priority: { name: "Major", color: null },
+    subtaskProgress: null
   })
 })
 

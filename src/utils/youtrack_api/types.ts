@@ -8,7 +8,13 @@ export type FieldValue = {
   color: FieldColor | null
 }
 
+export type SubtaskProgress = {
+  resolvedCount: number
+  subtaskCount: number
+}
+
 export type Issue = {
   state: FieldValue | null
   priority: FieldValue | null
+  subtaskProgress: SubtaskProgress | null
 }

@@ -183,7 +183,7 @@ test("stores a base URL that was corrected", async () => {
   await expect.element(saveMessage).toHaveTextContent("Settings saved.")
 })
 
-test("says that settings are not saved after they change again", async () => {
+test("shows that settings are not saved after they change again", async () => {
   openPopup(EMPTY_SETTINGS)
   await typeSettings(STORED_SETTINGS)
   await saveButton.click()
@@ -197,7 +197,7 @@ test("says that settings are not saved after they change again", async () => {
 })
 
 test.each(["baseURL", "youtrackToken"] as const)(
-  "says that settings are not saved when only the %s setting changes",
+  "shows that settings are not saved when only the %s setting changes",
   async (name) => {
     openPopup(STORED_SETTINGS)
 

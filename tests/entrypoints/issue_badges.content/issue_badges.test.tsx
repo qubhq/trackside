@@ -237,6 +237,16 @@ test.each(["first.youtrack.cloud", "http://first.youtrack.cloud"])(
   }
 )
 
+test("requests no issue on the page of another YouTrack", async () => {
+  await SettingsStore.save({ baseURL: "https://second.youtrack.cloud" })
+  addSwimlane("PROJ-1")
+
+  await renderBadgesWithStoredSettings()
+
+  expect(fetch).not.toHaveBeenCalled()
+  expect(document.querySelector("issue-badges")).toBeNull()
+})
+
 test("requests the issue from the YouTrack of a page that was pasted as the base URL", async () => {
   await SettingsStore.save({
     baseURL: `${BASE_URL}/youtrack/agiles/1-2/current`
@@ -370,7 +380,7 @@ test("reports a failed request and shows the badges of the other issues", async 
 
 function renderBadges() {
   root = createRoot(document.createElement("div"))
-  root.render(<IssueBadges />)
+  root.render(<IssueBadges pageOrigin={BASE_URL} />)
 }
 
 async function renderBadgesWithStoredSettings() {

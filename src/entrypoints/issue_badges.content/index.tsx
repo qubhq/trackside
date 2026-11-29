@@ -8,7 +8,7 @@ export default defineContentScript({
 
   main(context) {
     const root = createRoot(document.createElement("div"))
-    root.render(<IssueBadges />)
+    root.render(<IssueBadges pageOrigin={location.origin} />)
     context.onInvalidated(() => root.unmount())
   }
 })

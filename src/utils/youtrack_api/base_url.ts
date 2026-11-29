@@ -1,7 +1,7 @@
 import { InvalidBaseURLError } from "~/utils/youtrack_api/invalid_base_url_error"
 
 export class BaseURL {
-  private readonly origin: string
+  readonly origin: string
 
   constructor(text: string) {
     const url = BaseURL.httpsURL(text)

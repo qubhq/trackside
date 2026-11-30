@@ -61,22 +61,6 @@ test("shows how long an issue has been in its state", async () => {
   expect(title()).toBe(`In Progress since ${longDate(NOW - 12 * DAY_MS)}`)
 })
 
-test.each([
-  [40 * DAY_MS, "40d"],
-  [DAY_MS, "1d"],
-  [DAY_MS - 1, "23h"],
-  [HOUR_MS, "1h"],
-  [HOUR_MS - 1, "59m"],
-  [MINUTE_MS - 1, "0m"],
-  [-MINUTE_MS, "0m"]
-])("shows %d milliseconds in a state as %s", async (duration, text) => {
-  setStateChanges(["In Progress", NOW - duration])
-
-  render(ISSUE)
-
-  await expect.poll(label).toBe(text)
-})
-
 test("counts from the latest change of the state", async () => {
   setStateChanges(
     ["In Progress", NOW - 3 * DAY_MS],

@@ -6,7 +6,7 @@
   display: contents !important;
 }
 
-:host([data-drawing="sentences"]) {
+:host([data-place="issue"]) {
   display: flex !important;
   flex-wrap: wrap;
   column-gap: calc(var(--ring-unit) * 2);

@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { FactHosts } from "~/entrypoints/youtrack_pages.content/issue_facts/fact_hosts"
+import { PageHosts } from "~/entrypoints/youtrack_pages.content/page_hosts"
 
-let factHosts: FactHosts
+let pageHosts: PageHosts
 let unsubscribe: () => void
 
 beforeEach(() => {
-  factHosts = new FactHosts(".anchor", (anchor) => anchor.textContent)
+  pageHosts = hostsInPlace("swimlane")
 })
 
 afterEach(() => {
@@ -14,23 +14,19 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-test("has one host first in every anchor", async () => {
+test("has one host first in every anchor of a swimlane", async () => {
   document.body.append(anchorWithText(" PROJ-1 "), anchorWithText("PROJ-2"))
 
   await subscribe()
 
-  expect(hostedIssueIds()).toEqual(["PROJ-1", "PROJ-2"])
+  expect(subjects()).toEqual(["PROJ-1", "PROJ-2"])
   expect(hostElements()).toEqual(
     [...document.querySelectorAll(".anchor")].map((anchor) => anchor.firstChild)
   )
 })
 
-test("has one host last in every anchor of sentences", async () => {
-  factHosts = new FactHosts(
-    ".anchor",
-    (anchor) => anchor.textContent,
-    "sentences"
-  )
+test("has one host last in every anchor of the page of an issue", async () => {
+  pageHosts = hostsInPlace("issue")
   document.body.append(anchorWithText("PROJ-1"), anchorWithText("PROJ-2"))
 
   await subscribe()
@@ -45,7 +41,7 @@ test("leaves the text of an anchor as it was", async () => {
   document.body.append(anchor)
 
   await subscribe()
-  factHosts.snapshot()[0]?.shadowRoot.append("Major")
+  pageHosts.snapshot()[0]?.shadowRoot.append("Major")
 
   expect(anchor.textContent).toBe("PROJ-1")
 })
@@ -53,12 +49,12 @@ test("leaves the text of an anchor as it was", async () => {
 test("keeps the same hosts when the rest of the page changes", async () => {
   document.body.append(anchorWithText("PROJ-1"))
   const onHostsChange = await subscribe()
-  const hosts = factHosts.snapshot()
+  const hosts = pageHosts.snapshot()
 
   document.body.append(document.createElement("p"))
   await vi.waitFor(() => expect(onHostsChange).toHaveBeenCalled())
 
-  expect(factHosts.snapshot()).toBe(hosts)
+  expect(pageHosts.snapshot()).toBe(hosts)
 })
 
 test("adds a host to an anchor that appears later", async () => {
@@ -66,30 +62,30 @@ test("adds a host to an anchor that appears later", async () => {
 
   document.body.append(anchorWithText("PROJ-1"))
 
-  await expect.poll(hostedIssueIds).toEqual(["PROJ-1"])
+  await expect.poll(subjects).toEqual(["PROJ-1"])
 })
 
-test("adds a host once an anchor contains an issue id", async () => {
+test("adds a host once an anchor has a subject", async () => {
   const anchor = anchorWithText("")
   document.body.append(anchor)
   await subscribe()
-  expect(hostedIssueIds()).toEqual([])
+  expect(subjects()).toEqual([])
 
   anchor.textContent = "PROJ-1"
 
-  await expect.poll(hostedIssueIds).toEqual(["PROJ-1"])
+  await expect.poll(subjects).toEqual(["PROJ-1"])
 })
 
-test("has a new host when the page writes another issue id into an anchor", async () => {
+test("has a new host when the page writes another subject into an anchor", async () => {
   const anchor = anchorWithText("PROJ-1")
   document.body.append(anchor)
   await subscribe()
-  const firstHostId = factHosts.snapshot()[0]?.id
+  const firstHostId = pageHosts.snapshot()[0]?.id
 
   anchor.textContent = "PROJ-2"
 
-  await expect.poll(hostedIssueIds).toEqual(["PROJ-2"])
-  expect(factHosts.snapshot()[0]?.id).not.toBe(firstHostId)
+  await expect.poll(subjects).toEqual(["PROJ-2"])
+  expect(pageHosts.snapshot()[0]?.id).not.toBe(firstHostId)
 })
 
 test("has a new host when the page rewrites the text of an anchor in place", async () => {
@@ -99,7 +95,7 @@ test("has a new host when the page rewrites the text of an anchor in place", asy
 
   anchor.lastChild!.nodeValue = "PROJ-2"
 
-  await expect.poll(hostedIssueIds).toEqual(["PROJ-2"])
+  await expect.poll(subjects).toEqual(["PROJ-2"])
   expect(hostElements()).toHaveLength(1)
 })
 
@@ -113,7 +109,7 @@ test("has no host once the text of an anchor is cleared in place", async () => {
   await expect.poll(hostElements).toEqual([])
 })
 
-test("has a host again when the page writes the same issue id into an anchor", async () => {
+test("has a host again when the page writes the same subject into an anchor", async () => {
   const anchor = anchorWithText("PROJ-1")
   document.body.append(anchor)
   await subscribe()
@@ -122,7 +118,7 @@ test("has a host again when the page writes the same issue id into an anchor", a
   expect(hostElements()).toEqual([])
 
   await expect.poll(hostElements).toHaveLength(1)
-  expect(hostedIssueIds()).toEqual(["PROJ-1"])
+  expect(subjects()).toEqual(["PROJ-1"])
 })
 
 test("has no host for an anchor that the page removed", async () => {
@@ -132,7 +128,7 @@ test("has no host for an anchor that the page removed", async () => {
 
   anchor.remove()
 
-  await expect.poll(hostedIssueIds).toEqual(["PROJ-2"])
+  await expect.poll(subjects).toEqual(["PROJ-2"])
 })
 
 test("removes the host of an element that stops being an anchor", async () => {
@@ -153,7 +149,7 @@ test("removes every host when unsubscribed", async () => {
   unsubscribe()
 
   expect(hostElements()).toEqual([])
-  expect(factHosts.snapshot()).toEqual([])
+  expect(pageHosts.snapshot()).toEqual([])
 })
 
 test("adds no host after being unsubscribed", async () => {
@@ -177,13 +173,24 @@ test("has hosts again when subscribed a second time", async () => {
 
   await subscribe()
 
-  expect(hostedIssueIds()).toEqual(["PROJ-1"])
+  expect(subjects()).toEqual(["PROJ-1"])
   expect(hostElements()).toHaveLength(1)
 })
 
+type Place = ConstructorParameters<typeof PageHosts>[0]["place"]
+
+function hostsInPlace(place: Place) {
+  return new PageHosts({
+    elementName: "page-host",
+    place,
+    anchorSelector: ".anchor",
+    subjectOfAnchor: (anchor) => anchor.textContent
+  })
+}
+
 async function subscribe() {
   const onHostsChange = vi.fn()
-  unsubscribe = factHosts.subscribe(onHostsChange)
+  unsubscribe = pageHosts.subscribe(onHostsChange)
 
   if (hostElements().length > 0) {
     await vi.waitFor(() => expect(onHostsChange).toHaveBeenCalled())
@@ -200,10 +207,10 @@ function anchorWithText(text: string) {
   return anchor
 }
 
-function hostedIssueIds() {
-  return factHosts.snapshot().map(({ issueId }) => issueId)
+function subjects() {
+  return pageHosts.snapshot().map(({ subject }) => subject)
 }
 
 function hostElements() {
-  return [...document.querySelectorAll("issue-facts")]
+  return [...document.querySelectorAll("page-host")]
 }

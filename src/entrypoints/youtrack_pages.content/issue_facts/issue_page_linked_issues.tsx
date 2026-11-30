@@ -1,18 +1,21 @@
 import { FEATURE_GROUPS } from "~/utils/features/feature_groups"
 
+import { PageHosts } from "../page_hosts"
 import { AssigneeBadge } from "./assignee_badge"
 import { BlockedBadge } from "./blocked_badge"
-import { FactHosts } from "./fact_hosts"
 import { FeatureGroupFacts } from "./feature_group_facts"
 import { StateBadge } from "./state_badge"
 import { SubtaskProgressBadge } from "./subtask_progress_badge"
 import { TimeInStateBadge } from "./time_in_state_badge"
 import type { FactsByFeatureId, IssueFactProps } from "./types"
 
-const LINKED_ISSUE_HOSTS = new FactHosts(
-  "[data-test=linked-ticket]",
-  (anchor) => anchor.querySelector("[data-test~=item-id-link]")?.textContent
-)
+const LINKED_ISSUE_HOSTS = new PageHosts({
+  elementName: "issue-facts",
+  place: "linked_issue",
+  anchorSelector: "[data-test=linked-ticket]",
+  subjectOfAnchor: (anchor) =>
+    anchor.querySelector("[data-test~=item-id-link]")?.textContent
+})
 
 const LINKED_ISSUE_BADGES: FactsByFeatureId<
   typeof FEATURE_GROUPS.linkedIssues
@@ -29,7 +32,7 @@ export function IssuePageLinkedIssues() {
     <FeatureGroupFacts
       featureGroup={FEATURE_GROUPS.linkedIssues}
       factsByFeatureId={LINKED_ISSUE_BADGES}
-      factHosts={LINKED_ISSUE_HOSTS}
+      hosts={LINKED_ISSUE_HOSTS}
     />
   )
 }

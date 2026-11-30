@@ -4,20 +4,20 @@ import useSWR from "swr"
 
 import { ISSUE_REQUEST } from "~/utils/page_requests/issue_request"
 
+import type { PageHosts } from "../page_hosts"
 import { REQUEST_WHILE_MOUNTED } from "../request_while_mounted"
 import { useConnectedPage } from "../use_connected_page"
-import type { FactHosts } from "./fact_hosts"
 import type { FeatureFact } from "./types"
 
 type HostedIssuesProps = {
-  factHosts: FactHosts
+  hosts: PageHosts
   facts: FeatureFact[]
 }
 
-export function HostedIssues({ factHosts, facts }: HostedIssuesProps) {
-  const hosts = useSyncExternalStore(factHosts.subscribe, factHosts.snapshot)
+export function HostedIssues({ hosts, facts }: HostedIssuesProps) {
+  const issueHosts = useSyncExternalStore(hosts.subscribe, hosts.snapshot)
 
-  return hosts.map(({ id, issueId, shadowRoot }) =>
+  return issueHosts.map(({ id, subject: issueId, shadowRoot }) =>
     createPortal(
       <HostedIssue issueId={issueId} facts={facts} />,
       shadowRoot,

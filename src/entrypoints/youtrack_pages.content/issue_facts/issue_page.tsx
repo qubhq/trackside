@@ -6,8 +6,8 @@ import { Fragment } from "react"
 
 import { FEATURE_GROUPS } from "~/utils/features/feature_groups"
 
+import { PageHosts } from "../page_hosts"
 import { useConnectedPage } from "../use_connected_page"
-import { FactHosts } from "./fact_hosts"
 import { FeatureGroupFacts } from "./feature_group_facts"
 import { IssueAddress } from "./issue_address"
 import type { FactsByFeatureId, IssueFactProps } from "./types"
@@ -21,20 +21,22 @@ type IssuePageFacts = FactsByFeatureId<typeof FEATURE_GROUPS.issuePage>
 
 const SUBTASKS_TITLE = /^Parent for\s*\d+$/
 
-const INFO_LINE_HOSTS = new FactHosts(
-  ":has(> [data-test=reporter-info])",
-  () => IssueAddress.issueId(location.href),
-  "sentences"
-)
+const INFO_LINE_HOSTS = new PageHosts({
+  elementName: "issue-facts",
+  place: "issue",
+  anchorSelector: ":has(> [data-test=reporter-info])",
+  subjectOfAnchor: () => IssueAddress.issueId(location.href)
+})
 
-const SUBTASKS_TITLE_HOSTS = new FactHosts(
-  "[data-test=tab-titles] button",
-  (anchor) =>
+const SUBTASKS_TITLE_HOSTS = new PageHosts({
+  elementName: "issue-facts",
+  place: "issue",
+  anchorSelector: "[data-test=tab-titles] button",
+  subjectOfAnchor: (anchor) =>
     SUBTASKS_TITLE.test(anchor.textContent.trim())
       ? IssueAddress.issueId(location.href)
-      : null,
-  "sentences"
-)
+      : null
+})
 
 const INFO_LINE_FACTS = {
   issue_time_in_state: TimeInStateSentence,
@@ -50,12 +52,12 @@ export function IssuePage() {
       <FeatureGroupFacts
         featureGroup={FEATURE_GROUPS.issuePage}
         factsByFeatureId={INFO_LINE_FACTS}
-        factHosts={INFO_LINE_HOSTS}
+        hosts={INFO_LINE_HOSTS}
       />
       <FeatureGroupFacts
         featureGroup={FEATURE_GROUPS.issuePage}
         factsByFeatureId={SUBTASKS_TITLE_FACTS}
-        factHosts={SUBTASKS_TITLE_HOSTS}
+        hosts={SUBTASKS_TITLE_HOSTS}
       />
     </>
   )

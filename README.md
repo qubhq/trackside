@@ -93,9 +93,9 @@ The styles are plain CSS files. A library that inserts styles at runtime, such a
 
 - The facts of an issue are in a shadow root, where the rules of the page do not apply, so their classes need no CSS modules. They still inherit from the page, such as the font and the `--ring-*` properties.
 - The button of a board is in a shadow root too, beside YouTrack's own buttons, with `toolbar_button.css`. `collapsed_swimlanes.css` is the only one of our stylesheets that applies to the page itself, and only while it is needed.
-- `facts.css` is imported with `?inline`, and each `FactHosts` shares it as one stylesheet among its shadow roots. Without `?inline`, WXT adds the file to the page, where it does not reach the facts.
+- `page_hosts.css` is imported with `?inline`, and each `PageHosts` shares it as one stylesheet among its shadow roots. Without `?inline`, WXT adds the file to the page, where it does not reach the facts.
 - `@ring-ui tag, avatar;` in a CSS file stands for the rules of these components. `ring_ui_rules.ts` puts them there in the build, the tests and the page check. Name every component that the facts use. The whole style sheet of Ring UI would set the light theme on every shadow root, and is 189 kB instead of 7 kB.
-- `@jetbrains/ring-ui-built` is compiled, so it needs no webpack. Its rules are in a cascade layer, in `facts.css`, `toolbar_button.css` and `popup.css`, where a rule of ours wins over them in any order.
+- `@jetbrains/ring-ui-built` is compiled, so it needs no webpack. Its rules are in a cascade layer, in `page_hosts.css`, `toolbar_button.css` and `popup.css`, where a rule of ours wins over them in any order.
 - In the popup, a component imports the CSS file beside it. Once its classes collide with another component's, rename the file to `.module.css`.
 
 ## React Compiler

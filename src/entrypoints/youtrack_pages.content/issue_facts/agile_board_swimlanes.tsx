@@ -1,8 +1,8 @@
 import { FEATURE_GROUPS } from "~/utils/features/feature_groups"
 
+import { PageHosts } from "../page_hosts"
 import { AssigneeBadge } from "./assignee_badge"
 import { BlockedBadge } from "./blocked_badge"
-import { FactHosts } from "./fact_hosts"
 import { FeatureGroupFacts } from "./feature_group_facts"
 import { FieldValueBadge } from "./field_value_badge"
 import { StateBadge } from "./state_badge"
@@ -10,10 +10,12 @@ import { SubtaskProgressBadge } from "./subtask_progress_badge"
 import { TimeInStateBadge } from "./time_in_state_badge"
 import type { FactsByFeatureId, IssueFactProps } from "./types"
 
-const SWIMLANE_HOSTS = new FactHosts(
-  ".yt-agile-table__row-title__summary .yt-swimlane-issue-id",
-  (anchor) => anchor.textContent
-)
+const SWIMLANE_HOSTS = new PageHosts({
+  elementName: "issue-facts",
+  place: "swimlane",
+  anchorSelector: ".yt-agile-table__row-title__summary .yt-swimlane-issue-id",
+  subjectOfAnchor: (anchor) => anchor.textContent
+})
 
 const SWIMLANE_BADGES: FactsByFeatureId<typeof FEATURE_GROUPS.swimlanes> = {
   swimlane_priority: PriorityBadge,
@@ -29,7 +31,7 @@ export function AgileBoardSwimlanes() {
     <FeatureGroupFacts
       featureGroup={FEATURE_GROUPS.swimlanes}
       factsByFeatureId={SWIMLANE_BADGES}
-      factHosts={SWIMLANE_HOSTS}
+      hosts={SWIMLANE_HOSTS}
     />
   )
 }

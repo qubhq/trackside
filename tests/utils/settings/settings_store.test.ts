@@ -93,6 +93,18 @@ test("reports settings that cannot be read and emits the settings after a change
   )
 })
 
+test("emits nothing when something else than a setting is stored", async () => {
+  const onSettings = vi.fn()
+  SettingsStore.watch(onSettings)
+  await vi.waitFor(() => expect(onSettings).toHaveBeenCalledOnce())
+
+  await browser.storage.sync.set({ not_a_setting: true })
+  await SettingsStore.save(SETTINGS)
+
+  await vi.waitFor(() => expect(onSettings).toHaveBeenLastCalledWith(SETTINGS))
+  expect(onSettings).toHaveBeenCalledTimes(2)
+})
+
 test("emits nothing after the watch ends", async () => {
   const onSettings = vi.fn()
   const endWatch = SettingsStore.watch(onSettings)

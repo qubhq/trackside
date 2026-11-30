@@ -96,6 +96,22 @@ test("reports switches that cannot be read and emits the switches after a change
   )
 })
 
+test("emits nothing when something else than a switch is stored", async () => {
+  const onFeatureSwitches = vi.fn()
+  FeatureSwitchesStore.watch(onFeatureSwitches)
+  await vi.waitFor(() => expect(onFeatureSwitches).toHaveBeenCalledOnce())
+
+  await browser.storage.sync.set({ not_a_switch: true })
+  await FeatureSwitchesStore.save("swimlane_state", false)
+
+  await vi.waitFor(() =>
+    expect(onFeatureSwitches).toHaveBeenLastCalledWith(
+      new FeatureSwitches({ swimlane_state: false })
+    )
+  )
+  expect(onFeatureSwitches).toHaveBeenCalledTimes(2)
+})
+
 test("emits nothing after the watch ends", async () => {
   const onFeatureSwitches = vi.fn()
   const endWatch = FeatureSwitchesStore.watch(onFeatureSwitches)

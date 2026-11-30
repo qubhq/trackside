@@ -2,7 +2,7 @@ import { browser } from "wxt/browser"
 
 import { FEATURE_GROUPS, type FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
-import { watchSyncStorage } from "~/utils/sync_storage/watch_sync_storage"
+import { SyncStorage } from "~/utils/sync_storage/sync_storage"
 
 const FEATURE_IDS: FeatureId[] = Object.values(FEATURE_GROUPS).flatMap(
   ({ featureIds }) => featureIds
@@ -10,9 +10,7 @@ const FEATURE_IDS: FeatureId[] = Object.values(FEATURE_GROUPS).flatMap(
 
 export class FeatureSwitchesStore {
   static async read() {
-    const stored = await browser.storage.sync.get(
-      FEATURE_IDS.map((id) => this.storageKey(id))
-    )
+    const stored = await browser.storage.sync.get(this.storageKeys)
 
     const turnedSwitches = FEATURE_IDS.flatMap((id) => {
       const isOn = stored[this.storageKey(id)]
@@ -27,7 +25,15 @@ export class FeatureSwitchesStore {
   }
 
   static watch(onFeatureSwitches: (featureSwitches: FeatureSwitches) => void) {
-    return watchSyncStorage(() => this.read(), onFeatureSwitches)
+    return SyncStorage.watch(
+      this.storageKeys,
+      () => this.read(),
+      onFeatureSwitches
+    )
+  }
+
+  private static get storageKeys() {
+    return FEATURE_IDS.map((id) => this.storageKey(id))
   }
 
   private static storageKey(id: FeatureId) {

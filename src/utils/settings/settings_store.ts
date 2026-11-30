@@ -1,7 +1,7 @@
 import { browser } from "wxt/browser"
 
 import type { Settings } from "~/utils/settings/types"
-import { watchSyncStorage } from "~/utils/sync_storage/watch_sync_storage"
+import { SyncStorage } from "~/utils/sync_storage/sync_storage"
 
 const STORAGE_KEYS = {
   baseURL: "base_url",
@@ -10,7 +10,7 @@ const STORAGE_KEYS = {
 
 export class SettingsStore {
   static async read(): Promise<Settings> {
-    const stored = await browser.storage.sync.get(Object.values(STORAGE_KEYS))
+    const stored = await browser.storage.sync.get(this.storageKeys)
 
     return {
       baseURL: this.settingInJSON(stored[STORAGE_KEYS.baseURL]),
@@ -27,7 +27,11 @@ export class SettingsStore {
   }
 
   static watch(onSettings: (settings: Settings) => void) {
-    return watchSyncStorage(() => this.read(), onSettings)
+    return SyncStorage.watch(this.storageKeys, () => this.read(), onSettings)
+  }
+
+  private static get storageKeys() {
+    return Object.values(STORAGE_KEYS)
   }
 
   private static settingInJSON(json: unknown): string {

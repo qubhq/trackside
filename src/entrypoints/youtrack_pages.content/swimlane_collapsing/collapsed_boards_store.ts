@@ -1,6 +1,6 @@
 import { browser } from "wxt/browser"
 
-import { watchSyncStorage } from "~/utils/sync_storage/watch_sync_storage"
+import { SyncStorage } from "~/utils/sync_storage/sync_storage"
 
 export class CollapsedBoardsStore {
   static async isCollapsed(boardId: string) {
@@ -18,7 +18,11 @@ export class CollapsedBoardsStore {
   }
 
   static watch(boardId: string, onCollapsed: (isCollapsed: boolean) => void) {
-    return watchSyncStorage(() => this.isCollapsed(boardId), onCollapsed)
+    return SyncStorage.watch(
+      [this.storageKey(boardId)],
+      () => this.isCollapsed(boardId),
+      onCollapsed
+    )
   }
 
   private static storageKey(boardId: string) {

@@ -1,29 +1,33 @@
+import { FEATURE_GROUPS } from "~/utils/features/feature_groups"
+
 import { AssigneeBadge } from "./assignee_badge"
 import { BadgeHosts } from "./badge_hosts"
 import { BlockedBadge } from "./blocked_badge"
+import { FeatureGroupBadges } from "./feature_group_badges"
 import { FieldValueBadge } from "./field_value_badge"
-import { HostedIssues } from "./hosted_issues"
 import { StateBadge } from "./state_badge"
-import type { IssueBadgeProps } from "./types"
+import type { BadgesByFeatureId, IssueBadgeProps } from "./types"
 
 const SWIMLANE_HOSTS = new BadgeHosts(
   ".yt-agile-table__row-title__summary .yt-swimlane-issue-id",
   (anchor) => anchor.textContent
 )
 
-export function AgileBoardSwimlanes() {
-  return <HostedIssues badgeHosts={SWIMLANE_HOSTS} Badges={SwimlaneBadges} />
+const SWIMLANE_BADGES: BadgesByFeatureId<typeof FEATURE_GROUPS.swimlanes> = {
+  swimlane_priority: PriorityBadge,
+  swimlane_state: StateBadge,
+  swimlane_blocked: BlockedBadge,
+  swimlane_subtask_progress: SubtaskProgressBadge,
+  swimlane_assignee: AssigneeBadge
 }
 
-function SwimlaneBadges({ issue }: IssueBadgeProps) {
+export function AgileBoardSwimlanes() {
   return (
-    <>
-      <PriorityBadge issue={issue} />
-      <StateBadge issue={issue} />
-      <BlockedBadge issue={issue} />
-      <SubtaskProgressBadge issue={issue} />
-      <AssigneeBadge issue={issue} />
-    </>
+    <FeatureGroupBadges
+      featureGroup={FEATURE_GROUPS.swimlanes}
+      badgesByFeatureId={SWIMLANE_BADGES}
+      badgeHosts={SWIMLANE_HOSTS}
+    />
   )
 }
 

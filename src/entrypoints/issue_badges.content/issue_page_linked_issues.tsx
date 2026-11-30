@@ -1,27 +1,31 @@
+import { FEATURE_GROUPS } from "~/utils/features/feature_groups"
+
 import { AssigneeBadge } from "./assignee_badge"
 import { BadgeHosts } from "./badge_hosts"
 import { BlockedBadge } from "./blocked_badge"
-import { HostedIssues } from "./hosted_issues"
+import { FeatureGroupBadges } from "./feature_group_badges"
 import { StateBadge } from "./state_badge"
-import type { IssueBadgeProps } from "./types"
+import type { BadgesByFeatureId } from "./types"
 
 const LINKED_ISSUE_HOSTS = new BadgeHosts(
   "[data-test=linked-ticket]",
   (anchor) => anchor.querySelector("[data-test~=item-id-link]")?.textContent
 )
 
-export function IssuePageLinkedIssues() {
-  return (
-    <HostedIssues badgeHosts={LINKED_ISSUE_HOSTS} Badges={LinkedIssueBadges} />
-  )
+const LINKED_ISSUE_BADGES: BadgesByFeatureId<
+  typeof FEATURE_GROUPS.linkedIssues
+> = {
+  linked_issue_state: StateBadge,
+  linked_issue_blocked: BlockedBadge,
+  linked_issue_assignee: AssigneeBadge
 }
 
-function LinkedIssueBadges({ issue }: IssueBadgeProps) {
+export function IssuePageLinkedIssues() {
   return (
-    <>
-      <StateBadge issue={issue} />
-      <BlockedBadge issue={issue} />
-      <AssigneeBadge issue={issue} />
-    </>
+    <FeatureGroupBadges
+      featureGroup={FEATURE_GROUPS.linkedIssues}
+      badgesByFeatureId={LINKED_ISSUE_BADGES}
+      badgeHosts={LINKED_ISSUE_HOSTS}
+    />
   )
 }

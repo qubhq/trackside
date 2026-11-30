@@ -6,6 +6,9 @@ import { browser } from "wxt/browser"
 
 import { REQUEST_INTERVAL_MS } from "~/entrypoints/issue_badges.content/hosted_issues"
 import { IssueBadges } from "~/entrypoints/issue_badges.content/issue_badges"
+import { FEATURE_GROUPS, type FeatureId } from "~/utils/features/feature_groups"
+import { FeatureSwitches } from "~/utils/features/feature_switches"
+import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { FakeYoutrack } from "../../support/fake_youtrack"
@@ -529,17 +532,132 @@ test("reports a failed request and shows the badges of the other issues", async 
   )
 })
 
+test.each<[FeatureId, string[]]>([
+  ["swimlane_priority", ["Open", "Blocked", "0/1", "First User"]],
+  ["swimlane_state", ["Major", "Blocked", "0/1", "First User"]],
+  ["swimlane_blocked", ["Major", "Open", "0/1", "First User"]],
+  ["swimlane_subtask_progress", ["Major", "Open", "Blocked", "First User"]],
+  ["swimlane_assignee", ["Major", "Open", "Blocked", "0/1"]]
+])(
+  "shows every badge in a swimlane but the one whose feature %s is off",
+  async (featureId, labels) => {
+    await FeatureSwitchesStore.save(featureId, false)
+    addSwimlane("PROJ-5")
+
+    renderBadges()
+
+    await expect.poll(featureLabels).toEqual(labels)
+  }
+)
+
+test.each<[FeatureId, string[]]>([
+  ["linked_issue_state", ["Blocked", "First User"]],
+  ["linked_issue_blocked", ["Open", "First User"]],
+  ["linked_issue_assignee", ["Open", "Blocked"]]
+])(
+  "shows every badge of a linked issue but the one whose feature %s is off",
+  async (featureId, labels) => {
+    await FeatureSwitchesStore.save(featureId, false)
+    addLinkedIssue("PROJ-5")
+
+    renderBadges()
+
+    await expect.poll(featureLabels).toEqual(labels)
+  }
+)
+
+test("shows a badge in one place whose feature is off in the other", async () => {
+  await FeatureSwitchesStore.save("linked_issue_state", false)
+  addSwimlane("PROJ-5")
+  addLinkedIssue("PROJ-5")
+
+  renderBadges()
+
+  await expect
+    .poll(featureLabels)
+    .toEqual([
+      "Major",
+      "Open",
+      "Blocked",
+      "0/1",
+      "First User",
+      "Blocked",
+      "First User"
+    ])
+})
+
+test("removes a badge from an open page when its feature is turned off, and requests nothing", async () => {
+  addLinkedIssue("PROJ-5")
+  renderBadges()
+  await expect.poll(featureLabels).toEqual(["Open", "Blocked", "First User"])
+
+  await FeatureSwitchesStore.save("linked_issue_blocked", false)
+
+  await expect.poll(featureLabels).toEqual(["Open", "First User"])
+  expect(requestedIssueIds()).toEqual(["PROJ-5"])
+})
+
+test("shows a badge on an open page when its feature is turned on", async () => {
+  await FeatureSwitchesStore.save("linked_issue_blocked", false)
+  addLinkedIssue("PROJ-5")
+  renderBadges()
+  await expect.poll(featureLabels).toEqual(["Open", "First User"])
+
+  await FeatureSwitchesStore.save("linked_issue_blocked", true)
+
+  await expect.poll(featureLabels).toEqual(["Open", "Blocked", "First User"])
+})
+
+test("requests no issue in a place whose features are all off, and adds nothing to it", async () => {
+  await Promise.all(
+    FEATURE_GROUPS.linkedIssues.featureIds.map((featureId) =>
+      FeatureSwitchesStore.save(featureId, false)
+    )
+  )
+  addLinkedIssue("PROJ-1")
+  addSwimlane("PROJ-5")
+
+  renderBadges()
+
+  await expect
+    .poll(featureLabels)
+    .toEqual(["Major", "Open", "Blocked", "0/1", "First User"])
+  expect(requestedIssueIds()).toEqual(["PROJ-5"])
+  expect(document.querySelectorAll("issue-badges")).toHaveLength(1)
+})
+
+test("requests no issue before the feature switches are read", async () => {
+  const { promise: featureSwitches, resolve: finishRead } =
+    Promise.withResolvers<FeatureSwitches>()
+  vi.spyOn(FeatureSwitchesStore, "read").mockReturnValueOnce(featureSwitches)
+  const readSettings = vi.spyOn(SettingsStore, "read")
+  addLinkedIssue("PROJ-5")
+
+  renderBadges()
+
+  await vi.waitFor(() => expect(readSettings).toHaveResolved())
+  expect(requestedIssueIds()).toEqual([])
+  finishRead(new FeatureSwitches())
+  await expect.poll(featureLabels).toEqual(["Open", "Blocked", "First User"])
+})
+
 function renderBadges() {
   root = createRoot(document.createElement("div"))
   root.render(<IssueBadges pageOrigin={BASE_URL} />)
 }
 
 async function renderBadgesWithStoredSettings() {
-  const read = vi.spyOn(SettingsStore, "read")
+  const readSettings = vi.spyOn(SettingsStore, "read")
+  const readFeatureSwitches = vi.spyOn(FeatureSwitchesStore, "read")
 
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   await act(async () => renderBadges())
-  await act(() => vi.waitFor(() => expect(read).toHaveResolved()))
+  await act(() =>
+    vi.waitFor(() => {
+      expect(readSettings).toHaveResolved()
+      expect(readFeatureSwitches).toHaveResolved()
+    })
+  )
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false })
 }
 
@@ -577,6 +695,14 @@ function badgeElements() {
 
 function badgeLabels() {
   return badges().map(({ textContent }) => textContent)
+}
+
+function featureLabels() {
+  return badgeElements().map((element) =>
+    element instanceof HTMLImageElement
+      ? element.alt.replace("Assignee: ", "")
+      : element.textContent
+  )
 }
 
 function badgeColors() {

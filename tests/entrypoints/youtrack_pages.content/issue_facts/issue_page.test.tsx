@@ -2,12 +2,12 @@ import { createRoot, type Root } from "react-dom/client"
 import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { IssueFacts } from "~/entrypoints/issue_facts.content/issue_facts"
+import { IssueFacts } from "~/entrypoints/youtrack_pages.content/issue_facts/issue_facts"
 import type { FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
-import { FakeYoutrack } from "../../support/fake_youtrack"
+import { FakeYoutrack } from "../../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
 const DAY_MS = 24 * 60 * 60_000

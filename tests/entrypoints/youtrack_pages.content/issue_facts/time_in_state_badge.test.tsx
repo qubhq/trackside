@@ -2,12 +2,12 @@ import { createRoot, type Root } from "react-dom/client"
 import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { SettingsContext } from "~/entrypoints/issue_facts.content/settings_context"
-import { TimeInStateBadge } from "~/entrypoints/issue_facts.content/time_in_state_badge"
+import { SettingsContext } from "~/entrypoints/youtrack_pages.content/issue_facts/settings_context"
+import { TimeInStateBadge } from "~/entrypoints/youtrack_pages.content/issue_facts/time_in_state_badge"
 import type { Issue } from "~/utils/youtrack_api/types"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 
-import { FakeYoutrack } from "../../support/fake_youtrack"
+import { FakeYoutrack } from "../../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
 const SETTINGS = { baseURL: BASE_URL, youtrackToken: "first-token" }

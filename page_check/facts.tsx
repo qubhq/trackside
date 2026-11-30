@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client"
 
-import { IssueFacts } from "~/entrypoints/issue_facts.content/issue_facts"
+import { IssueFacts } from "~/entrypoints/youtrack_pages.content/issue_facts/issue_facts"
 
 import { SETTINGS_ORIGIN } from "./settings_origin"
 

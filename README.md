@@ -28,7 +28,7 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 ## Structure
 
 - `src/entrypoints/popup` is the popup where features are turned on and off, and where the settings are entered. It shows whether they connect to YouTrack.
-- `src/entrypoints/issue_facts.content` is the content script that shows facts about issues in YouTrack: on the swimlanes of a board, on linked issues, and on the page of an issue.
+- `src/entrypoints/youtrack_pages.content` is the content script that shows facts about issues in YouTrack: on the swimlanes of a board, on linked issues, and on the page of an issue.
 - `src/entrypoints/background` is the service worker that opens and searches issues from the address bar of the browser, after the keyword `yt`. It also shows on the toolbar icon that the settings do not connect to YouTrack.
 - `src/utils/features` registers the features, and stores which ones are on.
 - `src/utils/settings` reads and saves the settings.

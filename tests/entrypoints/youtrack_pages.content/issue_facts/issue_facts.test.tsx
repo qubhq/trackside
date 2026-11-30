@@ -4,15 +4,15 @@ import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { browser } from "wxt/browser"
 
-import { REQUEST_INTERVAL_MS } from "~/entrypoints/issue_facts.content/hosted_issues"
-import { IssueFacts } from "~/entrypoints/issue_facts.content/issue_facts"
+import { REQUEST_INTERVAL_MS } from "~/entrypoints/youtrack_pages.content/issue_facts/hosted_issues"
+import { IssueFacts } from "~/entrypoints/youtrack_pages.content/issue_facts/issue_facts"
 import { ConnectionCheckRequest } from "~/utils/connection/connection_check_request"
 import { FEATURE_GROUPS, type FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
-import { FakeYoutrack } from "../../support/fake_youtrack"
+import { FakeYoutrack } from "../../../support/fake_youtrack"
 
 import "@jetbrains/ring-ui-built/components/style.css"
 

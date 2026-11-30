@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 
-import { IssueAddress } from "~/entrypoints/issue_facts.content/issue_address"
+import { IssueAddress } from "~/entrypoints/youtrack_pages.content/issue_facts/issue_address"
 
 const ORIGIN = "https://first.youtrack.cloud"
 

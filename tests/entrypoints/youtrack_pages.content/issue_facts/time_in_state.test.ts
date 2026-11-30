@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 
-import { TimeInState } from "~/entrypoints/issue_facts.content/time_in_state"
+import { TimeInState } from "~/entrypoints/youtrack_pages.content/issue_facts/time_in_state"
 
 const MINUTE_MS = 60_000
 const HOUR_MS = 60 * MINUTE_MS

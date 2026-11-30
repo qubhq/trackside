@@ -1,11 +1,11 @@
 import type { ReactNode } from "react"
 
-import { AssigneeBadge } from "~/entrypoints/issue_facts.content/assignee_badge"
-import { BlockedBadge } from "~/entrypoints/issue_facts.content/blocked_badge"
-import { FieldValueBadge } from "~/entrypoints/issue_facts.content/field_value_badge"
-import { StateBadge } from "~/entrypoints/issue_facts.content/state_badge"
-import { SubtaskProgressBadge } from "~/entrypoints/issue_facts.content/subtask_progress_badge"
-import { TextBadge } from "~/entrypoints/issue_facts.content/text_badge"
+import { AssigneeBadge } from "~/entrypoints/youtrack_pages.content/issue_facts/assignee_badge"
+import { BlockedBadge } from "~/entrypoints/youtrack_pages.content/issue_facts/blocked_badge"
+import { FieldValueBadge } from "~/entrypoints/youtrack_pages.content/issue_facts/field_value_badge"
+import { StateBadge } from "~/entrypoints/youtrack_pages.content/issue_facts/state_badge"
+import { SubtaskProgressBadge } from "~/entrypoints/youtrack_pages.content/issue_facts/subtask_progress_badge"
+import { TextBadge } from "~/entrypoints/youtrack_pages.content/issue_facts/text_badge"
 import type { FactId } from "~/utils/features/facts"
 import type { Issue } from "~/utils/youtrack_api/types"
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { FactHosts } from "~/entrypoints/issue_facts.content/fact_hosts"
+import { FactHosts } from "~/entrypoints/youtrack_pages.content/issue_facts/fact_hosts"
 
 let factHosts: FactHosts
 let unsubscribe: () => void

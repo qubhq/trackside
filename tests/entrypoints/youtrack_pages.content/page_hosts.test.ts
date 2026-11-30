@@ -14,14 +14,14 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-test("has one host first in every anchor of a swimlane", async () => {
+test("has one host last in every anchor of a swimlane", async () => {
   document.body.append(anchorWithText(" PROJ-1 "), anchorWithText("PROJ-2"))
 
   await subscribe()
 
   expect(subjects()).toEqual(["PROJ-1", "PROJ-2"])
   expect(hostElements()).toEqual(
-    [...document.querySelectorAll(".anchor")].map((anchor) => anchor.firstChild)
+    [...document.querySelectorAll(".anchor")].map((anchor) => anchor.lastChild)
   )
 })
 
@@ -93,7 +93,7 @@ test("has a new host when the page rewrites the text of an anchor in place", asy
   document.body.append(anchor)
   await subscribe()
 
-  anchor.lastChild!.nodeValue = "PROJ-2"
+  anchor.firstChild!.nodeValue = "PROJ-2"
 
   await expect.poll(subjects).toEqual(["PROJ-2"])
   expect(hostElements()).toHaveLength(1)
@@ -104,7 +104,7 @@ test("has no host once the text of an anchor is cleared in place", async () => {
   document.body.append(anchor)
   await subscribe()
 
-  anchor.lastChild!.nodeValue = ""
+  anchor.firstChild!.nodeValue = ""
 
   await expect.poll(hostElements).toEqual([])
 })

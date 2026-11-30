@@ -1,8 +1,8 @@
 import pageHostsCSS from "./page_hosts.css?inline"
 
 const POSITIONS = {
-  swimlane: "afterbegin",
-  linked_issue: "afterbegin",
+  swimlane: "beforeend",
+  linked_issue: "beforeend",
   issue: "beforeend"
 } as const
 

@@ -99,6 +99,8 @@ const ISSUES = {
   }
 }
 
+const SWIMLANE_TITLE = ".yt-agile-table__row-title__summary"
+
 const CHANGED_ISSUE = {
   customFields: [{ name: "State", value: { name: "Done", color: null } }]
 }
@@ -314,7 +316,8 @@ test.each([
 
 test("adds nothing to the height of a swimlane", async () => {
   await switchTimeInState(true)
-  const swimlane = addSwimlane("PROJ-5").parentElement!
+  const swimlane = addSwimlane("PROJ-5").closest<HTMLElement>(SWIMLANE_TITLE)!
+  swimlane.style.width = "1000px"
   swimlane.style.font = "14px/16px sans-serif"
   const { height } = swimlane.getBoundingClientRect()
 
@@ -322,6 +325,60 @@ test("adds nothing to the height of a swimlane", async () => {
 
   await expect.poll(badgeLabels).toContain("12d")
   expect(swimlane.getBoundingClientRect().height).toBe(height)
+})
+
+test("shows the badges of a swimlane after everything in its title, 8 pixels apart from it", async () => {
+  setPageProperty("--ring-unit", "8px")
+  const issueLink = addSwimlane("PROJ-1")
+  const editIcon = issueLink.nextElementSibling!
+  const boxes = () =>
+    [issueLink, editIcon].map((element) => element.getBoundingClientRect())
+  const before = boxes()
+
+  renderBadges()
+
+  await expect.poll(badges).toHaveLength(2)
+  expect(boxes()).toEqual(before)
+  const [first, second] = badges().map((badge) => badge.getBoundingClientRect())
+  expect(first!.left - editIcon.getBoundingClientRect().right).toBe(8)
+  expect(second!.left - first!.right).toBe(4)
+})
+
+test("shows the badges of linked issues in a column at the end of their rows", async () => {
+  setPageProperty("--ring-unit", "8px")
+  const rows = [
+    addLinkedIssue("PROJ-1", "First summary"),
+    addLinkedIssue("PROJ-4", "Summary of the second issue")
+  ]
+  const boxes = () =>
+    rows.flatMap((row) =>
+      [...row.querySelectorAll("a")].map((link) => link.getBoundingClientRect())
+    )
+  const before = boxes()
+
+  renderBadges()
+
+  await expect.poll(badgeLabels).toEqual(["To Verify", "Open", "2/3"])
+  expect(boxes()).toEqual(before)
+  const [toVerify, open, progress] = badges().map((badge) =>
+    badge.getBoundingClientRect()
+  )
+  expect(toVerify!.right).toBe(rows[0]!.getBoundingClientRect().right)
+  expect(progress!.right).toBe(rows[1]!.getBoundingClientRect().right)
+  expect(progress!.left - open!.right).toBe(4)
+})
+
+test("leaves a long summary of a linked issue 8 pixels apart from its badges", async () => {
+  setPageProperty("--ring-unit", "8px")
+  const row = addLinkedIssue("PROJ-1", "long summary ".repeat(60))
+
+  renderBadges()
+
+  await expect.poll(badges).toHaveLength(1)
+  const issue = row.querySelector("[data-test=issue-item]")!
+  const { left, right } = badges()[0]!.getBoundingClientRect()
+  expect(left - issue.getBoundingClientRect().right).toBe(8)
+  expect(right).toBe(row.getBoundingClientRect().right)
 })
 
 test("keeps the line through a resolved issue off its badges", async () => {
@@ -764,23 +821,34 @@ async function switchTimeInState(isOn: boolean) {
 function addSwimlane(issueId: string) {
   const title = document.createElement("div")
   title.className = "yt-agile-table__row-title__summary"
+  const issue = document.createElement("span")
   const issueLink = document.createElement("a")
   issueLink.className = "yt-swimlane-issue-id"
   issueLink.textContent = issueId
-  title.append(issueLink)
+  const editIcon = document.createElement("span")
+  editIcon.style.cssText = "display: inline-block; width: 14px"
+  issue.append("First summary ", issueLink, editIcon)
+  title.append(issue)
   document.body.append(title)
   return issueLink
 }
 
-function addLinkedIssue(issueId: string) {
+function addLinkedIssue(issueId: string, summary = "First summary") {
   const linkedTicket = document.createElement("div")
   linkedTicket.dataset.test = "linked-ticket"
-  linkedTicket.style.display = "flex"
+  linkedTicket.style.cssText = "display: flex; width: 400px"
+  const issue = document.createElement("div")
+  issue.dataset.test = "issue-item"
+  issue.style.cssText = "overflow: hidden; white-space: nowrap"
   const issueLink = document.createElement("a")
   issueLink.dataset.test = "item-id-link"
   issueLink.textContent = issueId
-  linkedTicket.append(issueLink)
+  const summaryLink = document.createElement("a")
+  summaryLink.textContent = summary
+  issue.append(issueLink, " ", summaryLink)
+  linkedTicket.append(issue)
   document.body.append(linkedTicket)
+  return linkedTicket
 }
 
 function badges() {

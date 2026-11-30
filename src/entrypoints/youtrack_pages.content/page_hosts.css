@@ -6,6 +6,19 @@
   display: contents !important;
 }
 
+:host([data-place="swimlane"])::before {
+  content: "";
+  margin-inline-end: var(--ring-unit);
+}
+
+:host([data-place="linked_issue"]) {
+  display: flex !important;
+  flex: none;
+  align-items: center;
+  margin-inline-start: auto;
+  padding-inline-start: var(--ring-unit);
+}
+
 :host([data-place="issue"]) {
   display: flex !important;
   flex-wrap: wrap;
@@ -15,8 +28,11 @@
 .badge {
   display: inline-flex;
   margin-block: calc(var(--ring-unit) / -2);
-  margin-inline-end: calc(var(--ring-unit) / 2);
   vertical-align: middle;
+}
+
+.badge + .badge {
+  margin-inline-start: calc(var(--ring-unit) / 2);
 }
 
 .badge > * {

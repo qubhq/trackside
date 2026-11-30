@@ -1,0 +1,4 @@
+[data-test="linked-ticket"]:has(> issue-facts) > [data-test="issue-item"] {
+  flex: 1 1 0;
+  min-width: 0;
+}

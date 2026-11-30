@@ -384,6 +384,50 @@ test("leaves a long summary of a linked issue 8 pixels apart from its badges, wh
   expect(widths.slice(4)).toEqual(widths.slice(0, 4))
 })
 
+test("keeps the ids of linked issues in one column, however long their summaries are", async () => {
+  const rows = ["First summary", "long summary ".repeat(60)].map((summary) =>
+    addLinkedIssue("PROJ-5", summary)
+  )
+  for (const row of rows) {
+    const star = document.createElement("div")
+    star.style.width = "24px"
+    row.prepend(star)
+  }
+
+  renderBadges()
+
+  await expect.poll(badges).toHaveLength(8)
+  expect(
+    rows.map(
+      (row) =>
+        row.querySelector("a")!.getBoundingClientRect().left -
+        row.getBoundingClientRect().left
+    )
+  ).toEqual([24, 24])
+})
+
+test("applies no styles to the page once it shows no badge of a linked issue", async () => {
+  const styleSheetCount = document.adoptedStyleSheets.length
+  await switchLinkedIssues(false)
+  addLinkedIssue("PROJ-1")
+  addSwimlane("PROJ-1")
+  renderBadges()
+  await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
+  const withoutLinkedIssues = document.adoptedStyleSheets.length
+
+  await switchLinkedIssues(true)
+  await expect.poll(badgeLabels).toHaveLength(4)
+  expect(document.adoptedStyleSheets.length).toBe(withoutLinkedIssues + 1)
+
+  await switchLinkedIssues(false)
+  await expect.poll(badgeLabels).toHaveLength(2)
+  expect(document.adoptedStyleSheets.length).toBe(withoutLinkedIssues)
+  root.unmount()
+  await vi.waitFor(() =>
+    expect(document.adoptedStyleSheets).toHaveLength(styleSheetCount)
+  )
+})
+
 test("centers the badges of a linked issue in its row", async () => {
   const row = addLinkedIssue("PROJ-1")
   row.style.height = "60px"
@@ -837,6 +881,14 @@ async function renderBadgesWithStoredSettings() {
     })
   )
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false })
+}
+
+async function switchLinkedIssues(isOn: boolean) {
+  await Promise.all(
+    FEATURE_GROUPS.linkedIssues.featureIds.map((featureId) =>
+      FeatureSwitchesStore.save(featureId, isOn)
+    )
+  )
 }
 
 async function switchTimeInState(isOn: boolean) {

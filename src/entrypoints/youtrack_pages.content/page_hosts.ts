@@ -1,5 +1,6 @@
 import { AnchorsInView } from "./anchors_in_view"
 import pageHostsCSS from "./page_hosts.css?inline"
+import { PageStyleSheet } from "./page_style_sheet"
 
 const POSITIONS = {
   swimlane: "beforeend",
@@ -18,6 +19,7 @@ type PageHostsOptions = {
   anchorSelector: string
   subjectOfAnchor: (anchor: Element) => string | null | undefined
   onlyInView?: boolean
+  pageCSS?: string
 }
 
 type PageHost = {
@@ -32,9 +34,13 @@ export class PageHosts {
   private hosts: PageHost[] = []
   private anchorsInView: AnchorsInView | null = null
   private readonly styleSheet = new CSSStyleSheet()
+  private readonly pageStyleSheet: PageStyleSheet | null
 
   constructor(private readonly options: PageHostsOptions) {
     this.styleSheet.replaceSync(pageHostsCSS)
+    this.pageStyleSheet = options.pageCSS
+      ? new PageStyleSheet(options.pageCSS)
+      : null
   }
 
   readonly snapshot = () => this.hosts
@@ -53,9 +59,11 @@ export class PageHosts {
     if (this.options.onlyInView) {
       this.anchorsInView = new AnchorsInView(followPage)
     }
+    const removePageStyleSheet = this.pageStyleSheet?.apply()
     this.followAnchors()
 
     return () => {
+      removePageStyleSheet?.()
       pageObserver.disconnect()
       this.anchorsInView?.disconnect()
       for (const { element } of this.hosts) element.remove()

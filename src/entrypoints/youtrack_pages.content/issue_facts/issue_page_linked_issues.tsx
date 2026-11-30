@@ -4,6 +4,7 @@ import { PageHosts } from "../page_hosts"
 import { AssigneeBadge } from "./assignee_badge"
 import { BlockedBadge } from "./blocked_badge"
 import { FeatureGroupFacts } from "./feature_group_facts"
+import linkedIssuesCSS from "./linked_issues.css?inline"
 import { StateBadge } from "./state_badge"
 import { SubtaskProgressBadge } from "./subtask_progress_badge"
 import { TimeInStateBadge } from "./time_in_state_badge"
@@ -14,7 +15,8 @@ const LINKED_ISSUE_HOSTS = new PageHosts({
   place: "linked_issue",
   anchorSelector: "[data-test=linked-ticket]",
   subjectOfAnchor: (anchor) =>
-    anchor.querySelector("[data-test~=item-id-link]")?.textContent
+    anchor.querySelector("[data-test~=item-id-link]")?.textContent,
+  pageCSS: linkedIssuesCSS
 })
 
 const LINKED_ISSUE_BADGES: FactsByFeatureId<

@@ -47,13 +47,21 @@ The compiler rejects an id that is not registered.
 
 ## Styles
 
+Everything that the extension shows is built with [Ring UI](https://github.com/JetBrains/ring-ui), the components that YouTrack is built with, so that it does not look out of place.
+
+- Use the component that YouTrack uses for the same thing, and look at the page first: a user is a rounded square on a board, and a circle on the page of an issue.
+- A component says how something looks. Our CSS only says where it is: no colors, no fonts, no borders, no radius. Use `Text` for text.
+- The page owns the theme. Nothing of ours sets a `--ring-*` property, so the badges are light or dark with YouTrack. The popup has the `ThemeProvider` of Ring UI.
+- The color of a state or a priority belongs to the project, and YouTrack returns it.
+
+A badge is a component of Ring UI in a `Badge`, which places it in its row. `TextBadge` is the one for a text. Ring UI calls its component `Tag`, but a tag in YouTrack is what a user adds to an issue, so no name of ours contains it. A badge is never positioned, because YouTrack covers linked issues with "Expand all", and adds nothing to the height of its row.
+
 The styles are plain CSS files. A library that inserts styles at runtime, such as styled-components, would insert them into the shadow root of every issue.
 
 - The badges of an issue are in a shadow root, where the rules of the page do not apply, so their classes need no CSS modules. They still inherit from the page, such as the font and the `--ring-*` properties.
 - `badges.css` is imported with `?inline`, and each `BadgeHosts` shares it as one stylesheet among its shadow roots. Without `?inline`, WXT adds the file to the page, where it does not reach the badges.
-- Colors of the page come from the `--ring-*` properties of YouTrack, each with a fallback.
-- A value that YouTrack returns, such as the color of a state, is set with the `style` prop. All other styles are in the CSS file.
-- The popup is built with [Ring UI](https://github.com/JetBrains/ring-ui), the components of YouTrack. `@jetbrains/ring-ui-built` is compiled, so it needs no webpack and no PostCSS. `popup.css` imports its styles into a cascade layer, where a rule of the popup wins over them in any order.
+- `@ring-ui tag, avatar;` in a CSS file stands for the rules of these components. `ring_ui_rules.ts` puts them there in the build, the tests and the page check. Name every component that the badges use. The whole style sheet of Ring UI would set the light theme on every shadow root, and is 189 kB instead of 7 kB.
+- `@jetbrains/ring-ui-built` is compiled, so it needs no webpack. Its rules are in a cascade layer, both in `badges.css` and in `popup.css`, where a rule of ours wins over them in any order.
 - In the popup, a component imports the CSS file beside it. Once its classes collide with another component's, rename the file to `.module.css`.
 
 ## React Compiler

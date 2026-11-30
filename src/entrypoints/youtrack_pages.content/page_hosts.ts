@@ -1,7 +1,9 @@
+import { AnchorsInView } from "./anchors_in_view"
 import pageHostsCSS from "./page_hosts.css?inline"
 
 const POSITIONS = {
   swimlane: "beforeend",
+  card: "beforeend",
   linked_issue: "beforeend",
   issue: "beforeend"
 } as const
@@ -13,6 +15,7 @@ type PageHostsOptions = {
   place: Place
   anchorSelector: string
   subjectOfAnchor: (anchor: Element) => string | null | undefined
+  onlyInView?: boolean
 }
 
 type PageHost = {
@@ -25,6 +28,7 @@ type PageHost = {
 
 export class PageHosts {
   private hosts: PageHost[] = []
+  private anchorsInView: AnchorsInView | null = null
   private readonly styleSheet = new CSSStyleSheet()
 
   constructor(private readonly options: PageHostsOptions) {
@@ -34,19 +38,24 @@ export class PageHosts {
   readonly snapshot = () => this.hosts
 
   readonly subscribe = (onHostsChange: () => void) => {
-    const pageObserver = new MutationObserver(() => {
+    const followPage = () => {
       this.followAnchors()
       onHostsChange()
-    })
+    }
+    const pageObserver = new MutationObserver(followPage)
     pageObserver.observe(document.documentElement, {
       characterData: true,
       childList: true,
       subtree: true
     })
+    if (this.options.onlyInView) {
+      this.anchorsInView = new AnchorsInView(followPage)
+    }
     this.followAnchors()
 
     return () => {
       pageObserver.disconnect()
+      this.anchorsInView?.disconnect()
       for (const { element } of this.hosts) element.remove()
       this.hosts = []
     }
@@ -56,7 +65,8 @@ export class PageHosts {
     const { anchorSelector, subjectOfAnchor } = this.options
     const hostsByAnchor = new Map(this.hosts.map((host) => [host.anchor, host]))
     const anchors = [...document.querySelectorAll(anchorSelector)]
-    const hosts = anchors.flatMap((anchor) => {
+    const hostedAnchors = this.anchorsInView?.anchorsInView(anchors) ?? anchors
+    const hosts = hostedAnchors.flatMap((anchor) => {
       const subject = subjectOfAnchor(anchor)?.trim()
       if (!subject) return []
 

@@ -10,6 +10,10 @@ export const FEATURE_GROUPS = {
     factFeature("swimlane_subtask_progress", "subtask_progress"),
     factFeature("swimlane_assignee", "assignee")
   ]),
+  cards: new FeatureGroup("Board cards", [
+    factFeature("card_time_in_state", "time_in_state"),
+    factFeature("card_blocked", "blocked")
+  ]),
   linkedIssues: new FeatureGroup("Linked issues", [
     factFeature("linked_issue_state", "state"),
     factFeature("linked_issue_time_in_state", "time_in_state"),

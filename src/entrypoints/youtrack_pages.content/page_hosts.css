@@ -6,8 +6,9 @@
   display: contents !important;
 }
 
-:host([data-place="swimlane"])::before {
-  content: "";
+/* A line can break after U+200B, and CSS removes a line feed of the page beside it. */
+:host(:is([data-place="swimlane"], [data-place="card"]))::before {
+  content: "\200B";
   margin-inline-end: var(--ring-unit);
 }
 
@@ -28,6 +29,7 @@
 .badge {
   display: inline-flex;
   margin-block: calc(var(--ring-unit) / -2);
+  letter-spacing: normal;
   vertical-align: middle;
 }
 

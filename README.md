@@ -28,7 +28,7 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 ## Structure
 
 - `src/entrypoints/popup` is the popup where features are turned on and off, and where the settings are entered. It shows whether they connect to YouTrack.
-- `src/entrypoints/youtrack_pages.content` is the content script of the pages of YouTrack. Its `issue_facts` shows facts about issues: on the swimlanes of a board, on linked issues, and on the page of an issue. Its `swimlane_collapsing` collapses the swimlanes of a board.
+- `src/entrypoints/youtrack_pages.content` is the content script of the pages of YouTrack. Its `issue_facts` shows facts about issues: on the swimlanes and the cards of a board, on linked issues, and on the page of an issue. Its `swimlane_collapsing` collapses the swimlanes of a board.
 - `src/entrypoints/background` is the service worker that opens and searches issues from the address bar of the browser, after the keyword `yt`. It also shows on the toolbar icon that the settings do not connect to YouTrack, and requests issues for the content script.
 - `src/utils/features` registers the features, and stores which ones are on.
 - `src/utils/settings` reads and saves the settings, and tells the pages of YouTrack that they changed.
@@ -53,9 +53,9 @@ A _feature_ is something the extension does that the user can turn on or off. It
 
 Register a feature in its group in `FEATURE_GROUPS`, with an id, a name, and a description where the name does not say enough. The popup shows a switch for it. The id is also the key under which its switch is stored, so it never changes.
 
-Many features show a _fact_ about an issue in a _place_, such as the state in a swimlane. Every place shows each fact that YouTrack does not already show there. A fact is stated once, in `FACTS`, and `factFeature("swimlane_state", "state")` is the feature of a fact in a place. The popup shows them as a matrix of fact and place, with a sample of the badge that a row of issues has for the fact. `SAMPLE_BADGES` has the samples, and the compiler rejects a fact without one. Every other feature is on the page Behavior, with its description.
+Many features show a _fact_ about an issue in a _place_, such as the state in a swimlane. Every place shows each fact that YouTrack does not already show there. A card shows the state as its column, the priority and the assignee as fields, and the subtasks as a count, so a card has only the facts that are left, and only where its issue is unresolved and the card is larger than S. A fact is stated once, in `FACTS`, and `factFeature("swimlane_state", "state")` is the feature of a fact in a place. The popup shows them as a matrix of fact and place, with a sample of the badge that a row of issues has for the fact. `SAMPLE_BADGES` has the samples, and the compiler rejects a fact without one. Every other feature is on the page Behavior, with its description.
 
-- For a fact, `pnpm check` then reports the list that has no component for it, `SWIMLANE_BADGES`, `LINKED_ISSUE_BADGES` or `SUBTASKS_TITLE_FACTS`. The component gets the issue, and returns `null` for an issue that it has nothing to show of. The facts are shown in the order of the group. Where every fact is off, the page is not observed and no issue is requested.
+- For a fact, `pnpm check` then reports the list that has no component for it, `SWIMLANE_BADGES`, `CARD_BADGES`, `LINKED_ISSUE_BADGES` or `SUBTASKS_TITLE_FACTS`. The component gets the issue, and returns `null` for an issue that it has nothing to show of. The facts are shown in the order of the group. Where every fact is off, the page is not observed and no issue is requested.
 - In the content script, a component reads the switches from `FeatureSwitchesContext`. Nothing is rendered before they are read.
 - Anything else asks `(await FeatureSwitchesStore.read()).isOn("id")` when it starts, or `FeatureSwitchesStore.watch` when it has to follow the switch.
 
@@ -95,6 +95,7 @@ The styles are plain CSS files. A library that inserts styles at runtime, such a
 
 - The facts of an issue are in a shadow root, where the rules of the page do not apply, so their classes need no CSS modules. They still inherit from the page, such as the font and the `--ring-*` properties.
 - The button of a board is in a shadow root too, beside YouTrack's own buttons, with `toolbar_button.css`. `collapsed_swimlanes.css` is the only one of our stylesheets that applies to the page itself, and only while it is needed.
+- A board can have hundreds of cards, so `PageHosts` has `onlyInView`, with which only the cards in and near the view have a host, and request their issues.
 - `page_hosts.css` is imported with `?inline`, and each `PageHosts` shares it as one stylesheet among its shadow roots. Without `?inline`, WXT adds the file to the page, where it does not reach the facts.
 - `@ring-ui tag, avatar;` in a CSS file stands for the rules of these components. `ring_ui_rules.ts` puts them there in the build, the tests and the page check. Name every component that the facts use. The whole style sheet of Ring UI would set the light theme on every shadow root, and is 189 kB instead of 7 kB.
 - `@jetbrains/ring-ui-built` is compiled, so it needs no webpack. Its rules are in a cascade layer, in `page_hosts.css`, `toolbar_button.css` and `popup.css`, where a rule of ours wins over them in any order.

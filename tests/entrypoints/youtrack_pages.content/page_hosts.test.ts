@@ -36,6 +36,49 @@ test("has one host last in every anchor of the page of an issue", async () => {
   )
 })
 
+test("has hosts only in the anchors in view, and follows the view", async () => {
+  pageHosts = hostsInPlace("card", { onlyInView: true })
+  const firstAnchor = anchorWithText("PROJ-1")
+  const distance = document.createElement("div")
+  distance.style.height = "400vh"
+  const secondAnchor = anchorWithText("PROJ-2")
+  document.body.append(firstAnchor, distance, secondAnchor)
+
+  await subscribe()
+
+  await expect.poll(subjects).toEqual(["PROJ-1"])
+  secondAnchor.scrollIntoView()
+  await expect.poll(subjects).toEqual(["PROJ-2"])
+  firstAnchor.scrollIntoView()
+  await expect.poll(subjects).toEqual(["PROJ-1"])
+})
+
+test("has no host in an anchor that is not shown, until it is", async () => {
+  pageHosts = hostsInPlace("card", { onlyInView: true })
+  const hiddenAnchor = anchorWithText("PROJ-2")
+  hiddenAnchor.hidden = true
+  document.body.append(anchorWithText("PROJ-1"), hiddenAnchor)
+
+  await subscribe()
+
+  await expect.poll(subjects).toEqual(["PROJ-1"])
+  hiddenAnchor.hidden = false
+  await expect.poll(subjects).toEqual(["PROJ-1", "PROJ-2"])
+})
+
+test("has hosts in the anchors in view again when subscribed a second time", async () => {
+  pageHosts = hostsInPlace("card", { onlyInView: true })
+  document.body.append(anchorWithText("PROJ-1"))
+  await subscribe()
+  await expect.poll(subjects).toEqual(["PROJ-1"])
+  unsubscribe()
+  expect(hostElements()).toEqual([])
+
+  await subscribe()
+
+  await expect.poll(subjects).toEqual(["PROJ-1"])
+})
+
 test("leaves the text of an anchor as it was", async () => {
   const anchor = anchorWithText("PROJ-1")
   document.body.append(anchor)
@@ -179,12 +222,13 @@ test("has hosts again when subscribed a second time", async () => {
 
 type Place = ConstructorParameters<typeof PageHosts>[0]["place"]
 
-function hostsInPlace(place: Place) {
+function hostsInPlace(place: Place, { onlyInView = false } = {}) {
   return new PageHosts({
     elementName: "page-host",
     place,
     anchorSelector: ".anchor",
-    subjectOfAnchor: (anchor) => anchor.textContent
+    subjectOfAnchor: (anchor) => anchor.textContent,
+    onlyInView
   })
 }
 

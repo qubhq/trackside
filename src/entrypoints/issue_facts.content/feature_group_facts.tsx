@@ -10,7 +10,7 @@ import type { FactsByFeatureId } from "./types"
 
 type FeatureGroupFactsProps<Id extends FeatureId> = {
   featureGroup: FeatureGroup<Id>
-  factsByFeatureId: FactsByFeatureId<FeatureGroup<NoInfer<Id>>>
+  factsByFeatureId: Partial<FactsByFeatureId<FeatureGroup<NoInfer<Id>>>>
   factHosts: FactHosts
 }
 
@@ -22,7 +22,10 @@ export function FeatureGroupFacts<Id extends FeatureId>({
   const featureSwitches = use(FeatureSwitchesContext)
   const facts = featureGroup.featureIds
     .filter((featureId) => featureSwitches.isOn(featureId))
-    .map((featureId) => ({ featureId, Fact: factsByFeatureId[featureId] }))
+    .flatMap((featureId) => {
+      const Fact = factsByFeatureId[featureId]
+      return Fact ? [{ featureId, Fact }] : []
+    })
 
   return (
     facts.length > 0 && <HostedIssues factHosts={factHosts} facts={facts} />

@@ -35,7 +35,7 @@ export class CheckedPage {
 
     return {
       issueIds: [...this.requestedIssueIds].toSorted(),
-      issuesWithFacts: labels.filter(Boolean).length,
+      hostsWithFacts: labels.filter(Boolean).length,
       errors: this.errors
     }
   }

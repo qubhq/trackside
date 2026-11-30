@@ -17,6 +17,11 @@ export const FEATURE_GROUPS = {
     factFeature("linked_issue_subtask_progress", "subtask_progress"),
     factFeature("linked_issue_assignee", "assignee")
   ]),
+  issuePage: new FeatureGroup("Issue page", [
+    factFeature("issue_time_in_state", "time_in_state"),
+    factFeature("issue_blocked", "blocked"),
+    factFeature("issue_subtask_progress", "subtask_progress")
+  ]),
   browser: new FeatureGroup("Browser", [
     {
       id: "address_bar_search",

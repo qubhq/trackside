@@ -16,7 +16,8 @@ export class FactHosts {
     private readonly anchorSelector: string,
     private readonly issueIdInAnchor: (
       anchor: Element
-    ) => string | null | undefined
+    ) => string | null | undefined,
+    private readonly drawing: "badges" | "sentences" = "badges"
   ) {
     this.styleSheet.replaceSync(factsCSS)
   }
@@ -66,7 +67,9 @@ export class FactHosts {
     const element = document.createElement("issue-facts")
     const shadowRoot = element.attachShadow({ mode: "open" })
     shadowRoot.adoptedStyleSheets = [this.styleSheet]
-    anchor.prepend(element)
+    element.dataset.drawing = this.drawing
+    if (this.drawing === "badges") anchor.prepend(element)
+    else anchor.append(element)
 
     return { id: crypto.randomUUID(), issueId, anchor, element, shadowRoot }
   }

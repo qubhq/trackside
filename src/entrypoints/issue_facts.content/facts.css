@@ -1,9 +1,15 @@
 @layer ring-ui {
-  @ring-ui tag, avatar, global;
+  @ring-ui tag, avatar, text, link, icon, global;
 }
 
 :host {
   display: contents !important;
+}
+
+:host([data-drawing="sentences"]) {
+  display: flex !important;
+  flex-wrap: wrap;
+  column-gap: calc(var(--ring-unit) * 2);
 }
 
 .badge {
@@ -21,4 +27,8 @@
 /* YouTrack covers linked issues with "Expand all", which is sticky and has no z-index. */
 .badge * {
   position: static;
+}
+
+.sentence-icon {
+  margin-inline-end: calc(var(--ring-unit) / 2);
 }

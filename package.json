@@ -15,6 +15,7 @@
     "postinstall": "wxt prepare"
   },
   "dependencies": {
+    "@jetbrains/icons": "5.25.0",
     "@jetbrains/ring-ui-built": "7.0.136",
     "react": "19.3.1",
     "react-dom": "19.3.1",

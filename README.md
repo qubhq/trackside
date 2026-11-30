@@ -28,7 +28,7 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 ## Structure
 
 - `src/entrypoints/popup` is the popup where features are turned on and off, and where the settings are entered. It shows whether they connect to YouTrack.
-- `src/entrypoints/issue_facts.content` is the content script that shows the state, the time in that state, the priority, the blockers, the subtask progress and the assignee of issues in YouTrack.
+- `src/entrypoints/issue_facts.content` is the content script that shows facts about issues in YouTrack: on the swimlanes of a board, on linked issues, and on the page of an issue.
 - `src/entrypoints/background` is the service worker that opens and searches issues from the address bar of the browser, after the keyword `yt`. It also shows on the toolbar icon that the settings do not connect to YouTrack.
 - `src/utils/features` registers the features, and stores which ones are on.
 - `src/utils/settings` reads and saves the settings.
@@ -40,9 +40,9 @@ A _feature_ is something the extension does that the user can turn on or off. It
 
 Register a feature in its group in `FEATURE_GROUPS`, with an id, a name, and a description where the name does not say enough. The popup shows a switch for it. The id is also the key under which its switch is stored, so it never changes.
 
-Many features show a _fact_ about an issue in a _place_, such as the state in a swimlane. A fact is stated once, in `FACTS`, and `factFeature("swimlane_state", "state")` is the feature of a fact in a place. The popup shows them as a matrix of fact and place, with a sample of the badge that a row of issues has for the fact. `SAMPLE_BADGES` has the samples, and the compiler rejects a fact without one. Every other feature is on the page Behavior, with its description.
+Many features show a _fact_ about an issue in a _place_, such as the state in a swimlane. Every place shows each fact that YouTrack does not already show there. A fact is stated once, in `FACTS`, and `factFeature("swimlane_state", "state")` is the feature of a fact in a place. The popup shows them as a matrix of fact and place, with a sample of the badge that a row of issues has for the fact. `SAMPLE_BADGES` has the samples, and the compiler rejects a fact without one. Every other feature is on the page Behavior, with its description.
 
-- For a badge, `pnpm check` then reports the list of badges that has no component for it, `SWIMLANE_BADGES` or `LINKED_ISSUE_BADGES`. The component gets the issue, and returns `null` for an issue that it has nothing to show of. The badges are shown in the order of the group. Where every badge is off, the page is not observed and no issue is requested.
+- For a fact, `pnpm check` then reports the list that has no component for it, `SWIMLANE_BADGES`, `LINKED_ISSUE_BADGES` or `SUBTASKS_TITLE_FACTS`. The component gets the issue, and returns `null` for an issue that it has nothing to show of. The facts are shown in the order of the group. Where every fact is off, the page is not observed and no issue is requested.
 - Anything else asks `(await FeatureSwitchesStore.read()).isOn("id")` when it starts, or `FeatureSwitchesStore.watch` when it has to follow the switch.
 
 The compiler rejects an id that is not registered.
@@ -55,6 +55,8 @@ Everything that the extension shows is built with [Ring UI](https://github.com/J
 - A component says how something looks. Our CSS only says where it is: no colors, no fonts, no borders, no radius. Use `Text` for text.
 - The page owns the theme. Nothing of ours sets a `--ring-*` property, so the badges are light or dark with YouTrack. The popup has the `ThemeProvider` of Ring UI.
 - The color of a state or a priority belongs to the project, and YouTrack returns it.
+
+A row of issues shows a fact as a badge. The page of an issue says it as a sentence, in `Text` and `Link`, where YouTrack already says such things: after "Created by" and "Updated by", and after a count of links. Nothing is put where YouTrack has nothing of its kind.
 
 A badge is a component of Ring UI in a `Badge`, which places it in its row. `TextBadge` is the one for a text. Ring UI calls its component `Tag`, but a tag in YouTrack is what a user adds to an issue, so no name of ours contains it. A badge is never positioned, because YouTrack covers linked issues with "Expand all", and adds nothing to the height of its row.
 

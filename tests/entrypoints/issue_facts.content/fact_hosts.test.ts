@@ -25,6 +25,21 @@ test("has one host first in every anchor", async () => {
   )
 })
 
+test("has one host last in every anchor of sentences", async () => {
+  factHosts = new FactHosts(
+    ".anchor",
+    (anchor) => anchor.textContent,
+    "sentences"
+  )
+  document.body.append(anchorWithText("PROJ-1"), anchorWithText("PROJ-2"))
+
+  await subscribe()
+
+  expect(hostElements()).toEqual(
+    [...document.querySelectorAll(".anchor")].map((anchor) => anchor.lastChild)
+  )
+})
+
 test("leaves the text of an anchor as it was", async () => {
   const anchor = anchorWithText("PROJ-1")
   document.body.append(anchor)

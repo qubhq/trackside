@@ -23,14 +23,16 @@ test.each([
   [
     "every swimlane of a board",
     `/agiles/${BOARD_ID}/current`,
-    () => PublicYoutrack.issueIdsInSwimlanes(BOARD_ID)
+    () => PublicYoutrack.issueIdsInSwimlanes(BOARD_ID),
+    0
   ],
   [
-    "every linked issue of an issue",
+    "an issue, in two spots, and every linked issue of it",
     `/issue/${ISSUE_ID}`,
-    () => PublicYoutrack.linkedIssueIds(ISSUE_ID)
+    async () => [ISSUE_ID, ...(await PublicYoutrack.linkedIssueIds(ISSUE_ID))],
+    1
   ]
-])("shows facts in %s", async (_, path, readIssueIds) => {
+])("shows facts in %s", async (_, path, readIssueIds, furtherHosts) => {
   const issueIds = await readIssueIds()
   expect(issueIds, "YouTrack has no issue to check").not.toEqual([])
 
@@ -40,7 +42,7 @@ test.each([
     .poll(() => page.facts(), PAGE_LOAD)
     .toEqual({
       issueIds: issueIds.toSorted(),
-      issuesWithFacts: issueIds.length,
+      hostsWithFacts: issueIds.length + furtherHosts,
       errors: []
     })
   await page.close()

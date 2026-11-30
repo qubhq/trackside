@@ -9,6 +9,7 @@ import { BaseURL } from "~/utils/youtrack_api/base_url"
 
 import { AgileBoardSwimlanes } from "./agile_board_swimlanes"
 import { FeatureSwitchesContext } from "./feature_switches_context"
+import { IssuePage } from "./issue_page"
 import { IssuePageLinkedIssues } from "./issue_page_linked_issues"
 import { SettingsContext } from "./settings_context"
 
@@ -26,6 +27,7 @@ export function IssueFacts({ pageOrigin }: { pageOrigin: string }) {
       <FeatureSwitchesContext value={featureSwitches}>
         <AgileBoardSwimlanes />
         <IssuePageLinkedIssues />
+        <IssuePage />
       </FeatureSwitchesContext>
     </SettingsContext>
   )

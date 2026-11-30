@@ -1,6 +1,7 @@
 import { browser } from "wxt/browser"
 
 import type { Settings } from "~/utils/settings/types"
+import { watchSyncStorage } from "~/utils/sync_storage/watch_sync_storage"
 
 const STORAGE_KEYS = {
   baseURL: "base_url",
@@ -26,15 +27,7 @@ export class SettingsStore {
   }
 
   static watch(onSettings: (settings: Settings) => void) {
-    const { onChanged } = browser.storage.sync
-    const emitSettings = () => {
-      this.read().then(onSettings).catch(reportError)
-    }
-
-    onChanged.addListener(emitSettings)
-    emitSettings()
-
-    return () => onChanged.removeListener(emitSettings)
+    return watchSyncStorage(() => this.read(), onSettings)
   }
 
   private static settingInJSON(json: unknown): string {

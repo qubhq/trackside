@@ -5,4 +5,5 @@ export type Feature<Id extends string> = {
   factId?: FactId
   name: string
   description?: string
+  isOffByDefault?: true
 }

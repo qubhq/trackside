@@ -5,6 +5,7 @@ import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 
 import { FeatureSwitchesContext } from "./feature_switches_context"
 import { IssueFacts } from "./issue_facts/issue_facts"
+import { SwimlaneCollapsing } from "./swimlane_collapsing/swimlane_collapsing"
 
 export function YoutrackPages({ pageOrigin }: { pageOrigin: string }) {
   const [featureSwitches, setFeatureSwitches] = useState<FeatureSwitches>()
@@ -15,6 +16,7 @@ export function YoutrackPages({ pageOrigin }: { pageOrigin: string }) {
   return (
     <FeatureSwitchesContext value={featureSwitches}>
       <IssueFacts pageOrigin={pageOrigin} />
+      <SwimlaneCollapsing />
     </FeatureSwitchesContext>
   )
 }

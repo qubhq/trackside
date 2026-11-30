@@ -32,6 +32,16 @@ test("has no feature of a fact that is not in the group", () => {
   expect(OTHER_GROUP.featureOfFact("state")).toBeUndefined()
 })
 
+test("has the ids of the features that are off by default", () => {
+  const group = new FeatureGroup("Third", [
+    { id: "third_on", name: "On" },
+    { id: "third_off", name: "Off", isOffByDefault: true }
+  ])
+
+  expect(group.idsOffByDefault).toEqual(["third_off"])
+  expect(OTHER_GROUP.idsOffByDefault).toEqual([])
+})
+
 test("is of facts when each of its features is a fact", () => {
   expect(PLACE.isOfFacts).toBe(true)
   expect(OTHER_GROUP.isOfFacts).toBe(false)

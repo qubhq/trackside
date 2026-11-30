@@ -11,6 +11,12 @@ export class FeatureGroup<Id extends string> {
     return this.features.map(({ id }) => id)
   }
 
+  get idsOffByDefault() {
+    return this.features
+      .filter(({ isOffByDefault }) => isOffByDefault)
+      .map(({ id }) => id)
+  }
+
   get isOfFacts() {
     return this.features.every(({ factId }) => factId !== undefined)
   }

@@ -1,0 +1,14 @@
+@layer ring-ui {
+  @ring-ui button, icon, tooltip, popup, global;
+}
+
+:host,
+:host > div,
+[data-portaltarget] {
+  display: contents !important;
+}
+
+.toolbar-button {
+  display: inline-block;
+  margin-inline-end: var(--ring-unit);
+}

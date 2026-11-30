@@ -22,6 +22,25 @@ export const FEATURE_GROUPS = {
     factFeature("issue_blocked", "blocked"),
     factFeature("issue_subtask_progress", "subtask_progress")
   ]),
+  swimlaneCollapsing: new FeatureGroup("Collapsing swimlanes", [
+    {
+      id: "collapse_all_swimlanes",
+      name: "Button for all swimlanes",
+      description: "On the toolbar of a board, to collapse and expand them"
+    },
+    {
+      id: "collapse_resolved_swimlanes",
+      name: "Resolved swimlanes",
+      description: "Are collapsed when their issue is resolved",
+      isOffByDefault: true
+    },
+    {
+      id: "collapse_empty_swimlanes",
+      name: "Empty swimlanes",
+      description: "Are collapsed while they have no cards",
+      isOffByDefault: true
+    }
+  ]),
   browser: new FeatureGroup("Browser", [
     {
       id: "address_bar_search",

@@ -4,21 +4,23 @@ import { browser } from "wxt/browser"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 
-test("reads a feature as on that was never saved", async () => {
+test("reads the features that were never saved as they are by default", async () => {
   expect(await FeatureSwitchesStore.read()).toEqual(new FeatureSwitches())
 })
 
-test.each([true, false])(
-  "reads the switch of a feature that was saved as %s",
-  async (isOn) => {
-    await FeatureSwitchesStore.save("swimlane_state", !isOn)
+test.each([
+  ["swimlane_state", true],
+  ["swimlane_state", false],
+  ["collapse_empty_swimlanes", true],
+  ["collapse_empty_swimlanes", false]
+] as const)("reads the switch of %s that was saved as %s", async (id, isOn) => {
+  await FeatureSwitchesStore.save(id, !isOn)
 
-    await FeatureSwitchesStore.save("swimlane_state", isOn)
+  await FeatureSwitchesStore.save(id, isOn)
 
-    const featureSwitches = await FeatureSwitchesStore.read()
-    expect(featureSwitches.isOn("swimlane_state")).toBe(isOn)
-  }
-)
+  const featureSwitches = await FeatureSwitchesStore.read()
+  expect(featureSwitches.isOn(id)).toBe(isOn)
+})
 
 test("leaves the other switches as they are stored", async () => {
   await FeatureSwitchesStore.save("swimlane_state", false)
@@ -39,9 +41,12 @@ test("stores a switch under the id of its feature", async () => {
 })
 
 test.each([null, "false", 0, {}])(
-  "reads a feature as on whose switch is stored as %j",
+  "reads a feature as it is by default whose switch is stored as %j",
   async (stored) => {
-    await browser.storage.sync.set({ feature_swimlane_state: stored })
+    await browser.storage.sync.set({
+      feature_swimlane_state: stored,
+      feature_collapse_empty_swimlanes: stored
+    })
 
     expect(await FeatureSwitchesStore.read()).toEqual(new FeatureSwitches())
   }

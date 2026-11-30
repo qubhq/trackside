@@ -28,7 +28,7 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 ## Structure
 
 - `src/entrypoints/popup` is the popup where features are turned on and off, and where the settings are entered. It shows whether they connect to YouTrack.
-- `src/entrypoints/youtrack_pages.content` is the content script that shows facts about issues in YouTrack: on the swimlanes of a board, on linked issues, and on the page of an issue.
+- `src/entrypoints/youtrack_pages.content` is the content script of the pages of YouTrack. Its `issue_facts` shows facts about issues: on the swimlanes of a board, on linked issues, and on the page of an issue. Its `swimlane_collapsing` collapses the swimlanes of a board.
 - `src/entrypoints/background` is the service worker that opens and searches issues from the address bar of the browser, after the keyword `yt`. It also shows on the toolbar icon that the settings do not connect to YouTrack.
 - `src/utils/features` registers the features, and stores which ones are on.
 - `src/utils/settings` reads and saves the settings.
@@ -36,18 +36,32 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 
 ## Features
 
-A _feature_ is something the extension does that the user can turn on or off. Its _feature switch_ says whether it is on, and it is on until it is turned off.
+A _feature_ is something the extension does that the user can turn on or off. Its _feature switch_ says whether it is on. A feature is on until it is turned off, or off until it is turned on when it is registered with `isOffByDefault`, which is for what changes a page by itself.
 
 Register a feature in its group in `FEATURE_GROUPS`, with an id, a name, and a description where the name does not say enough. The popup shows a switch for it. The id is also the key under which its switch is stored, so it never changes.
 
 Many features show a _fact_ about an issue in a _place_, such as the state in a swimlane. Every place shows each fact that YouTrack does not already show there. A fact is stated once, in `FACTS`, and `factFeature("swimlane_state", "state")` is the feature of a fact in a place. The popup shows them as a matrix of fact and place, with a sample of the badge that a row of issues has for the fact. `SAMPLE_BADGES` has the samples, and the compiler rejects a fact without one. Every other feature is on the page Behavior, with its description.
 
 - For a fact, `pnpm check` then reports the list that has no component for it, `SWIMLANE_BADGES`, `LINKED_ISSUE_BADGES` or `SUBTASKS_TITLE_FACTS`. The component gets the issue, and returns `null` for an issue that it has nothing to show of. The facts are shown in the order of the group. Where every fact is off, the page is not observed and no issue is requested.
+- In the content script, a component reads the switches from `FeatureSwitchesContext`. Nothing is rendered before they are read.
 - Anything else asks `(await FeatureSwitchesStore.read()).isOn("id")` when it starts, or `FeatureSwitchesStore.watch` when it has to follow the switch.
 
 The compiler rejects an id that is not registered.
 
 The facts rely on the names that YouTrack gives by default: the fields `State`, `Priority` and `Assignee`, the link that reads `depends on`, and the title `Parent for` on the page of an issue. Where an administrator renamed one of them, or YouTrack shows that title in another language, its fact is missing, without an error. The title has no attribute that tells it apart, and the list under it, which has one, is not on the page while the links are collapsed.
+
+## Collapsing swimlanes
+
+YouTrack saves each swimlane that is collapsed with its arrow, and nothing says whether it saves it for the user or for everyone on the board. The extension saves nothing in YouTrack. It hides the cards of a swimlane in the browser, and keeps from YouTrack the clicks on the title of a swimlane that it collapses.
+
+- `CollapsedSwimlanes` decides which swimlanes are collapsed: all of them, the resolved, the empty. `Swimlane` knows how YouTrack builds one.
+- A swimlane is collapsed and never hidden, and only when it has an arrow to expand it with.
+- A swimlane that the user expanded stays expanded until the board is left, the button is pressed, or one of the three features is switched.
+- A swimlane that YouTrack collapsed is left to YouTrack. A click on it reaches YouTrack, which expands it.
+- A swimlane in which YouTrack focuses a card is expanded, so that no shortcut changes a card that nobody sees.
+- A board whose swimlanes are all collapsed is stored with its host and its id.
+
+A card cannot be dropped on a swimlane that the extension collapsed, until it is expanded.
 
 ## Styles
 
@@ -65,9 +79,10 @@ A badge is a component of Ring UI in a `Badge`, which places it in its row. `Tex
 The styles are plain CSS files. A library that inserts styles at runtime, such as styled-components, would insert them into the shadow root of every issue.
 
 - The facts of an issue are in a shadow root, where the rules of the page do not apply, so their classes need no CSS modules. They still inherit from the page, such as the font and the `--ring-*` properties.
+- The button of a board is in a shadow root too, beside YouTrack's own buttons, with `toolbar_button.css`. `collapsed_swimlanes.css` is the only one of our stylesheets that applies to the page itself, and only while it is needed.
 - `facts.css` is imported with `?inline`, and each `FactHosts` shares it as one stylesheet among its shadow roots. Without `?inline`, WXT adds the file to the page, where it does not reach the facts.
 - `@ring-ui tag, avatar;` in a CSS file stands for the rules of these components. `ring_ui_rules.ts` puts them there in the build, the tests and the page check. Name every component that the facts use. The whole style sheet of Ring UI would set the light theme on every shadow root, and is 189 kB instead of 7 kB.
-- `@jetbrains/ring-ui-built` is compiled, so it needs no webpack. Its rules are in a cascade layer, both in `facts.css` and in `popup.css`, where a rule of ours wins over them in any order.
+- `@jetbrains/ring-ui-built` is compiled, so it needs no webpack. Its rules are in a cascade layer, in `facts.css`, `toolbar_button.css` and `popup.css`, where a rule of ours wins over them in any order.
 - In the popup, a component imports the CSS file beside it. Once its classes collide with another component's, rename the file to `.module.css`.
 
 ## React Compiler
@@ -108,13 +123,13 @@ pnpm fix
 
 ## Page check
 
-The facts hang on the pages of YouTrack, so a change of YouTrack can hide them without an error. To check that they still appear, run:
+The facts and the collapsing hang on the pages of YouTrack, so a change of YouTrack can stop them without an error. To check that they still work, run:
 
 ```bash
 pnpm check:pages
 ```
 
-It shows the facts on a board and on an issue of [the public YouTrack](https://youtrack.jetbrains.com), which is ahead of youtrack.cloud, and fails when an issue that YouTrack's API says is there has none of them. The `Check the pages of YouTrack` workflow runs it every day. When it says that YouTrack has no issue to check, the board or the issue in `page_check/pages.check.ts` is empty, and needs to be replaced by another.
+It shows the facts on a board and on an issue of [the public YouTrack](https://youtrack.jetbrains.com), which is ahead of youtrack.cloud, and fails when an issue that YouTrack's API says is there has none of them. It also collapses the swimlanes of the board, and fails when others are collapsed than the API says, or when YouTrack is asked to save one. Such a request never leaves the browser. The `Check the pages of YouTrack` workflow runs it every day. When it says that YouTrack has no issue or no swimlane to check, the board or the issue in `page_check/pages.check.ts` is empty, and needs to be replaced by another.
 
 ## Making production build
 

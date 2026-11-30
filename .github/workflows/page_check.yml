@@ -20,5 +20,5 @@ jobs:
             ${{ runner.os }}-
       - name: Install packages
         run: pnpm install --frozen-lockfile --store-dir ~/.pnpm-store
-      - name: Check that the facts appear
+      - name: Check the pages
         run: pnpm check:pages

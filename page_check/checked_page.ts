@@ -1,17 +1,26 @@
 import type { Browser, Page, Route } from "playwright"
 
+import type { FeatureId } from "~/utils/features/feature_groups"
+
 import { PublicYoutrack } from "./public_youtrack"
 import { SETTINGS_ORIGIN } from "./settings_origin"
 
 const ISSUE_PATH = "/youtrack/api/issues/"
+const SWIMLANE_REQUESTS = /\/board\/(swimlanes|orphanRow)/
 
 export class CheckedPage {
   private readonly errors: string[] = []
   private readonly requestedIssueIds = new Set<string>()
+  private readonly savedSwimlanes: string[] = []
 
   private constructor(private readonly page: Page) {}
 
-  static async open(browser: Browser, path: string, factsScript: string) {
+  static async open(
+    browser: Browser,
+    path: string,
+    pagesScript: string,
+    turnedOnFeatureIds: FeatureId[] = []
+  ) {
     const page = await browser.newPage()
     const checkedPage = new CheckedPage(page)
 
@@ -19,9 +28,18 @@ export class CheckedPage {
     await page.route(`${SETTINGS_ORIGIN}${ISSUE_PATH}**`, (route) =>
       checkedPage.forwardIssueRequest(route)
     )
-    await page.addInitScript(storeSettings, SETTINGS_ORIGIN)
+    await page.route(SWIMLANE_REQUESTS, (route) =>
+      checkedPage.keepFromSaving(route)
+    )
+    await page.addInitScript(storeInBrowser, {
+      base_url: JSON.stringify(SETTINGS_ORIGIN),
+      youtrack_token: JSON.stringify("page-check"),
+      ...Object.fromEntries(
+        turnedOnFeatureIds.map((id) => [`feature_${id}`, true])
+      )
+    })
     await page.goto(new URL(path, PublicYoutrack.origin).href)
-    await page.addScriptTag({ content: factsScript })
+    await page.addScriptTag({ content: pagesScript })
 
     return checkedPage
   }
@@ -40,8 +58,42 @@ export class CheckedPage {
     }
   }
 
+  async collapseSwimlanes() {
+    await this.page
+      .getByRole("button", { name: "Collapse all swimlanes" })
+      .click()
+  }
+
+  issueIdsOfCollapsedSwimlanes() {
+    return this.page.evaluate(() =>
+      [...document.querySelectorAll("tbody")].flatMap((swimlane) => {
+        const issueId = swimlane.querySelector(
+          "[data-test=yt-agile-board-swimlane__issue-id]"
+        )
+        const cards = [...swimlane.rows].slice(1)
+        const isCollapsed = cards.every((row) => !row.checkVisibility())
+
+        return issueId && cards.length > 0 && isCollapsed
+          ? [issueId.textContent.trim()]
+          : []
+      })
+    )
+  }
+
+  swimlaneSaves() {
+    return this.savedSwimlanes
+  }
+
   async close() {
     await this.page.close()
+  }
+
+  private async keepFromSaving(route: Route) {
+    const request = route.request()
+    if (request.method() === "GET") return route.continue()
+
+    this.savedSwimlanes.push(request.url())
+    await route.abort()
   }
 
   private async forwardIssueRequest(route: Route) {
@@ -63,13 +115,20 @@ export class CheckedPage {
   }
 }
 
-function storeSettings(settingsOrigin: string) {
-  const stored = {
-    base_url: JSON.stringify(settingsOrigin),
-    youtrack_token: JSON.stringify("page-check")
+function storeInBrowser(stored: Record<string, unknown>) {
+  const listeners = new Set<() => void>()
+  const sync = {
+    get: () => Promise.resolve({ ...stored }),
+    set(items: Record<string, unknown>) {
+      Object.assign(stored, items)
+      for (const listener of listeners) listener()
+      return Promise.resolve()
+    },
+    onChanged: {
+      addListener: (listener: () => void) => listeners.add(listener),
+      removeListener: (listener: () => void) => listeners.delete(listener)
+    }
   }
-  const onChanged = { addListener() {}, removeListener() {} }
-  const sync = { get: () => Promise.resolve(stored), onChanged }
 
   // YouTrack takes a page with chrome.runtime.id for a packaged app, so it opens no board.
   Object.assign(globalThis, {

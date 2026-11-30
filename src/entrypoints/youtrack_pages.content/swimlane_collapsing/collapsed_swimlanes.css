@@ -1,0 +1,10 @@
+[data-trackside-collapsed] > tr:not(:first-child) {
+  display: none;
+}
+
+[data-trackside-collapsed]
+  .yt-agile-table__row-title__summary__text
+  > rg-icon
+  svg {
+  rotate: -90deg;
+}

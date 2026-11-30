@@ -11,24 +11,38 @@ const boardResponseSchema = z.object({
 })
 
 const sprintBoardResponseSchema = z.object({
-  swimlanes: z.array(z.object({ issue: issueResponseSchema }))
+  swimlanes: z.array(
+    z.object({
+      issue: z.object({
+        ...issueResponseSchema.shape,
+        resolved: z.nullable(z.number())
+      }),
+      cells: z.array(z.object({ issues: z.array(z.unknown()) })),
+      collapsed: z.boolean()
+    })
+  )
 })
 
 export class PublicYoutrack {
   static readonly origin = "https://youtrack.jetbrains.com"
 
-  static async issueIdsInSwimlanes(boardId: string) {
+  static async swimlanes(boardId: string) {
     const { currentSprint } = boardResponseSchema.parse(
       await this.resource(`agiles/${boardId}`, "currentSprint(id)")
     )
     const { swimlanes } = sprintBoardResponseSchema.parse(
       await this.resource(
         `agiles/${boardId}/sprints/${currentSprint.id}/board`,
-        "swimlanes(issue(idReadable))"
+        "swimlanes(issue(idReadable,resolved),cells(issues(id)),collapsed)"
       )
     )
 
-    return swimlanes.map(({ issue }) => issue.idReadable)
+    return swimlanes.map(({ issue, cells, collapsed }) => ({
+      issueId: issue.idReadable,
+      isResolved: issue.resolved !== null,
+      isEmpty: cells.every(({ issues }) => issues.length === 0),
+      isCollapsedInYoutrack: collapsed
+    }))
   }
 
   static async linkedIssueIds(issueId: string) {

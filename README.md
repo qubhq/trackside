@@ -96,15 +96,13 @@ The [React Compiler](https://react.dev/learn/react-compiler) memoizes the compon
 
 The icon is a T whose crossbar is the arm of a distant signal, with its fishtail end and chevron. It uses nothing of the YouTrack logo, because the [brand guidelines of JetBrains](https://www.jetbrains.com/company/brand/) do not allow altering or imitating it.
 
-The sources are in `assets/icon`: `icon.svg`, `icon_small.svg` for 16 and 32 pixels, where the gap beside the chevron is wider so that it stays open, and `icon_dark.svg` and `icon_light.svg` in black and in white. The browser uses the PNG files in `public/icon`. After changing a source, export them with [librsvg](https://wiki.gnome.org/Projects/LibRsvg):
+The drawings are in `assets/icon`: `icon.svg`, and `icon_dark.svg` and `icon_light.svg` in black and in white. The gap beside the chevron is wide enough to stay open at 16 pixels. The browser uses the PNG files in `public/icon`. After changing `icon.svg`, export them with [librsvg](https://wiki.gnome.org/Projects/LibRsvg):
 
 ```bash
-for size in 16 32; do rsvg-convert -w $size -h $size assets/icon/icon_small.svg -o public/icon/$size.png; done
-for size in 48 64; do rsvg-convert -w $size -h $size assets/icon/icon.svg -o public/icon/$size.png; done
-rsvg-convert -w 96 -h 96 --page-width 128 --page-height 128 --left 16 --top 16 assets/icon/icon.svg -o public/icon/128.png
+for size in 16 32 48 64 128; do rsvg-convert -w $size -h $size assets/icon/icon.svg -o public/icon/$size.png; done
 ```
 
-The store asks for 16 transparent pixels around the 128 pixel icon.
+The store asks for [a margin of 16 pixels](https://developer.chrome.com/docs/webstore/images) around a square icon. This one is mostly empty, so it has none.
 
 ## Checks
 

@@ -15,3 +15,9 @@ test.each(groups)("has no two features with one name in $name", (group) => {
 
   expect(names).toEqual([...new Set(names)])
 })
+
+test.each(groups)("has only facts, or none, in $name", (group) => {
+  const isFact = group.features.map(({ factId }) => factId !== undefined)
+
+  expect(new Set(isFact).size).toBe(1)
+})

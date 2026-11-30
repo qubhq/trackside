@@ -36,3 +36,12 @@ test("is of facts when each of its features is a fact", () => {
   expect(PLACE.isOfFacts).toBe(true)
   expect(OTHER_GROUP.isOfFacts).toBe(false)
 })
+
+test("is not of facts when one of its features is not a fact", () => {
+  const group = new FeatureGroup("Mixed", [
+    factFeature("mixed_state", "state"),
+    { id: "mixed_other", name: "Other" }
+  ])
+
+  expect(group.isOfFacts).toBe(false)
+})

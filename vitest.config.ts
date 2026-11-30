@@ -3,6 +3,7 @@ import { defineConfig, type Plugin } from "vitest/config"
 import { WxtVitest } from "wxt/testing/vitest-plugin"
 
 import { reactCompiler } from "./react_compiler.ts"
+import { ringUIRules } from "./ring_ui_rules.ts"
 
 // WxtVitest sets up the tests in a virtual module, which Vitest cannot load in a browser.
 const setupInBrowser: Plugin = {
@@ -14,7 +15,7 @@ const setupInBrowser: Plugin = {
 }
 
 export default defineConfig({
-  plugins: [reactCompiler(), WxtVitest(), setupInBrowser],
+  plugins: [reactCompiler(), ringUIRules(), WxtVitest(), setupInBrowser],
   test: {
     restoreMocks: true,
     unstubGlobals: true,

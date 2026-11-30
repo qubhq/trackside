@@ -23,7 +23,7 @@ const SWIMLANE_BADGES: FactsByFeatureId<typeof FEATURE_GROUPS.swimlanes> = {
   swimlane_time_in_state: TimeInStateBadge,
   swimlane_blocked: BlockedBadge,
   swimlane_subtask_progress: SubtaskProgressBadge,
-  swimlane_assignee: SwimlaneAssigneeBadge
+  swimlane_assignee: AssigneeBadge
 }
 
 export function AgileBoardSwimlanes() {
@@ -38,8 +38,4 @@ export function AgileBoardSwimlanes() {
 
 function PriorityBadge({ issue: { priority } }: IssueFactProps) {
   return priority && <FieldValueBadge value={priority} />
-}
-
-function SwimlaneAssigneeBadge({ issue: { assignee } }: IssueFactProps) {
-  return assignee && <AssigneeBadge assignee={assignee} round={false} />
 }

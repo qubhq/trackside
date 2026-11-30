@@ -7,7 +7,7 @@ import { FeatureGroupFacts } from "./feature_group_facts"
 import { StateBadge } from "./state_badge"
 import { SubtaskProgressBadge } from "./subtask_progress_badge"
 import { TimeInStateBadge } from "./time_in_state_badge"
-import type { FactsByFeatureId, IssueFactProps } from "./types"
+import type { FactsByFeatureId } from "./types"
 
 const LINKED_ISSUE_HOSTS = new PageHosts({
   elementName: "issue-facts",
@@ -24,7 +24,7 @@ const LINKED_ISSUE_BADGES: FactsByFeatureId<
   linked_issue_time_in_state: TimeInStateBadge,
   linked_issue_blocked: BlockedBadge,
   linked_issue_subtask_progress: SubtaskProgressBadge,
-  linked_issue_assignee: LinkedIssueAssigneeBadge
+  linked_issue_assignee: AssigneeBadge
 }
 
 export function IssuePageLinkedIssues() {
@@ -35,8 +35,4 @@ export function IssuePageLinkedIssues() {
       hosts={LINKED_ISSUE_HOSTS}
     />
   )
-}
-
-function LinkedIssueAssigneeBadge({ issue: { assignee } }: IssueFactProps) {
-  return assignee && <AssigneeBadge assignee={assignee} round />
 }

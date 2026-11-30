@@ -181,17 +181,17 @@ test("shows no avatar for an issue without an assignee", async () => {
 })
 
 test.each([
-  ["a rounded square in a swimlane", addSwimlane, "4px"],
-  ["a circle in a linked issue", addLinkedIssue, "50%"]
+  ["a swimlane", addSwimlane],
+  ["a linked issue", addLinkedIssue]
 ])(
-  "shows the avatar of an assignee as %s, as YouTrack does there",
-  async (_, addIssue, radius) => {
+  "shows the avatar of an assignee in %s as the rounded square of Ring UI",
+  async (_, addIssue) => {
     addIssue("PROJ-5")
 
     renderBadges()
 
     await expect.poll(avatars).toHaveLength(1)
-    expect(getComputedStyle(avatars()[0]!).borderRadius).toBe(radius)
+    expect(getComputedStyle(avatars()[0]!).borderRadius).toBe("4px")
   }
 )
 

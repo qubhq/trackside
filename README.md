@@ -80,7 +80,7 @@ A card cannot be dropped on a swimlane that the extension collapsed, until it is
 
 Everything that the extension shows is built with [Ring UI](https://github.com/JetBrains/ring-ui), the components that YouTrack is built with, so that it does not look out of place.
 
-- Use the component that YouTrack uses for the same thing, and look at the page first: a user is a rounded square on a board, and a circle on the page of an issue.
+- Use the component of Ring UI for the thing, as it looks by default, so that a thing looks the same in every place: a user is the rounded square of `Avatar`, also where a page of YouTrack draws a circle. Look at the page first for how YouTrack says such things there.
 - A component says how something looks. Our CSS only says where it is: no colors, no fonts, no borders, no radius. Use `Text` for text.
 - The page owns the theme. Nothing of ours sets a `--ring-*` property, so the badges are light or dark with YouTrack. The popup has the `ThemeProvider` of Ring UI.
 - The color of a state or a priority belongs to the project, and YouTrack returns it.

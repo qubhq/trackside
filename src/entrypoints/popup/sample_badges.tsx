@@ -37,5 +37,5 @@ export const SAMPLE_BADGES: Record<FactId, ReactNode> = {
   time_in_state: <TextBadge>12d</TextBadge>,
   blocked: <BlockedBadge issue={SAMPLE_ISSUE} />,
   subtask_progress: <SubtaskProgressBadge issue={SAMPLE_ISSUE} />,
-  assignee: <AssigneeBadge assignee={SAMPLE_ASSIGNEE} round={false} />
+  assignee: <AssigneeBadge issue={SAMPLE_ISSUE} />
 }

@@ -1,7 +1,7 @@
+import { BoardAddress } from "../board_address"
 import { Swimlane } from "./swimlane"
 import toolbarButtonCSS from "./toolbar_button.css?inline"
 
-const BOARD_PATH = /\/agiles\/([^/]+)/
 const TOOLBAR_BUTTONS = ".yt-agile-board__toolbar__actions"
 
 export class BoardPage {
@@ -39,8 +39,8 @@ export class BoardPage {
   }
 
   private followBoard() {
-    const [, idInPath] = BOARD_PATH.exec(location.pathname) ?? []
-    this.boardId = idInPath ? `${location.host}/${idInPath}` : null
+    const board = BoardAddress.board(location.href)
+    this.boardId = board ? `${location.host}/${board.boardId}` : null
 
     const toolbar = document.querySelector(TOOLBAR_BUTTONS)
     const isBoardShown =

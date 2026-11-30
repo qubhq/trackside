@@ -30,6 +30,11 @@ export const FEATURE_GROUPS = {
       id: "address_bar_search",
       name: "Address bar search",
       description: "Type yt and an issue or words in the address bar"
+    },
+    {
+      id: "toolbar_connection_error",
+      name: "Connection error on the icon",
+      description: "When the token is rejected or the address has no YouTrack"
     }
   ])
 }

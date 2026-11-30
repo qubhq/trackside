@@ -2,13 +2,16 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { browser } from "wxt/browser"
 
 import background from "~/entrypoints/background"
+import { ConnectionCheckRequest } from "~/utils/connection/connection_check_request"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { SettingsStore } from "~/utils/settings/settings_store"
+import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 
 import { FakeOmnibox } from "../../support/fake_omnibox"
 import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
+const USER = { name: "First User", avatarURL: "/hub/avatar/1" }
 
 let omnibox: FakeOmnibox
 let youtrack: FakeYoutrack
@@ -16,6 +19,11 @@ let youtrack: FakeYoutrack
 beforeEach(async () => {
   omnibox = new FakeOmnibox()
   Object.assign(browser, { omnibox: omnibox.api })
+  vi.spyOn(browser.runtime, "getManifest").mockReturnValue({
+    manifest_version: 3,
+    name: "First extension",
+    version: "1"
+  })
   youtrack = new FakeYoutrack(BASE_URL, {})
   youtrack.addUser("first-token", {
     fullName: "First User",
@@ -29,6 +37,64 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.useRealTimers()
+})
+
+test("checks the connection once when it starts", async () => {
+  const currentUser = vi.spyOn(YoutrackClient.prototype, "currentUser")
+
+  background.main()
+
+  await vi.waitFor(() => expect(currentUser).toHaveBeenCalledOnce())
+})
+
+test.each<[string, () => Promise<void>]>([
+  [
+    "the settings change",
+    () => SettingsStore.save({ youtrackToken: "second-token" })
+  ],
+  [
+    "a feature is switched",
+    () => FeatureSwitchesStore.save("swimlane_state", false)
+  ],
+  ["a page asks for it", async () => ConnectionCheckRequest.send()]
+])("checks the connection again when %s", async (_, change) => {
+  const currentUser = vi
+    .spyOn(YoutrackClient.prototype, "currentUser")
+    .mockResolvedValue(USER)
+  background.main()
+  await vi.waitFor(() => expect(currentUser).toHaveBeenCalledOnce())
+
+  await change()
+
+  await vi.waitFor(() => expect(currentUser).toHaveBeenCalledTimes(2))
+})
+
+test("checks the connection once for requests that come together", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+  const currentUser = vi
+    .spyOn(YoutrackClient.prototype, "currentUser")
+    .mockResolvedValue(USER)
+  background.main()
+
+  for (let i = 0; i < 3; i += 1) ConnectionCheckRequest.send()
+  await vi.runAllTimersAsync()
+
+  await vi.waitFor(() => expect(currentUser).toHaveBeenCalled())
+  expect(currentUser).toHaveBeenCalledOnce()
+})
+
+test("reports a check that fails", async () => {
+  const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
+  const networkError = new TypeError("Failed to fetch")
+  vi.spyOn(YoutrackClient.prototype, "currentUser").mockRejectedValue(
+    networkError
+  )
+
+  background.main()
+
+  await vi.waitFor(() =>
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(networkError)
+  )
 })
 
 test("names what Enter does with a text", () => {

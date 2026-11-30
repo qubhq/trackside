@@ -429,6 +429,22 @@ test("rejects with the issue id and the status of a failed request", async () =>
   )
 })
 
+test("rejects when the request for an issue fails because of the token", async () => {
+  vi.stubGlobal("fetch", async () => new Response(null, { status: 401 }))
+
+  await expect(client.issue("COLOR-1")).rejects.toMatchObject({
+    name: "TokenRejectedError"
+  })
+})
+
+test("rejects with the issue id when the token has no access to an issue", async () => {
+  vi.stubGlobal("fetch", async () => new Response(null, { status: 403 }))
+
+  await expect(client.issue("COLOR-1")).rejects.toMatchObject({
+    name: "IssueRequestError"
+  })
+})
+
 test("returns the user of the token", async () => {
   const youtrack = new FakeYoutrack(BASE_URL, {})
   youtrack.addUser("first-token", {

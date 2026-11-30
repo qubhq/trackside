@@ -128,6 +128,7 @@ export class YoutrackClient {
     url.searchParams.set("fields", ISSUE_FIELDS)
 
     const response = await this.response(url)
+    if (response.status === 401) throw new TokenRejectedError()
     if (!response.ok) throw new IssueRequestError(issueId, response.status)
 
     try {

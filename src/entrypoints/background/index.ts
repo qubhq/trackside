@@ -1,16 +1,23 @@
 import { type Browser, browser } from "wxt/browser"
 import { defineBackground } from "wxt/utils/define-background"
 
+import { ConnectionCheckRequest } from "~/utils/connection/connection_check_request"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { areSettingsComplete } from "~/utils/settings/are_settings_complete"
 import { SettingsStore } from "~/utils/settings/settings_store"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 
 import { AddressBarSearch } from "./address_bar_search"
+import { ConnectionCheck } from "./connection_check"
 
 const PAUSE_IN_TYPING_MS = 200
 
 export default defineBackground(() => {
+  listenToAddressBar()
+  listenToConnectionChecks()
+})
+
+function listenToAddressBar() {
   let latestText = ""
 
   browser.omnibox
@@ -25,7 +32,15 @@ export default defineBackground(() => {
   browser.omnibox.onInputEntered.addListener((text, disposition) => {
     openPage(text, disposition).catch(reportError)
   })
-})
+}
+
+function listenToConnectionChecks() {
+  const connectionCheck = new ConnectionCheck()
+
+  ConnectionCheckRequest.listen(() => connectionCheck.request())
+  browser.storage.sync.onChanged.addListener(() => connectionCheck.request())
+  connectionCheck.request()
+}
 
 async function suggestIssues(
   text: string,

@@ -6,6 +6,7 @@ import { browser } from "wxt/browser"
 
 import { REQUEST_INTERVAL_MS } from "~/entrypoints/issue_badges.content/hosted_issues"
 import { IssueBadges } from "~/entrypoints/issue_badges.content/issue_badges"
+import { ConnectionCheckRequest } from "~/utils/connection/connection_check_request"
 import { FEATURE_GROUPS, type FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
@@ -531,6 +532,24 @@ test("reports a failed request and shows the badges of the other issues", async 
     )
   )
 })
+
+test.each([
+  [401, 1],
+  [404, 0]
+])(
+  "asks for a check of the connection when a request fails with status %s: %s times",
+  async (status, count) => {
+    const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
+    const send = vi.spyOn(ConnectionCheckRequest, "send").mockReturnValue()
+    vi.stubGlobal("fetch", async () => new Response(null, { status }))
+    addSwimlane("PROJ-1")
+
+    renderBadges()
+
+    await vi.waitFor(() => expect(reportError).toHaveBeenCalledOnce())
+    expect(send).toHaveBeenCalledTimes(count)
+  }
+)
 
 test.each<[FeatureId, string[]]>([
   ["swimlane_priority", ["Open", "Blocked", "0/1", "First User"]],

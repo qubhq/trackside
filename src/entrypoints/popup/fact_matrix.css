@@ -9,6 +9,7 @@
   padding: calc(var(--ring-unit) / 2) 0;
   font-weight: inherit;
   text-align: center;
+  vertical-align: baseline;
 }
 
 .fact-matrix [scope="col"] {

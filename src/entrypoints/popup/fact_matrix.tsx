@@ -122,7 +122,9 @@ function FactSwitch({
       />
       {hasFailed && (
         <div id={errorId} role="alert">
-          <ErrorMessage>Not saved. Try again.</ErrorMessage>
+          <Text size={Text.Size.S}>
+            <ErrorMessage>Not saved. Try again.</ErrorMessage>
+          </Text>
         </div>
       )}
     </>

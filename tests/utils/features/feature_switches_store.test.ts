@@ -26,7 +26,7 @@ test("leaves the other switches as they are stored", async () => {
   await FeatureSwitchesStore.save("linked_issue_state", false)
 
   expect(await FeatureSwitchesStore.read()).toEqual(
-    new FeatureSwitches(["swimlane_state", "linked_issue_state"])
+    new FeatureSwitches({ swimlane_state: false, linked_issue_state: false })
   )
 })
 
@@ -60,14 +60,14 @@ test("emits the stored switches, then the switches after a change", async () => 
   FeatureSwitchesStore.watch(onFeatureSwitches)
   await vi.waitFor(() =>
     expect(onFeatureSwitches).toHaveBeenLastCalledWith(
-      new FeatureSwitches(["swimlane_state"])
+      new FeatureSwitches({ swimlane_state: false })
     )
   )
   await FeatureSwitchesStore.save("swimlane_priority", false)
 
   await vi.waitFor(() =>
     expect(onFeatureSwitches).toHaveBeenLastCalledWith(
-      new FeatureSwitches(["swimlane_state", "swimlane_priority"])
+      new FeatureSwitches({ swimlane_state: false, swimlane_priority: false })
     )
   )
 })
@@ -86,7 +86,7 @@ test("reports switches that cannot be read and emits the switches after a change
 
   await vi.waitFor(() =>
     expect(onFeatureSwitches).toHaveBeenCalledExactlyOnceWith(
-      new FeatureSwitches(["swimlane_state"])
+      new FeatureSwitches({ swimlane_state: false })
     )
   )
 })

@@ -14,9 +14,12 @@ export class FeatureSwitchesStore {
       FEATURE_IDS.map((id) => this.storageKey(id))
     )
 
-    return new FeatureSwitches(
-      FEATURE_IDS.filter((id) => stored[this.storageKey(id)] === false)
-    )
+    const turnedSwitches = FEATURE_IDS.flatMap((id) => {
+      const isOn = stored[this.storageKey(id)]
+      return typeof isOn === "boolean" ? [[id, isOn] as const] : []
+    })
+
+    return new FeatureSwitches(Object.fromEntries(turnedSwitches))
   }
 
   static async save(id: FeatureId, isOn: boolean) {

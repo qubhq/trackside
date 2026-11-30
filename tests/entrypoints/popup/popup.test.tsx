@@ -97,7 +97,7 @@ test("shows no page until the feature switches are read", async () => {
 
   await expect.element(page.getByText("Reading the settings…")).toBeVisible()
   await expect.element(issuesButton).not.toBeInTheDocument()
-  finishRead(new FeatureSwitches(["swimlane_state"]))
+  finishRead(new FeatureSwitches({ swimlane_state: false }))
   await expect.element(swimlaneState).not.toBeChecked()
 })
 

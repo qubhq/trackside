@@ -164,7 +164,7 @@ test.each(otherFeatures)(
 )
 
 test("shows which features are on", async () => {
-  openPages(new FeatureSwitches(["swimlane_state"]))
+  openPages(new FeatureSwitches({ swimlane_state: false }))
 
   await expect.element(swimlaneState).not.toBeChecked()
   await expect.element(swimlanePriority).toBeChecked()
@@ -183,7 +183,7 @@ test("stores that a feature is turned off", async () => {
 
 test("stores that a feature is turned on", async () => {
   await FeatureSwitchesStore.save("swimlane_state", false)
-  openPages(new FeatureSwitches(["swimlane_state"]))
+  openPages(new FeatureSwitches({ swimlane_state: false }))
 
   await turn(swimlaneState)
 

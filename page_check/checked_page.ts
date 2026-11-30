@@ -9,6 +9,12 @@ type Stored = Record<string, unknown>
 
 type StorageChangeListener = (changes: Stored) => void
 
+type MessageListener = (
+  message: unknown,
+  sender: { origin: string },
+  sendResponse: (response: unknown) => void
+) => unknown
+
 const ISSUE_PATH = "/youtrack/api/issues/"
 const SWIMLANE_REQUESTS = /\/board\/(swimlanes|orphanRow)/
 
@@ -35,10 +41,13 @@ export class CheckedPage {
     await page.route(SWIMLANE_REQUESTS, (route) =>
       checkedPage.keepFromSaving(route)
     )
-    await page.addInitScript(storeInBrowser, {
-      base_url: JSON.stringify(SETTINGS_ORIGIN),
-      youtrack_token: JSON.stringify("page-check"),
-      ...Object.fromEntries(
+    await page.addInitScript(startBrowser, {
+      origin: SETTINGS_ORIGIN,
+      local: {
+        base_url: JSON.stringify(SETTINGS_ORIGIN),
+        youtrack_token: JSON.stringify("page-check")
+      },
+      sync: Object.fromEntries(
         turnedOnFeatureIds.map((id) => [`feature_${id}`, true])
       )
     })
@@ -119,24 +128,56 @@ export class CheckedPage {
   }
 }
 
-function storeInBrowser(stored: Stored) {
-  const listeners = new Set<StorageChangeListener>()
-  const sync = {
-    get: () => Promise.resolve({ ...stored }),
-    set(items: Stored) {
-      Object.assign(stored, items)
-      for (const listener of listeners) listener(items)
-      return Promise.resolve()
-    },
-    onChanged: {
-      addListener: (listener: StorageChangeListener) => listeners.add(listener),
-      removeListener: (listener: StorageChangeListener) =>
-        listeners.delete(listener)
+function startBrowser(started: {
+  origin: string
+  local: Stored
+  sync: Stored
+}) {
+  const storageArea = (stored: Stored) => {
+    const listeners = new Set<StorageChangeListener>()
+
+    return {
+      get: () => Promise.resolve({ ...stored }),
+      set(items: Stored) {
+        Object.assign(stored, items)
+        for (const listener of listeners) listener(items)
+        return Promise.resolve()
+      },
+      onChanged: {
+        addListener: (listener: StorageChangeListener) =>
+          listeners.add(listener),
+        removeListener: (listener: StorageChangeListener) =>
+          listeners.delete(listener)
+      }
+    }
+  }
+
+  const messageListeners = new Set<MessageListener>()
+  const runtime = {
+    id: "page-check",
+    sendMessage: (message: unknown) =>
+      new Promise((resolve) => {
+        const sender = { origin: started.origin }
+        for (const listener of messageListeners) {
+          listener(message, sender, resolve)
+        }
+      }),
+    onMessage: {
+      addListener: (listener: MessageListener) =>
+        messageListeners.add(listener),
+      removeListener: (listener: MessageListener) =>
+        messageListeners.delete(listener)
     }
   }
 
   // YouTrack takes a page with chrome.runtime.id for a packaged app, so it opens no board.
   Object.assign(globalThis, {
-    browser: { runtime: { id: "page-check" }, storage: { sync } }
+    browser: {
+      runtime,
+      storage: {
+        local: storageArea(started.local),
+        sync: storageArea(started.sync)
+      }
+    }
   })
 }

@@ -4,14 +4,15 @@ import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { browser } from "wxt/browser"
 
-import { REQUEST_INTERVAL_MS } from "~/entrypoints/youtrack_pages.content/issue_facts/hosted_issues"
+import { REQUEST_INTERVAL_MS } from "~/entrypoints/youtrack_pages.content/request_while_mounted"
 import { YoutrackPages } from "~/entrypoints/youtrack_pages.content/youtrack_pages"
-import { ConnectionCheckRequest } from "~/utils/connection/connection_check_request"
 import { FEATURE_GROUPS, type FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
+import { CONNECTED_PAGE_REQUEST } from "~/utils/page_requests/connected_page_request"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
+import { FakeServiceWorker } from "../../../support/fake_service_worker"
 import { FakeYoutrack } from "../../../support/fake_youtrack"
 
 import "@jetbrains/ring-ui-built/components/style.css"
@@ -109,6 +110,7 @@ beforeEach(async () => {
   youtrack = new FakeYoutrack(BASE_URL, ISSUES)
   vi.stubGlobal("fetch", youtrack.fetch)
   await SettingsStore.save(SETTINGS)
+  FakeServiceWorker.start(BASE_URL)
   await switchTimeInState(false)
 })
 
@@ -475,19 +477,20 @@ test("requests the issue again, and shows each badge once, after the token chang
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
 })
 
-test("reads no settings and requests no issue again when something else is stored", async () => {
+test("asks for no connection and requests no issue again when something else is stored", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "Date"], shouldAdvanceTime: true })
-  const read = vi.spyOn(SettingsStore, "read")
+  const askForConnection = vi.spyOn(CONNECTED_PAGE_REQUEST, "send")
   addSwimlane("PROJ-1")
   renderBadges()
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
 
   vi.advanceTimersByTime(REQUEST_INTERVAL_MS / 2)
   await browser.storage.sync.set({ other: "setting" })
+  await browser.storage.local.set({ other: "setting" })
   addSwimlane("PROJ-2")
 
   await expect.poll(badgeLabels).toContain("Urgent")
-  expect(read).toHaveBeenCalledOnce()
+  expect(askForConnection).toHaveBeenCalledOnce()
   expect(requestedIssueIds()).toEqual(["PROJ-1", "PROJ-2"])
 })
 
@@ -607,24 +610,6 @@ test("reports a failed request and shows the badges of the other issues", async 
     )
   )
 })
-
-test.each([
-  [401, 1],
-  [404, 0]
-])(
-  "asks for a check of the connection when a request fails with status %s: %s times",
-  async (status, count) => {
-    const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
-    const send = vi.spyOn(ConnectionCheckRequest, "send").mockReturnValue()
-    vi.stubGlobal("fetch", async () => new Response(null, { status }))
-    addSwimlane("PROJ-1")
-
-    renderBadges()
-
-    await vi.waitFor(() => expect(reportError).toHaveBeenCalledOnce())
-    expect(send).toHaveBeenCalledTimes(count)
-  }
-)
 
 test.each<[FeatureId, string[]]>([
   ["swimlane_priority", ["Open", "12d", "Blocked", "0/1", "First User"]],
@@ -759,15 +744,13 @@ function renderBadges() {
 }
 
 async function renderBadgesWithStoredSettings() {
-  const readSettings = vi.spyOn(SettingsStore, "read")
-  const readFeatureSwitches = vi.spyOn(FeatureSwitchesStore, "read")
+  const askForConnection = vi.spyOn(CONNECTED_PAGE_REQUEST, "send")
 
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   await act(async () => renderBadges())
   await act(() =>
     vi.waitFor(() => {
-      expect(readSettings).toHaveResolved()
-      expect(readFeatureSwitches).toHaveResolved()
+      expect(askForConnection).toHaveResolved()
     })
   )
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false })

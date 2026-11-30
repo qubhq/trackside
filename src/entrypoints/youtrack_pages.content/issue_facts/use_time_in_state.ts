@@ -1,13 +1,11 @@
-import { use, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import useSWR, { type SWRConfiguration } from "swr"
 
-import type { Settings } from "~/utils/settings/types"
-import { BaseURL } from "~/utils/youtrack_api/base_url"
+import { LATEST_STATE_CHANGE_REQUEST } from "~/utils/page_requests/latest_state_change_request"
 import type { FieldValue, Issue } from "~/utils/youtrack_api/types"
-import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 
-import { reportRequestError } from "./report_request_error"
-import { SettingsContext } from "./settings_context"
+import { reportRequestError } from "../report_request_error"
+import { useConnectedPage } from "../use_connected_page"
 import { TimeInState } from "./time_in_state"
 
 const MINUTE_MS = 60_000
@@ -36,9 +34,9 @@ export function useTimeInState({
   updatedAt
 }: UnresolvedIssue) {
   const now = useNow()
-  const settings = use(SettingsContext)
+  const { revision } = useConnectedPage()
   const { data } = useSWR(
-    { issueId: id, stateName: state.name, createdAt, updatedAt, ...settings },
+    { issueId: id, stateName: state.name, createdAt, updatedAt, revision },
     requestStateSince,
     REQUEST_ONCE_PER_UPDATE
   )
@@ -57,7 +55,7 @@ function useNow() {
   return now
 }
 
-type StateSinceRequest = Settings & {
+type StateSinceRequest = {
   issueId: string
   stateName: string
   createdAt: number
@@ -67,12 +65,9 @@ type StateSinceRequest = Settings & {
 async function requestStateSince({
   issueId,
   stateName,
-  createdAt,
-  baseURL,
-  youtrackToken
+  createdAt
 }: StateSinceRequest): Promise<StateSince> {
-  const client = new YoutrackClient(new BaseURL(baseURL), youtrackToken)
-  const stateChange = await client.latestStateChange(issueId)
+  const stateChange = await LATEST_STATE_CHANGE_REQUEST.send({ issueId })
   if (!stateChange) return { stateName, since: createdAt }
 
   const isOfState = stateChange.stateName === stateName

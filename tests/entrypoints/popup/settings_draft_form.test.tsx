@@ -74,7 +74,7 @@ test("hides the token", async () => {
 
 test("stores no setting while it is typed", async () => {
   await openForm(EMPTY_SETTINGS)
-  const save = vi.spyOn(browser.storage.sync, "set")
+  const save = vi.spyOn(browser.storage.local, "set")
 
   await typeSettings(CHANGED_SETTINGS)
 
@@ -246,7 +246,7 @@ test.each(["baseURL", "youtrackToken"] as const)(
 test("keeps the typed settings, and reports why, when they cannot be stored", async () => {
   await openForm(STORED_SETTINGS)
   const quotaError = new Error("This request exceeds the quota.")
-  vi.spyOn(browser.storage.sync, "set").mockRejectedValueOnce(quotaError)
+  vi.spyOn(browser.storage.local, "set").mockRejectedValueOnce(quotaError)
   const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
   await typeSettings(CHANGED_SETTINGS)
 
@@ -264,7 +264,7 @@ test("keeps the typed settings, and reports why, when they cannot be stored", as
 
 test("shows that settings are not saved when they change after they could not be stored", async () => {
   await openForm(STORED_SETTINGS)
-  vi.spyOn(browser.storage.sync, "set").mockRejectedValueOnce(new Error())
+  vi.spyOn(browser.storage.local, "set").mockRejectedValueOnce(new Error())
   vi.spyOn(globalThis, "reportError").mockReturnValue()
   await userEvent.fill(tokenInput, "rejected-token")
   await saveButton.click()
@@ -295,7 +295,7 @@ test("shows that the settings are saved, and reports why, when their draft canno
 
 test("stores settings that could not be stored before", async () => {
   await openForm(STORED_SETTINGS)
-  vi.spyOn(browser.storage.sync, "set").mockRejectedValueOnce(new Error())
+  vi.spyOn(browser.storage.local, "set").mockRejectedValueOnce(new Error())
   vi.spyOn(globalThis, "reportError").mockReturnValue()
   await typeSettings(CHANGED_SETTINGS)
   await saveButton.click()

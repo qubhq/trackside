@@ -4,28 +4,33 @@ import { defineBackground } from "wxt/utils/define-background"
 import { ConnectionCheckRequest } from "~/utils/connection/connection_check_request"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { areSettingsComplete } from "~/utils/settings/are_settings_complete"
+import { SettingsChange } from "~/utils/settings/settings_change"
 import { SettingsStore } from "~/utils/settings/settings_store"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
 
 import { AddressBarSearch } from "./address_bar_search"
 import { ConnectionCheck } from "./connection_check"
+import { PageRequests } from "./page_requests"
 
 const PAUSE_IN_TYPING_MS = 200
 
 export default defineBackground(() => {
   const connectionCheck = new ConnectionCheck()
-
-  listenToAddressBar(connectionCheck)
-  listenToConnectionChecks(connectionCheck)
-})
-
-function listenToAddressBar(connectionCheck: ConnectionCheck) {
-  let latestText = ""
-  const reportSearchError = (error: unknown) => {
+  const reportRequestError = (error: unknown) => {
     reportError(error)
     if (error instanceof TokenRejectedError) connectionCheck.request()
   }
+
+  listenToAddressBar(reportRequestError)
+  new PageRequests(reportRequestError).listen()
+  listenToConnectionChecks(connectionCheck)
+  listenToSettings()
+  prepareSettings().catch(reportError)
+})
+
+function listenToAddressBar(reportRequestError: (error: unknown) => void) {
+  let latestText = ""
 
   browser.omnibox
     .setDefaultSuggestion({ description: "Open or search YouTrack for %s" })
@@ -34,7 +39,7 @@ function listenToAddressBar(connectionCheck: ConnectionCheck) {
     latestText = text
     setTimeout(() => {
       if (text === latestText) {
-        suggestIssues(text, suggest).catch(reportSearchError)
+        suggestIssues(text, suggest).catch(reportRequestError)
       }
     }, PAUSE_IN_TYPING_MS)
   })
@@ -52,6 +57,17 @@ function listenToConnectionChecks(connectionCheck: ConnectionCheck) {
   ConnectionCheckRequest.listen(requestCheck)
   SettingsStore.listen(requestCheck)
   FeatureSwitchesStore.listen("toolbar_connection_error", requestCheck)
+}
+
+function listenToSettings() {
+  SettingsStore.listen(() => {
+    SettingsChange.announceToPages().catch(reportError)
+  })
+}
+
+async function prepareSettings() {
+  await SettingsStore.keepFromPages()
+  await SettingsStore.moveOutOfSync()
 }
 
 async function suggestIssues(

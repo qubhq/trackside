@@ -13,8 +13,8 @@ const SETTINGS = {
   youtrackToken: "first-token"
 }
 
-test("reads the settings that earlier versions stored", async () => {
-  await browser.storage.sync.set(STORED_SETTINGS)
+test("reads the settings in the format that earlier versions stored", async () => {
+  await browser.storage.local.set(STORED_SETTINGS)
 
   expect(await SettingsStore.read()).toEqual(SETTINGS)
 })
@@ -25,14 +25,14 @@ test("reads settings that are not stored as empty", async () => {
 
 test("reads a malformed setting as empty and reports it", async () => {
   const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
-  await browser.storage.sync.set({ ...STORED_SETTINGS, base_url: "not JSON" })
+  await browser.storage.local.set({ ...STORED_SETTINGS, base_url: "not JSON" })
 
   expect(await SettingsStore.read()).toEqual({ ...SETTINGS, baseURL: "" })
   expect(reportError).toHaveBeenCalledOnce()
 })
 
 test("reads a stored value that is not text as empty", async () => {
-  await browser.storage.sync.set({ ...STORED_SETTINGS, base_url: "null" })
+  await browser.storage.local.set({ ...STORED_SETTINGS, base_url: "null" })
 
   expect(await SettingsStore.read()).toEqual({ ...SETTINGS, baseURL: "" })
 })
@@ -40,11 +40,11 @@ test("reads a stored value that is not text as empty", async () => {
 test("stores settings in the format that earlier versions read", async () => {
   await SettingsStore.save(SETTINGS)
 
-  expect(await browser.storage.sync.get()).toEqual(STORED_SETTINGS)
+  expect(await browser.storage.local.get()).toEqual(STORED_SETTINGS)
 })
 
 test("leaves the other setting as it is stored", async () => {
-  await browser.storage.sync.set(STORED_SETTINGS)
+  await browser.storage.local.set(STORED_SETTINGS)
 
   await SettingsStore.save({ youtrackToken: "" })
 
@@ -53,74 +53,99 @@ test("leaves the other setting as it is stored", async () => {
 
 test("stores both settings in one change", async () => {
   const onChanged = vi.fn()
-  browser.storage.sync.onChanged.addListener(onChanged)
+  browser.storage.local.onChanged.addListener(onChanged)
 
   await SettingsStore.save(SETTINGS)
 
   expect(onChanged).toHaveBeenCalledOnce()
 })
 
-test("emits the stored settings, then the settings after a change", async () => {
-  await browser.storage.sync.set(STORED_SETTINGS)
-  const onSettings = vi.fn()
-
-  SettingsStore.watch(onSettings)
-  await vi.waitFor(() => expect(onSettings).toHaveBeenLastCalledWith(SETTINGS))
-  await SettingsStore.save({ ...SETTINGS, youtrackToken: "second-token" })
-
-  await vi.waitFor(() =>
-    expect(onSettings).toHaveBeenLastCalledWith({
-      ...SETTINGS,
-      youtrackToken: "second-token"
-    })
-  )
-})
-
-test("reports settings that cannot be read and emits the settings after a change", async () => {
-  const readError = new Error("The storage cannot be read.")
-  vi.spyOn(browser.storage.sync, "get").mockRejectedValueOnce(readError)
-  const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
-  const onSettings = vi.fn()
-
-  SettingsStore.watch(onSettings)
-  await vi.waitFor(() =>
-    expect(reportError).toHaveBeenCalledExactlyOnceWith(readError)
-  )
+test("stores nothing where it is synced", async () => {
   await SettingsStore.save(SETTINGS)
 
-  await vi.waitFor(() =>
-    expect(onSettings).toHaveBeenCalledExactlyOnceWith(SETTINGS)
-  )
+  expect(await browser.storage.sync.get()).toEqual({})
 })
 
-test("emits nothing when something else than a setting is stored", async () => {
-  const onSettings = vi.fn()
-  SettingsStore.watch(onSettings)
-  await vi.waitFor(() => expect(onSettings).toHaveBeenCalledOnce())
+test("calls the listener once for a change of both settings", async () => {
+  const onChange = vi.fn()
+  SettingsStore.listen(onChange)
 
+  await SettingsStore.save(SETTINGS)
+
+  expect(onChange).toHaveBeenCalledOnce()
+})
+
+test("calls the listener for nothing else that is stored", async () => {
+  const onChange = vi.fn()
+  SettingsStore.listen(onChange)
+
+  await browser.storage.local.set({ not_a_setting: true })
   await browser.storage.sync.set({ not_a_setting: true })
-  await SettingsStore.save(SETTINGS)
 
-  await vi.waitFor(() => expect(onSettings).toHaveBeenLastCalledWith(SETTINGS))
-  expect(onSettings).toHaveBeenCalledTimes(2)
+  expect(onChange).not.toHaveBeenCalled()
 })
 
-test("emits nothing after the watch ends", async () => {
-  const onSettings = vi.fn()
-  const endWatch = SettingsStore.watch(onSettings)
-  await vi.waitFor(() => expect(onSettings).toHaveBeenCalledOnce())
+test("keeps the settings from content scripts", async () => {
+  const setAccessLevel = vi
+    .spyOn(browser.storage.local, "setAccessLevel")
+    .mockResolvedValue()
 
-  endWatch()
-  await SettingsStore.save({ ...SETTINGS, youtrackToken: "second-token" })
+  await SettingsStore.keepFromPages()
 
-  expect(onSettings).toHaveBeenCalledOnce()
+  expect(setAccessLevel).toHaveBeenCalledExactlyOnceWith({
+    accessLevel: "TRUSTED_CONTEXTS"
+  })
 })
 
-test("ends the watch of a content script that lost the extension APIs", async () => {
-  const onSettings = vi.fn()
-  const endWatch = SettingsStore.watch(onSettings)
-  await vi.waitFor(() => expect(onSettings).toHaveBeenCalledOnce())
-  vi.spyOn(browser, "storage", "get").mockReturnValue(undefined!)
+test("moves the settings that earlier versions synced", async () => {
+  await browser.storage.sync.set(STORED_SETTINGS)
 
-  expect(endWatch).not.toThrow()
+  await SettingsStore.moveOutOfSync()
+
+  expect(await SettingsStore.read()).toEqual(SETTINGS)
+  expect(await browser.storage.sync.get()).toEqual({})
+})
+
+test("never joins a synced token to the base URL of this browser", async () => {
+  await SettingsStore.save({ baseURL: "https://second.youtrack.cloud" })
+  await browser.storage.sync.set(STORED_SETTINGS)
+
+  await SettingsStore.moveOutOfSync()
+
+  expect(await SettingsStore.read()).toEqual({
+    baseURL: "https://second.youtrack.cloud",
+    youtrackToken: ""
+  })
+  expect(await browser.storage.sync.get()).toEqual({})
+})
+
+test("keeps the synced settings when they cannot be stored here", async () => {
+  await browser.storage.sync.set(STORED_SETTINGS)
+  vi.spyOn(browser.storage.local, "set").mockRejectedValueOnce(
+    new Error("The storage is full.")
+  )
+
+  await expect(SettingsStore.moveOutOfSync()).rejects.toThrow(
+    "The storage is full."
+  )
+
+  expect(await browser.storage.sync.get()).toEqual(STORED_SETTINGS)
+})
+
+test("leaves everything else that is synced", async () => {
+  await browser.storage.sync.set({ ...STORED_SETTINGS, something_else: true })
+
+  await SettingsStore.moveOutOfSync()
+
+  expect(await browser.storage.sync.get()).toEqual({ something_else: true })
+})
+
+test("stores and removes nothing when no setting is synced", async () => {
+  const onChanged = vi.fn()
+  browser.storage.local.onChanged.addListener(onChanged)
+  browser.storage.sync.onChanged.addListener(onChanged)
+
+  await SettingsStore.moveOutOfSync()
+
+  expect(onChanged).not.toHaveBeenCalled()
 })

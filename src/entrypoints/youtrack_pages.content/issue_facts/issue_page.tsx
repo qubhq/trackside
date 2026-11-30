@@ -2,15 +2,14 @@ import warningIcon from "@jetbrains/icons/warning-empty"
 import Icon, { Color } from "@jetbrains/ring-ui-built/components/icon/icon"
 import Link from "@jetbrains/ring-ui-built/components/link/link"
 import Text from "@jetbrains/ring-ui-built/components/text/text"
-import { Fragment, use } from "react"
+import { Fragment } from "react"
 
 import { FEATURE_GROUPS } from "~/utils/features/feature_groups"
-import { BaseURL } from "~/utils/youtrack_api/base_url"
 
+import { useConnectedPage } from "../use_connected_page"
 import { FactHosts } from "./fact_hosts"
 import { FeatureGroupFacts } from "./feature_group_facts"
 import { IssueAddress } from "./issue_address"
-import { SettingsContext } from "./settings_context"
 import type { FactsByFeatureId, IssueFactProps } from "./types"
 import {
   isUnresolvedInState,
@@ -79,10 +78,8 @@ function UnresolvedSentence({ issue }: { issue: UnresolvedIssue }) {
 }
 
 function BlockedSentence({ issue: { blockers } }: IssueFactProps) {
-  const { baseURL } = use(SettingsContext)
+  const { baseURL } = useConnectedPage()
   if (blockers.length === 0) return null
-
-  const youtrack = new BaseURL(baseURL)
 
   return (
     <span className="sentence">
@@ -92,7 +89,7 @@ function BlockedSentence({ issue: { blockers } }: IssueFactProps) {
         <Fragment key={issueId}>
           {index > 0 && ", "}
           <Link
-            href={youtrack.issuePageURL(issueId).href}
+            href={baseURL.issuePageURL(issueId).href}
             title={summary ?? undefined}>
             {issueId}
           </Link>

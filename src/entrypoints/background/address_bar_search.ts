@@ -1,10 +1,10 @@
 import type { Settings } from "~/utils/settings/types"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 import { InvalidQueryError } from "~/utils/youtrack_api/invalid_query_error"
+import { ISSUE_ID } from "~/utils/youtrack_api/issue_id"
 import type { FoundIssue } from "~/utils/youtrack_api/types"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 
-const ISSUE_ID = /^[^\s-]\S*-\d+$/
 const SUGGESTION_COUNT = 5
 const CONTROL_CHARACTERS = /\p{Cc}/gu
 const XML_SEPARATORS = /[&<>"']/g

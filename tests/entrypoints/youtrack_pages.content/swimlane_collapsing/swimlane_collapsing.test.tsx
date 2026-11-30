@@ -9,6 +9,8 @@ import type { FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 
+import { FakeServiceWorker } from "../../../support/fake_service_worker"
+
 import "@jetbrains/ring-ui-built/components/style.css"
 
 const BOARD_PATH = "/agiles/153-1/current"
@@ -22,6 +24,7 @@ const onYoutrackToggle = vi.fn<(event: Event) => void>()
 const onScroll = vi.fn<(event: Event) => void>()
 
 beforeEach(() => {
+  FakeServiceWorker.start("https://first.youtrack.cloud")
   history.replaceState(null, "", BOARD_PATH)
   toolbarButtons = addToolbar()
   table = document.createElement("table")

@@ -7,6 +7,7 @@ import type { FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
+import { FakeServiceWorker } from "../../../support/fake_service_worker"
 import { FakeYoutrack } from "../../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
@@ -47,6 +48,7 @@ beforeEach(async () => {
   youtrack = new FakeYoutrack(BASE_URL, ISSUES)
   vi.stubGlobal("fetch", youtrack.fetch)
   await SettingsStore.save({ baseURL: BASE_URL, youtrackToken: "first-token" })
+  FakeServiceWorker.start(BASE_URL)
 })
 
 afterEach(async () => {

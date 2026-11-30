@@ -29,10 +29,23 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 
 - `src/entrypoints/popup` is the popup where features are turned on and off, and where the settings are entered. It shows whether they connect to YouTrack.
 - `src/entrypoints/youtrack_pages.content` is the content script of the pages of YouTrack. Its `issue_facts` shows facts about issues: on the swimlanes of a board, on linked issues, and on the page of an issue. Its `swimlane_collapsing` collapses the swimlanes of a board.
-- `src/entrypoints/background` is the service worker that opens and searches issues from the address bar of the browser, after the keyword `yt`. It also shows on the toolbar icon that the settings do not connect to YouTrack.
+- `src/entrypoints/background` is the service worker that opens and searches issues from the address bar of the browser, after the keyword `yt`. It also shows on the toolbar icon that the settings do not connect to YouTrack, and requests issues for the content script.
 - `src/utils/features` registers the features, and stores which ones are on.
-- `src/utils/settings` reads and saves the settings.
+- `src/utils/settings` reads and saves the settings, and tells the pages of YouTrack that they changed.
+- `src/utils/page_requests` are the requests that the content script sends to the service worker.
 - `src/utils/youtrack_api` requests issues and the user of the token from YouTrack. Its `YOUTRACK_CLOUD_PATTERN` says where the content script runs, which address the popup accepts, and which hosts the popup and the service worker may request.
+
+## The permanent token
+
+The token is a secret with every right of its user in YouTrack, so only the popup and the service worker read it. The content script runs in a process that it shares with the page, and neither reads the settings nor requests anything from YouTrack.
+
+- The settings are in `browser.storage.local`, which Chrome keeps from content scripts once the service worker has set its access level. It does so whenever it starts. They are not in `browser.storage.sync`, which would copy the token to the Google account of the user.
+- The address is stored with the token, in one change. With one of them stored before the other, the token would be sent to the wrong YouTrack.
+- A draft of the settings is in `browser.storage.session`, which content scripts cannot read.
+- The content script sends a `PageRequest`, which the service worker answers for a page of the YouTrack in the settings only. Chrome says which page sent it. Every parameter is checked before it becomes part of an address.
+- Everything that the content script stores, such as the feature switches, is in `browser.storage.sync`.
+
+The token is in plain text in the profile of the browser, which Chrome encrypts for no extension.
 
 ## Features
 

@@ -142,7 +142,7 @@ test("opens with the settings when some were typed and not saved", async () => {
 
 test("shows that the settings cannot be read, and reports why", async () => {
   const readError = new Error("The storage cannot be read.")
-  vi.spyOn(browser.storage.sync, "get").mockRejectedValueOnce(readError)
+  vi.spyOn(browser.storage.local, "get").mockRejectedValueOnce(readError)
   const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
 
   root.render(<Popup />)

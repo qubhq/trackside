@@ -1,23 +1,13 @@
-import { memo, use, useSyncExternalStore } from "react"
+import { memo, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
-import useSWR, { type SWRConfiguration } from "swr"
+import useSWR from "swr"
 
-import type { Settings } from "~/utils/settings/types"
-import { BaseURL } from "~/utils/youtrack_api/base_url"
-import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
+import { ISSUE_REQUEST } from "~/utils/page_requests/issue_request"
 
+import { REQUEST_WHILE_MOUNTED } from "../request_while_mounted"
+import { useConnectedPage } from "../use_connected_page"
 import type { FactHosts } from "./fact_hosts"
-import { reportRequestError } from "./report_request_error"
-import { SettingsContext } from "./settings_context"
 import type { FeatureFact } from "./types"
-
-export const REQUEST_INTERVAL_MS = 60_000
-
-const REQUEST_WHILE_MOUNTED: SWRConfiguration = {
-  refreshInterval: REQUEST_INTERVAL_MS,
-  shouldRetryOnError: false,
-  onError: reportRequestError
-}
 
 type HostedIssuesProps = {
   factHosts: FactHosts
@@ -54,18 +44,12 @@ const HostedIssue = memo(function HostedIssue({
 })
 
 function useIssue(issueId: string) {
-  const settings = use(SettingsContext)
+  const { revision } = useConnectedPage()
   const { data: issue } = useSWR(
-    { issueId, ...settings },
-    requestIssue,
+    { issueId, revision },
+    () => ISSUE_REQUEST.send({ issueId }),
     REQUEST_WHILE_MOUNTED
   )
 
   return issue
-}
-
-type IssueRequest = Settings & { issueId: string }
-
-function requestIssue({ issueId, baseURL, youtrackToken }: IssueRequest) {
-  return new YoutrackClient(new BaseURL(baseURL), youtrackToken).issue(issueId)
 }

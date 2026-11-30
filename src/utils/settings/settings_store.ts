@@ -1,7 +1,6 @@
 import { browser } from "wxt/browser"
 
 import type { Settings } from "~/utils/settings/types"
-import { SyncStorage } from "~/utils/sync_storage/sync_storage"
 
 const STORAGE_KEYS = {
   baseURL: "base_url",
@@ -10,7 +9,7 @@ const STORAGE_KEYS = {
 
 export class SettingsStore {
   static async read(): Promise<Settings> {
-    const stored = await browser.storage.sync.get(this.storageKeys)
+    const stored = await browser.storage.local.get(this.storageKeys)
 
     return {
       baseURL: this.settingInJSON(stored[STORAGE_KEYS.baseURL]),
@@ -20,22 +19,40 @@ export class SettingsStore {
 
   // chrome.storage leaves a key whose value is undefined as it is stored.
   static async save({ baseURL, youtrackToken }: Partial<Settings>) {
-    await browser.storage.sync.set({
+    await browser.storage.local.set({
       [STORAGE_KEYS.baseURL]: JSON.stringify(baseURL),
       [STORAGE_KEYS.youtrackToken]: JSON.stringify(youtrackToken)
     })
   }
 
-  static watch(onSettings: (settings: Settings) => void) {
-    return SyncStorage.watch(this.storageKeys, () => this.read(), onSettings)
+  static listen(onChange: () => void) {
+    browser.storage.local.onChanged.addListener((changes) => {
+      if (this.storageKeys.some((key) => key in changes)) onChange()
+    })
   }
 
-  static listen(onChange: () => void) {
-    return SyncStorage.listen(this.storageKeys, onChange)
+  // Content scripts read storage.local until its access level is set.
+  static async keepFromPages() {
+    await browser.storage.local.setAccessLevel({
+      accessLevel: "TRUSTED_CONTEXTS"
+    })
+  }
+
+  static async moveOutOfSync() {
+    const synced = await browser.storage.sync.get(this.storageKeys)
+    if (!this.hasSetting(synced)) return
+
+    const local = await browser.storage.local.get(this.storageKeys)
+    if (!this.hasSetting(local)) await browser.storage.local.set(synced)
+    await browser.storage.sync.remove(this.storageKeys)
   }
 
   private static get storageKeys() {
     return Object.values(STORAGE_KEYS)
+  }
+
+  private static hasSetting(stored: Record<string, unknown>) {
+    return Object.values(stored).some((value) => value !== undefined)
   }
 
   private static settingInJSON(json: unknown): string {

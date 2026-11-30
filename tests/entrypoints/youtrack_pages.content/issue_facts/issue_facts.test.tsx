@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { browser } from "wxt/browser"
 
 import { REQUEST_INTERVAL_MS } from "~/entrypoints/youtrack_pages.content/issue_facts/hosted_issues"
-import { IssueFacts } from "~/entrypoints/youtrack_pages.content/issue_facts/issue_facts"
+import { YoutrackPages } from "~/entrypoints/youtrack_pages.content/youtrack_pages"
 import { ConnectionCheckRequest } from "~/utils/connection/connection_check_request"
 import { FEATURE_GROUPS, type FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
@@ -736,13 +736,16 @@ test("requests no issue in a place whose features are all off, and adds nothing 
 test("requests no issue before the feature switches are read", async () => {
   const { promise: featureSwitches, resolve: finishRead } =
     Promise.withResolvers<FeatureSwitches>()
-  vi.spyOn(FeatureSwitchesStore, "read").mockReturnValueOnce(featureSwitches)
+  const readFeatureSwitches = vi
+    .spyOn(FeatureSwitchesStore, "read")
+    .mockReturnValueOnce(featureSwitches)
   const readSettings = vi.spyOn(SettingsStore, "read")
   addLinkedIssue("PROJ-5")
 
   renderBadges()
 
-  await vi.waitFor(() => expect(readSettings).toHaveResolved())
+  await vi.waitFor(() => expect(readFeatureSwitches).toHaveBeenCalledOnce())
+  expect(readSettings).not.toHaveBeenCalled()
   expect(requestedIssueIds()).toEqual([])
   finishRead(new FeatureSwitches())
   await expect
@@ -752,7 +755,7 @@ test("requests no issue before the feature switches are read", async () => {
 
 function renderBadges() {
   root = createRoot(document.createElement("div"))
-  root.render(<IssueFacts pageOrigin={BASE_URL} />)
+  root.render(<YoutrackPages pageOrigin={BASE_URL} />)
 }
 
 async function renderBadgesWithStoredSettings() {

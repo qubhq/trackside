@@ -1,9 +1,9 @@
 import { createRoot } from "react-dom/client"
 
-import { IssueFacts } from "~/entrypoints/youtrack_pages.content/issue_facts/issue_facts"
+import { YoutrackPages } from "~/entrypoints/youtrack_pages.content/youtrack_pages"
 
 import { SETTINGS_ORIGIN } from "./settings_origin"
 
 createRoot(document.createElement("div")).render(
-  <IssueFacts pageOrigin={SETTINGS_ORIGIN} />
+  <YoutrackPages pageOrigin={SETTINGS_ORIGIN} />
 )

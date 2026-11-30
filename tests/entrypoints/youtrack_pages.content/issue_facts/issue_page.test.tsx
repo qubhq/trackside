@@ -2,7 +2,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { IssueFacts } from "~/entrypoints/youtrack_pages.content/issue_facts/issue_facts"
+import { YoutrackPages } from "~/entrypoints/youtrack_pages.content/youtrack_pages"
 import type { FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { SettingsStore } from "~/utils/settings/settings_store"
@@ -262,7 +262,7 @@ test("shows no fact above what covers it", async () => {
 function open(path: string) {
   history.replaceState(null, "", path)
   root = createRoot(document.createElement("div"))
-  root.render(<IssueFacts pageOrigin={BASE_URL} />)
+  root.render(<YoutrackPages pageOrigin={BASE_URL} />)
 }
 
 function addInfoLine() {

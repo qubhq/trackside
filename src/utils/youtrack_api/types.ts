@@ -28,10 +28,19 @@ export type User = {
   avatarURL: string
 }
 
+export type StateChange = {
+  stateName: string | null
+  changedAt: number
+}
+
 export type Issue = {
+  id: string
   state: FieldValue | null
   priority: FieldValue | null
   subtaskProgress: SubtaskProgress | null
   blockers: Blocker[]
   assignee: User | null
+  isResolved: boolean
+  createdAt: number
+  updatedAt: number
 }

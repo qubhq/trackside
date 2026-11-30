@@ -20,6 +20,8 @@ const BASE_URL = "https://first.youtrack.cloud"
 
 const SETTINGS = { baseURL: `${BASE_URL}/`, youtrackToken: "first-token" }
 
+const DAY_MS = 24 * 60 * 60_000
+const TWELVE_DAYS_AGO = Date.now() - 12 * DAY_MS
 const RESOLVED_AT = Date.UTC(2026, 0, 1)
 
 const AVATAR_URL =
@@ -81,6 +83,7 @@ const ISSUES = {
         value: { fullName: "First User", avatarUrl: AVATAR_URL }
       }
     ],
+    created: TWELVE_DAYS_AGO,
     subtasks: { issues: [{ resolved: null }] },
     links: [
       {
@@ -106,6 +109,7 @@ beforeEach(async () => {
   youtrack = new FakeYoutrack(BASE_URL, ISSUES)
   vi.stubGlobal("fetch", youtrack.fetch)
   await SettingsStore.save(SETTINGS)
+  await switchTimeInState(false)
 })
 
 afterEach(async () => {
@@ -290,6 +294,7 @@ test.each([
   ["a swimlane", addSwimlane],
   ["a linked issue", addLinkedIssue]
 ])("shows no badge of %s above what covers it", async (_, addIssue) => {
+  await switchTimeInState(true)
   addIssue("PROJ-5")
   const cover = document.createElement("div")
   cover.style.cssText = "position: sticky; height: 100px; margin-top: -100px"
@@ -297,7 +302,7 @@ test.each([
 
   renderBadges()
 
-  await expect.poll(avatars).toHaveLength(1)
+  await expect.poll(badgeLabels).toContain("12d")
   const covering = badges().map((badge) => {
     const { left, right, top, bottom } = badge.getBoundingClientRect()
     return document.elementFromPoint((left + right) / 2, (top + bottom) / 2)
@@ -306,13 +311,14 @@ test.each([
 })
 
 test("adds nothing to the height of a swimlane", async () => {
+  await switchTimeInState(true)
   const swimlane = addSwimlane("PROJ-5").parentElement!
   swimlane.style.font = "14px/16px sans-serif"
   const { height } = swimlane.getBoundingClientRect()
 
   renderBadges()
 
-  await expect.poll(avatars).toHaveLength(1)
+  await expect.poll(badgeLabels).toContain("12d")
   expect(swimlane.getBoundingClientRect().height).toBe(height)
 })
 
@@ -621,14 +627,19 @@ test.each([
 )
 
 test.each<[FeatureId, string[]]>([
-  ["swimlane_priority", ["Open", "Blocked", "0/1", "First User"]],
-  ["swimlane_state", ["Major", "Blocked", "0/1", "First User"]],
-  ["swimlane_blocked", ["Major", "Open", "0/1", "First User"]],
-  ["swimlane_subtask_progress", ["Major", "Open", "Blocked", "First User"]],
-  ["swimlane_assignee", ["Major", "Open", "Blocked", "0/1"]]
+  ["swimlane_priority", ["Open", "12d", "Blocked", "0/1", "First User"]],
+  ["swimlane_state", ["Major", "12d", "Blocked", "0/1", "First User"]],
+  ["swimlane_time_in_state", ["Major", "Open", "Blocked", "0/1", "First User"]],
+  ["swimlane_blocked", ["Major", "Open", "12d", "0/1", "First User"]],
+  [
+    "swimlane_subtask_progress",
+    ["Major", "Open", "12d", "Blocked", "First User"]
+  ],
+  ["swimlane_assignee", ["Major", "Open", "12d", "Blocked", "0/1"]]
 ])(
   "shows every badge in a swimlane but the one whose feature %s is off",
   async (featureId, labels) => {
+    await switchTimeInState(true)
     await FeatureSwitchesStore.save(featureId, false)
     addSwimlane("PROJ-5")
 
@@ -639,12 +650,14 @@ test.each<[FeatureId, string[]]>([
 )
 
 test.each<[FeatureId, string[]]>([
-  ["linked_issue_state", ["Blocked", "First User"]],
-  ["linked_issue_blocked", ["Open", "First User"]],
-  ["linked_issue_assignee", ["Open", "Blocked"]]
+  ["linked_issue_state", ["12d", "Blocked", "First User"]],
+  ["linked_issue_time_in_state", ["Open", "Blocked", "First User"]],
+  ["linked_issue_blocked", ["Open", "12d", "First User"]],
+  ["linked_issue_assignee", ["Open", "12d", "Blocked"]]
 ])(
   "shows every badge of a linked issue but the one whose feature %s is off",
   async (featureId, labels) => {
+    await switchTimeInState(true)
     await FeatureSwitchesStore.save(featureId, false)
     addLinkedIssue("PROJ-5")
 
@@ -726,7 +739,9 @@ test("requests no issue before the feature switches are read", async () => {
   await vi.waitFor(() => expect(readSettings).toHaveResolved())
   expect(requestedIssueIds()).toEqual([])
   finishRead(new FeatureSwitches())
-  await expect.poll(featureLabels).toEqual(["Open", "Blocked", "First User"])
+  await expect
+    .poll(featureLabels)
+    .toEqual(["Open", "12d", "Blocked", "First User"])
 })
 
 function renderBadges() {
@@ -747,6 +762,11 @@ async function renderBadgesWithStoredSettings() {
     })
   )
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false })
+}
+
+async function switchTimeInState(isOn: boolean) {
+  await FeatureSwitchesStore.save("swimlane_time_in_state", isOn)
+  await FeatureSwitchesStore.save("linked_issue_time_in_state", isOn)
 }
 
 function addSwimlane(issueId: string) {

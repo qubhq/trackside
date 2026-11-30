@@ -16,7 +16,7 @@ export class CheckedPage {
     const checkedPage = new CheckedPage(page)
 
     page.on("pageerror", ({ message }) => checkedPage.errors.push(message))
-    await page.route(`${SETTINGS_ORIGIN}${ISSUE_PATH}*`, (route) =>
+    await page.route(`${SETTINGS_ORIGIN}${ISSUE_PATH}**`, (route) =>
       checkedPage.forwardIssueRequest(route)
     )
     await page.addInitScript(storeSettings, SETTINGS_ORIGIN)
@@ -46,10 +46,11 @@ export class CheckedPage {
 
   private async forwardIssueRequest(route: Route) {
     const { pathname, search } = new URL(route.request().url())
-    const issueId = decodeURIComponent(pathname.replace(ISSUE_PATH, ""))
-    this.requestedIssueIds.add(issueId)
+    const issuePath = pathname.replace(ISSUE_PATH, "")
+    const [issueId = ""] = issuePath.split("/")
+    this.requestedIssueIds.add(decodeURIComponent(issueId))
 
-    const url = PublicYoutrack.resourceURL(`issues/${issueId}`)
+    const url = PublicYoutrack.resourceURL(`issues/${issuePath}`)
     url.search = search
     const response = await fetch(url)
 

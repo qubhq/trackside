@@ -5,6 +5,9 @@ type FakeIssue = {
   resolved?: number | null
   subtasks?: { issues: object[] }
   links?: object[]
+  created?: number
+  updated?: number
+  activities?: object[]
 }
 
 type FakeFoundIssue = { idReadable: string; summary: string | null }
@@ -14,9 +17,12 @@ type FakeUser = { fullName: string; avatarUrl: string }
 type ReceivedRequest = { issueId: string; authorization: string | null }
 
 const ISSUE_PATH = "/youtrack/api/issues/:issueId"
+const ACTIVITIES_PATH = "/youtrack/api/issues/:issueId/activities"
 const ISSUES_PATH = "/youtrack/api/issues"
 const CURRENT_USER_PATH = "/youtrack/api/users/me"
 const ISSUE_WITHOUT_LINKS = {
+  created: 0,
+  updated: 0,
   resolved: null,
   subtasks: { issues: [] },
   links: []
@@ -26,6 +32,7 @@ const FIELD_TOKEN = /[^(),]+|[()]/g
 export class FakeYoutrack {
   readonly receivedRequests: ReceivedRequest[] = []
   readonly receivedQueries: string[] = []
+  readonly receivedHistoryRequests: string[] = []
 
   private readonly issuesById: Record<string, FakeIssue | undefined>
   private readonly foundIssuesByQuery = new Map<string, FakeFoundIssue[]>()
@@ -69,6 +76,11 @@ export class FakeYoutrack {
       return this.currentUserResponse(input, authorization)
     }
 
+    const history = new URLPattern(ACTIVITIES_PATH, this.baseURL).exec(input)
+    if (history) {
+      return this.historyResponse(input, history.pathname.groups.issueId ?? "")
+    }
+
     if (new URLPattern(ISSUES_PATH, this.baseURL).test(input)) {
       return this.searchResponse(input, authorization)
     }
@@ -91,6 +103,25 @@ export class FakeYoutrack {
     return user
       ? this.responseInFields(input, user)
       : new Response(null, { status: 401 })
+  }
+
+  private historyResponse(input: URL, issueId: string) {
+    this.receivedHistoryRequests.push(issueId)
+
+    const { searchParams } = input
+    if (searchParams.get("categories") !== "CustomFieldCategory") {
+      return new Response(null, { status: 400 })
+    }
+
+    const newestFirst = this.issuesById[issueId]?.activities ?? []
+    const activities =
+      searchParams.get("reverse") === "true"
+        ? newestFirst
+        : newestFirst.toReversed()
+    const skippedCount = Number(searchParams.get("$skip"))
+    const end = skippedCount + Number(searchParams.get("$top"))
+
+    return this.responseInFields(input, activities.slice(skippedCount, end))
   }
 
   private searchResponse(input: URL, authorization: string | null) {

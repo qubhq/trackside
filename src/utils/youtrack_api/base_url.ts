@@ -26,6 +26,10 @@ export class BaseURL {
     )
   }
 
+  issueActivitiesURL(issueId: string) {
+    return new URL(`${this.issueURL(issueId).pathname}/activities`, this.origin)
+  }
+
   issuePageURL(issueId: string) {
     return new URL(`/issue/${encodeURIComponent(issueId)}`, this.origin)
   }

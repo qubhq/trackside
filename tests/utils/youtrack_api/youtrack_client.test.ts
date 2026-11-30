@@ -7,6 +7,8 @@ import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
 
+const CREATED_AT = Date.UTC(2025, 0, 1)
+const UPDATED_AT = Date.UTC(2025, 11, 1)
 const RESOLVED_AT = Date.UTC(2026, 0, 1)
 
 const DEPEND = { targetToSource: "depends on" }
@@ -163,6 +165,8 @@ const ISSUES = {
 
 const ISSUE_RESPONSE = {
   customFields: [],
+  created: CREATED_AT,
+  updated: UPDATED_AT,
   resolved: null,
   subtasks: { issues: [] },
   links: []
@@ -175,7 +179,7 @@ beforeEach(() => {
 })
 
 test("returns the state and the priority in the colors of the project", async () => {
-  expect(await client.issue("COLOR-1")).toEqual({
+  expect(await client.issue("COLOR-1")).toMatchObject({
     state: {
       name: "To Verify",
       color: { background: "#FFAF0F", foreground: "#523402" }
@@ -183,10 +187,7 @@ test("returns the state and the priority in the colors of the project", async ()
     priority: {
       name: "Show-stopper",
       color: { background: "#DB3B4B", foreground: "#fff" }
-    },
-    subtaskProgress: null,
-    blockers: [],
-    assignee: null
+    }
   })
 })
 
@@ -197,12 +198,9 @@ test("returns a value that is without a color in the project", async () => {
 })
 
 test("returns a value without a color when a part of its color is null", async () => {
-  expect(await client.issue("NULLS-1")).toEqual({
+  expect(await client.issue("NULLS-1")).toMatchObject({
     state: { name: "Open", color: null },
-    priority: { name: "Major", color: null },
-    subtaskProgress: null,
-    blockers: [],
-    assignee: null
+    priority: { name: "Major", color: null }
   })
 })
 
@@ -213,12 +211,9 @@ test("returns no value for a field that is empty", async () => {
 })
 
 test("returns no values for an issue without a state and a priority", async () => {
-  expect(await client.issue("OTHER-1")).toEqual({
+  expect(await client.issue("OTHER-1")).toMatchObject({
     state: null,
-    priority: null,
-    subtaskProgress: null,
-    blockers: [],
-    assignee: null
+    priority: null
   })
 })
 
@@ -351,6 +346,11 @@ test.each([
       customFields: [{ name: "Assignee", value: { ...USER, fullName: 1 } }]
     })
   ],
+  ["no time of creation", JSON.stringify({ ...ISSUE_RESPONSE, created: null })],
+  [
+    "no time of the update",
+    JSON.stringify({ ...ISSUE_RESPONSE, updated: null })
+  ],
   ["no links", JSON.stringify({ ...ISSUE_RESPONSE, links: undefined })],
   [
     "an issue that is neither resolved nor unresolved",
@@ -390,12 +390,9 @@ test.each([
     Response.json({ ...ISSUE_RESPONSE, customFields })
   )
 
-  expect(await client.issue("COLOR-1")).toEqual({
+  expect(await client.issue("COLOR-1")).toMatchObject({
     state: { name: "Open", color: null },
-    priority: null,
-    subtaskProgress: null,
-    blockers: [],
-    assignee: null
+    priority: null
   })
 })
 
@@ -414,12 +411,9 @@ test.each([
     Response.json({ ...ISSUE_RESPONSE, customFields })
   )
 
-  expect(await client.issue("COLOR-1")).toEqual({
+  expect(await client.issue("COLOR-1")).toMatchObject({
     state: null,
-    priority: { name: "Major", color: null },
-    subtaskProgress: null,
-    blockers: [],
-    assignee: null
+    priority: { name: "Major", color: null }
   })
 })
 
@@ -552,3 +546,125 @@ test.each([
     cause: expect.any(Error)
   })
 })
+
+test.each([
+  ["an unresolved issue", null, false],
+  ["a resolved issue", RESOLVED_AT, true]
+])("returns the id and the times of %s", async (_, resolved, isResolved) => {
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ ...ISSUE_RESPONSE, resolved })
+  )
+
+  expect(await client.issue("FIRST-1")).toMatchObject({
+    id: "FIRST-1",
+    isResolved,
+    createdAt: CREATED_AT,
+    updatedAt: UPDATED_AT
+  })
+})
+
+test("returns the latest change of the state of an issue", async () => {
+  stubHistory([
+    fieldChange("Assignee", [{ name: "First User" }], 4),
+    fieldChange("Estimation", "PT1H", 3),
+    fieldChange("State", [{ name: "In Progress" }], 2),
+    fieldChange("State", [{ name: "Open" }], 1)
+  ])
+
+  expect(await client.latestStateChange("FIRST-1")).toEqual({
+    stateName: "In Progress",
+    changedAt: 2
+  })
+})
+
+test("returns the latest change of the state behind a full page of other changes", async () => {
+  const otherChanges = Array.from({ length: 100 }, () =>
+    fieldChange("Sprints", [], 3)
+  )
+  const youtrack = stubHistory([
+    ...otherChanges,
+    fieldChange("State", [{ name: "Open" }], 1)
+  ])
+
+  expect(await client.latestStateChange("FIRST-1")).toEqual({
+    stateName: "Open",
+    changedAt: 1
+  })
+  expect(youtrack.receivedHistoryRequests).toHaveLength(2)
+})
+
+test.each([
+  ["without changes", []],
+  ["whose other fields changed", [fieldChange("Assignee", [], 1)]],
+  [
+    "with a change of no field",
+    [{ timestamp: 1, field: null, added: "First text" }]
+  ]
+])("returns no change of the state of an issue %s", async (_, activities) => {
+  stubHistory(activities)
+
+  expect(await client.latestStateChange("FIRST-1")).toBeNull()
+})
+
+test("returns no name for a state that was cleared", async () => {
+  stubHistory([fieldChange("State", [], 1)])
+
+  expect(await client.latestStateChange("FIRST-1")).toEqual({
+    stateName: null,
+    changedAt: 1
+  })
+})
+
+test.each([
+  [401, "TokenRejectedError", "YouTrack rejected the token"],
+  [
+    403,
+    "StateHistoryRequestError",
+    "Request for the states of issue FIRST-1 failed with status 403"
+  ],
+  [
+    404,
+    "StateHistoryRequestError",
+    "Request for the states of issue FIRST-1 failed with status 404"
+  ]
+])(
+  "rejects when the request for the states of an issue fails with status %s",
+  async (status, name, message) => {
+    vi.stubGlobal("fetch", async () => new Response(null, { status }))
+
+    await expect(client.latestStateChange("FIRST-1")).rejects.toMatchObject({
+      name,
+      message
+    })
+  }
+)
+
+test.each([
+  ["a page", "<!doctype html>"],
+  ["no list", "{}"],
+  ["a change without a time", JSON.stringify([{ field: null, added: null }])],
+  ["a state that is no list", JSON.stringify([fieldChange("State", "Open", 1)])]
+])(
+  "rejects when the response for the states of an issue is %s",
+  async (_, body) => {
+    vi.stubGlobal("fetch", async () => new Response(body))
+
+    await expect(client.latestStateChange("FIRST-1")).rejects.toMatchObject({
+      name: "StateHistoryResponseError",
+      message: "The response for the states of issue FIRST-1 could not be read",
+      cause: expect.any(Error)
+    })
+  }
+)
+
+function fieldChange(name: string, added: unknown, timestamp: number) {
+  return { timestamp, field: { name }, added }
+}
+
+function stubHistory(activities: object[]) {
+  const youtrack = new FakeYoutrack(BASE_URL, {
+    "FIRST-1": { customFields: [], activities }
+  })
+  vi.stubGlobal("fetch", youtrack.fetch)
+  return youtrack
+}

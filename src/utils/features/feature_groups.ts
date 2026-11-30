@@ -5,6 +5,11 @@ export const FEATURE_GROUPS = {
     { id: "swimlane_priority", name: "Priority" },
     { id: "swimlane_state", name: "State" },
     {
+      id: "swimlane_time_in_state",
+      name: "Time in state",
+      description: "How long an unresolved issue has been in its state"
+    },
+    {
       id: "swimlane_blocked",
       name: "Blocked",
       description: "Depends on an issue that is not resolved"
@@ -18,6 +23,11 @@ export const FEATURE_GROUPS = {
   ]),
   linkedIssues: new FeatureGroup("Linked issues", [
     { id: "linked_issue_state", name: "State" },
+    {
+      id: "linked_issue_time_in_state",
+      name: "Time in state",
+      description: "How long an unresolved issue has been in its state"
+    },
     {
       id: "linked_issue_blocked",
       name: "Blocked",

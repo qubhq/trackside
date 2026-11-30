@@ -5,6 +5,7 @@ import { BadgeHosts } from "./badge_hosts"
 import { BlockedBadge } from "./blocked_badge"
 import { FeatureGroupBadges } from "./feature_group_badges"
 import { StateBadge } from "./state_badge"
+import { TimeInStateBadge } from "./time_in_state_badge"
 import type { BadgesByFeatureId, IssueBadgeProps } from "./types"
 
 const LINKED_ISSUE_HOSTS = new BadgeHosts(
@@ -16,6 +17,7 @@ const LINKED_ISSUE_BADGES: BadgesByFeatureId<
   typeof FEATURE_GROUPS.linkedIssues
 > = {
   linked_issue_state: StateBadge,
+  linked_issue_time_in_state: TimeInStateBadge,
   linked_issue_blocked: BlockedBadge,
   linked_issue_assignee: LinkedIssueAssigneeBadge
 }

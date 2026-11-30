@@ -6,6 +6,7 @@ import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { areSettingsComplete } from "~/utils/settings/are_settings_complete"
 import { SettingsStore } from "~/utils/settings/settings_store"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
+import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
 
 import { AddressBarSearch } from "./address_bar_search"
 import { ConnectionCheck } from "./connection_check"
@@ -13,12 +14,18 @@ import { ConnectionCheck } from "./connection_check"
 const PAUSE_IN_TYPING_MS = 200
 
 export default defineBackground(() => {
-  listenToAddressBar()
-  listenToConnectionChecks()
+  const connectionCheck = new ConnectionCheck()
+
+  listenToAddressBar(connectionCheck)
+  listenToConnectionChecks(connectionCheck)
 })
 
-function listenToAddressBar() {
+function listenToAddressBar(connectionCheck: ConnectionCheck) {
   let latestText = ""
+  const reportSearchError = (error: unknown) => {
+    reportError(error)
+    if (error instanceof TokenRejectedError) connectionCheck.request()
+  }
 
   browser.omnibox
     .setDefaultSuggestion({ description: "Open or search YouTrack for %s" })
@@ -26,7 +33,9 @@ function listenToAddressBar() {
   browser.omnibox.onInputChanged.addListener((text, suggest) => {
     latestText = text
     setTimeout(() => {
-      if (text === latestText) suggestIssues(text, suggest).catch(reportError)
+      if (text === latestText) {
+        suggestIssues(text, suggest).catch(reportSearchError)
+      }
     }, PAUSE_IN_TYPING_MS)
   })
   browser.omnibox.onInputEntered.addListener((text, disposition) => {
@@ -34,12 +43,15 @@ function listenToAddressBar() {
   })
 }
 
-function listenToConnectionChecks() {
-  const connectionCheck = new ConnectionCheck()
+function listenToConnectionChecks(connectionCheck: ConnectionCheck) {
+  const requestCheck = () => connectionCheck.request()
 
-  ConnectionCheckRequest.listen(() => connectionCheck.request())
-  browser.storage.sync.onChanged.addListener(() => connectionCheck.request())
-  connectionCheck.request()
+  // Chrome keeps the badge and the title of the icon while it stops and starts the service worker.
+  browser.runtime.onInstalled.addListener(requestCheck)
+  browser.runtime.onStartup.addListener(requestCheck)
+  ConnectionCheckRequest.listen(requestCheck)
+  SettingsStore.listen(requestCheck)
+  FeatureSwitchesStore.listen("toolbar_connection_error", requestCheck)
 }
 
 async function suggestIssues(

@@ -30,6 +30,10 @@ export class SettingsStore {
     return SyncStorage.watch(this.storageKeys, () => this.read(), onSettings)
   }
 
+  static listen(onChange: () => void) {
+    return SyncStorage.listen(this.storageKeys, onChange)
+  }
+
   private static get storageKeys() {
     return Object.values(STORAGE_KEYS)
   }

@@ -18,7 +18,7 @@ export class SyncStorage {
     return endListening
   }
 
-  private static listen(keys: string[], onChange: () => void) {
+  static listen(keys: string[], onChange: () => void) {
     const { onChanged } = browser.storage.sync
     const onChanges = (changes: Changes) => {
       if (keys.some((key) => key in changes)) onChange()

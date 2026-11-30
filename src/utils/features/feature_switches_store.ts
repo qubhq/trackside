@@ -32,6 +32,10 @@ export class FeatureSwitchesStore {
     )
   }
 
+  static listen(id: FeatureId, onChange: () => void) {
+    return SyncStorage.listen([this.storageKey(id)], onChange)
+  }
+
   private static get storageKeys() {
     return FEATURE_IDS.map((id) => this.storageKey(id))
   }

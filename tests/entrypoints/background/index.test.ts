@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { browser } from "wxt/browser"
+import { fakeBrowser } from "wxt/testing/fake-browser"
 
 import background from "~/entrypoints/background"
+import { ConnectionCheck } from "~/entrypoints/background/connection_check"
 import { ConnectionCheckRequest } from "~/utils/connection/connection_check_request"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { SettingsStore } from "~/utils/settings/settings_store"
@@ -39,34 +41,71 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-test("checks the connection once when it starts", async () => {
-  const currentUser = vi.spyOn(YoutrackClient.prototype, "currentUser")
-
-  background.main()
-
-  await vi.waitFor(() => expect(currentUser).toHaveBeenCalledOnce())
-})
-
-test.each<[string, () => Promise<void>]>([
+test.each<[string, () => unknown]>([
+  [
+    "the extension is installed",
+    () => fakeBrowser.runtime.onInstalled.trigger({ reason: "install" })
+  ],
+  ["the browser starts", () => fakeBrowser.runtime.onStartup.trigger()],
   [
     "the settings change",
     () => SettingsStore.save({ youtrackToken: "second-token" })
   ],
   [
-    "a feature is switched",
-    () => FeatureSwitchesStore.save("swimlane_state", false)
+    "the connection error on the icon is turned on",
+    () => FeatureSwitchesStore.save("toolbar_connection_error", true)
   ],
-  ["a page asks for it", async () => ConnectionCheckRequest.send()]
-])("checks the connection again when %s", async (_, change) => {
+  ["a page asks for it", () => ConnectionCheckRequest.send()]
+])("checks the connection once when %s", async (_, event) => {
   const currentUser = vi
     .spyOn(YoutrackClient.prototype, "currentUser")
     .mockResolvedValue(USER)
   background.main()
+
+  await event()
+
   await vi.waitFor(() => expect(currentUser).toHaveBeenCalledOnce())
+})
 
-  await change()
+test("checks no connection when the service worker starts", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+  const run = vi.spyOn(ConnectionCheck.prototype, "run")
 
-  await vi.waitFor(() => expect(currentUser).toHaveBeenCalledTimes(2))
+  background.main()
+  await vi.runAllTimersAsync()
+
+  expect(run).not.toHaveBeenCalled()
+})
+
+test.each<[string, () => unknown]>([
+  [
+    "another feature is turned",
+    () => FeatureSwitchesStore.save("swimlane_state", false)
+  ],
+  [
+    "something else is stored",
+    () => browser.storage.sync.set({ something_else: true })
+  ]
+])("checks no connection when %s", async (_, event) => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+  const run = vi.spyOn(ConnectionCheck.prototype, "run")
+  background.main()
+
+  await event()
+  await vi.runAllTimersAsync()
+
+  expect(run).not.toHaveBeenCalled()
+})
+
+test("removes the error from the icon when it is turned off", async () => {
+  await browser.action.setBadgeText({ text: "!" })
+  background.main()
+
+  await FeatureSwitchesStore.save("toolbar_connection_error", false)
+
+  await vi.waitFor(async () =>
+    expect(await browser.action.getBadgeText({})).toBe("")
+  )
 })
 
 test("checks the connection once for requests that come together", async () => {
@@ -91,6 +130,8 @@ test("reports a check that fails", async () => {
   )
 
   background.main()
+
+  ConnectionCheckRequest.send()
 
   await vi.waitFor(() =>
     expect(reportError).toHaveBeenCalledExactlyOnceWith(networkError)
@@ -130,6 +171,33 @@ test("reports a search that fails", async () => {
       expect.objectContaining({ name: "TokenRejectedError" })
     )
   )
+})
+
+test("shows on the icon that the token of a search is rejected", async () => {
+  vi.spyOn(globalThis, "reportError").mockReturnValue()
+  youtrack.deleteUser("first-token")
+  background.main()
+
+  omnibox.type("first")
+
+  await vi.waitFor(async () =>
+    expect(await browser.action.getBadgeText({})).toBe("!")
+  )
+})
+
+test("checks no connection when a search fails for another reason", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+  const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
+  const run = vi.spyOn(ConnectionCheck.prototype, "run")
+  vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")))
+  background.main()
+
+  omnibox.type("first")
+  await vi.runAllTimersAsync()
+  await vi.waitFor(() => expect(reportError).toHaveBeenCalledOnce())
+  await vi.runAllTimersAsync()
+
+  expect(run).not.toHaveBeenCalled()
 })
 
 test.each([

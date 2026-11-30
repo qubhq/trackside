@@ -1,3 +1,4 @@
+import { PageStyleSheet } from "../page_style_sheet"
 import collapsedSwimlanesCSS from "./collapsed_swimlanes.css?inline"
 import { Swimlane } from "./swimlane"
 
@@ -9,11 +10,9 @@ type CollapsedKinds = {
 
 export class CollapsedSwimlanes {
   private readonly expandedByUser = new WeakSet<Element>()
-  private readonly styleSheet = new CSSStyleSheet()
+  private readonly styleSheet = new PageStyleSheet(collapsedSwimlanesCSS)
 
-  constructor(private readonly kinds: CollapsedKinds) {
-    this.styleSheet.replaceSync(collapsedSwimlanesCSS)
-  }
+  constructor(private readonly kinds: CollapsedKinds) {}
 
   follow() {
     const pageObserver = new MutationObserver((changes) => {
@@ -26,15 +25,13 @@ export class CollapsedSwimlanes {
       subtree: true
     })
     document.addEventListener("click", this.onClick, { capture: true })
-    document.adoptedStyleSheets.push(this.styleSheet)
+    const removeStyleSheet = this.styleSheet.apply()
     this.collapse()
 
     return () => {
       pageObserver.disconnect()
       document.removeEventListener("click", this.onClick, { capture: true })
-      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
-        (styleSheet) => styleSheet !== this.styleSheet
-      )
+      removeStyleSheet()
       for (const swimlane of Swimlane.onPage) swimlane.isCollapsed = false
     }
   }

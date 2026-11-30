@@ -104,7 +104,9 @@ function BlockedSentence({ issue: { blockers } }: IssueFactProps) {
 function ResolvedSubtaskCount({ issue: { subtaskProgress } }: IssueFactProps) {
   return (
     subtaskProgress && (
-      <Text info>{`(${subtaskProgress.resolvedCount} resolved)`}</Text>
+      <Text info className="count">
+        {`(${subtaskProgress.resolvedCount} resolved)`}
+      </Text>
     )
   )
 }

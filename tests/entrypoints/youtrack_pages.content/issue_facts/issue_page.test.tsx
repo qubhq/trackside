@@ -245,6 +245,20 @@ test("adds nothing to the height of a line or of a title", async () => {
   expect(heights()).toEqual(before)
 })
 
+test("writes the count of resolved subtasks on the line of the count of YouTrack", async () => {
+  setPageProperty("--ring-line-height", "20px")
+  const title = addLinksTitle("Parent for", 2)
+  title.style.font = "14px sans-serif"
+
+  open("/issue/PROJ-1")
+
+  await expect.poll(subtaskCounts).toEqual(["(1 resolved)"])
+  const host = title.querySelector("issue-facts")!
+  expect(baseline(host.shadowRoot!.firstElementChild!)).toBe(
+    baseline(host.previousElementSibling!)
+  )
+})
+
 test("shows no fact above what covers it", async () => {
   addInfoLine().style.width = "100%"
   const cover = document.createElement("div")
@@ -322,6 +336,15 @@ function subtaskCounts() {
     .flatMap((host) =>
       [...host.shadowRoot!.children].map(({ textContent }) => textContent)
     )
+}
+
+function baseline(element: Element) {
+  const marker = document.createElement("span")
+  marker.style.cssText = "display: inline-block; height: 0"
+  element.append(marker)
+  const { bottom } = marker.getBoundingClientRect()
+  marker.remove()
+  return bottom
 }
 
 function setPageProperty(name: string, value: string) {

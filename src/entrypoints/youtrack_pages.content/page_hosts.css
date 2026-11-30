@@ -12,7 +12,7 @@
 }
 
 :host([data-place="linked_issue"]) {
-  display: flex !important;
+  display: inline-flex !important;
   flex: none;
   align-items: center;
   margin-inline-start: auto;
@@ -47,4 +47,8 @@
 
 .sentence-icon {
   margin-inline-end: calc(var(--ring-unit) / 2);
+}
+
+.count {
+  line-height: inherit;
 }

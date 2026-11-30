@@ -14,7 +14,6 @@
 
 :host([data-place="linked_issue"]) {
   display: inline-flex !important;
-  flex: none;
   align-items: center;
   margin-inline-start: auto;
   padding-inline-start: var(--ring-unit);

@@ -57,6 +57,20 @@ test.each([
 })
 
 test.each([
+  ["153-1", "current", "/youtrack/api/agiles/153-1/sprints/current"],
+  ["../1?a#", "155/2", "/youtrack/api/agiles/..%2F1%3Fa%23/sprints/155%2F2"]
+])(
+  "builds the address of the board %s in the sprint %s",
+  (boardId, sprintId, path) => {
+    const baseURL = new BaseURL("https://first.youtrack.cloud")
+
+    expect(baseURL.sprintURL(boardId, sprintId).href).toBe(
+      `https://first.youtrack.cloud${path}`
+    )
+  }
+)
+
+test.each([
   ["first words", "https://first.youtrack.cloud/issues?q=first+words"],
   [
     "state: Open & #a",

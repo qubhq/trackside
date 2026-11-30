@@ -11,14 +11,18 @@ import { StateHistoryResponseError } from "~/utils/youtrack_api/state_history_re
 import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
 import type {
   Blocker,
+  Board,
   FieldColor,
   FieldValue,
   FoundIssue,
   Issue,
   StateChange,
   SubtaskProgress,
+  UncategorizedCard,
   User
 } from "~/utils/youtrack_api/types"
+import { UncategorizedCardsRequestError } from "~/utils/youtrack_api/uncategorized_cards_request_error"
+import { UncategorizedCardsResponseError } from "~/utils/youtrack_api/uncategorized_cards_response_error"
 import { UserRequestError } from "~/utils/youtrack_api/user_request_error"
 import { UserResponseError } from "~/utils/youtrack_api/user_response_error"
 import { YoutrackNotFoundError } from "~/utils/youtrack_api/youtrack_not_found_error"
@@ -34,6 +38,9 @@ const ISSUE_FIELDS = [
 
 const FIELD_CHANGE_FIELDS = "timestamp,field(name),added(name)"
 const HISTORY_PAGE_SIZE = 100
+
+const UNCATEGORIZED_CARDS_FIELDS =
+  "board(orphanRow(cells(issues(idReadable,resolved,parent(issues(idReadable,summary))))))"
 
 const FOUND_ISSUE_FIELDS = "idReadable,summary"
 
@@ -126,6 +133,26 @@ const fieldChangesResponseSchema = z.array(
   })
 )
 
+const uncategorizedCardResponseSchema = z.object({
+  idReadable: z.string(),
+  resolved: resolvedResponseSchema,
+  parent: z.object({
+    issues: z.array(
+      z.object({ idReadable: z.string(), summary: z.nullable(z.string()) })
+    )
+  })
+})
+
+const uncategorizedCardsResponseSchema = z.object({
+  board: z.object({
+    orphanRow: z.object({
+      cells: z.array(
+        z.object({ issues: z.array(uncategorizedCardResponseSchema) })
+      )
+    })
+  })
+})
+
 const addedStatesResponseSchema = z.array(z.object({ name: z.string() }))
 
 const foundIssuesResponseSchema = z.array(
@@ -137,6 +164,7 @@ type UserResponse = z.infer<typeof userResponseSchema>
 type LinkResponse = z.infer<typeof linkResponseSchema>
 type IssueResponse = z.infer<typeof issueResponseSchema>
 type FieldChangesResponse = z.infer<typeof fieldChangesResponseSchema>
+type UncategorizedCardResponse = z.infer<typeof uncategorizedCardResponseSchema>
 
 export class YoutrackClient {
   constructor(
@@ -183,6 +211,28 @@ export class YoutrackClient {
     return stateChange || isLastPage
       ? stateChange
       : this.latestStateChange(issueId, skippedCount + HISTORY_PAGE_SIZE)
+  }
+
+  async uncategorizedCards({
+    boardId,
+    sprintId,
+    filter
+  }: Board): Promise<UncategorizedCard[]> {
+    const url = this.baseURL.sprintURL(boardId, sprintId)
+    url.searchParams.set("issuesQuery", filter)
+    url.searchParams.set("fields", UNCATEGORIZED_CARDS_FIELDS)
+
+    const response = await this.response(url)
+    if (response.status === 401) throw new TokenRejectedError()
+    if (!response.ok) {
+      throw new UncategorizedCardsRequestError(boardId, response.status)
+    }
+
+    try {
+      return this.uncategorizedCardsInResponse(await response.json())
+    } catch (error) {
+      throw new UncategorizedCardsResponseError(boardId, error)
+    }
   }
 
   async issuesForQuery(query: string, count: number): Promise<FoundIssue[]> {
@@ -236,6 +286,28 @@ export class YoutrackClient {
     return foundIssuesResponseSchema
       .parse(body)
       .map(({ idReadable, summary }) => ({ issueId: idReadable, summary }))
+  }
+
+  private uncategorizedCardsInResponse(body: unknown) {
+    const { board } = uncategorizedCardsResponseSchema.parse(body)
+
+    return board.orphanRow.cells
+      .flatMap(({ issues }) => issues)
+      .map((card) => this.uncategorizedCard(card))
+  }
+
+  private uncategorizedCard(
+    card: UncategorizedCardResponse
+  ): UncategorizedCard {
+    const [parent] = card.parent.issues
+
+    return {
+      issueId: card.idReadable,
+      isResolved: this.isResolved(card),
+      parent: parent
+        ? { issueId: parent.idReadable, summary: parent.summary }
+        : null
+    }
   }
 
   private async historyPage(issueId: string, response: Response) {

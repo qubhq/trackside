@@ -33,7 +33,7 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 - `src/utils/features` registers the features, and stores which ones are on.
 - `src/utils/settings` reads and saves the settings, and tells the pages of YouTrack that they changed.
 - `src/utils/page_requests` are the requests that the content script sends to the service worker.
-- `src/utils/youtrack_api` requests issues and the user of the token from YouTrack. Its `YOUTRACK_CLOUD_PATTERN` says where the content script runs, which address the popup accepts, and which hosts the popup and the service worker may request.
+- `src/utils/youtrack_api` requests issues, the uncategorized cards of a board and the user of the token from YouTrack. Its `YOUTRACK_CLOUD_PATTERN` says where the content script runs, which address the popup accepts, and which hosts the popup and the service worker may request.
 
 ## The permanent token
 

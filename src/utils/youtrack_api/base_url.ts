@@ -30,6 +30,13 @@ export class BaseURL {
     return new URL(`${this.issueURL(issueId).pathname}/activities`, this.origin)
   }
 
+  sprintURL(boardId: string, sprintId: string) {
+    return new URL(
+      `/youtrack/api/agiles/${encodeURIComponent(boardId)}/sprints/${encodeURIComponent(sprintId)}`,
+      this.origin
+    )
+  }
+
   issuePageURL(issueId: string) {
     return new URL(`/issue/${encodeURIComponent(issueId)}`, this.origin)
   }

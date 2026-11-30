@@ -18,6 +18,23 @@ export type Blocker = {
   summary: string | null
 }
 
+export type Parent = {
+  issueId: string
+  summary: string | null
+}
+
+export type UncategorizedCard = {
+  issueId: string
+  isResolved: boolean
+  parent: Parent | null
+}
+
+export type Board = {
+  boardId: string
+  sprintId: string
+  filter: string
+}
+
 export type FoundIssue = {
   issueId: string
   summary: string | null

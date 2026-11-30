@@ -36,6 +36,8 @@ const ISSUE_WITHOUT_SUMMARY = {
   resolved: null
 }
 
+const BOARD = { boardId: "153-1", sprintId: "current", filter: "" }
+
 const USER = {
   fullName: "First User",
   avatarUrl: "https://hub.example.com/api/rest/avatar/1?s=48"
@@ -656,6 +658,134 @@ test.each([
     })
   }
 )
+
+test("returns the uncategorized cards of a board, with their parents", async () => {
+  const youtrack = new FakeYoutrack(BASE_URL, {})
+  youtrack.changeUncategorizedCards(
+    BOARD,
+    [
+      card("FIRST-1", { resolved: null }),
+      card("SECOND-1", { resolved: RESOLVED_AT })
+    ],
+    [],
+    [
+      card("THIRD-1", {
+        resolved: null,
+        parents: [
+          { idReadable: "PARENT-1", summary: "Parent summary" },
+          { idReadable: "PARENT-2", summary: "Second parent summary" }
+        ]
+      }),
+      card("FOURTH-1", {
+        resolved: null,
+        parents: [{ idReadable: "PARENT-3", summary: null }]
+      })
+    ]
+  )
+  vi.stubGlobal("fetch", youtrack.fetch)
+
+  expect(await client.uncategorizedCards(BOARD)).toEqual([
+    { issueId: "FIRST-1", isResolved: false, parent: null },
+    { issueId: "SECOND-1", isResolved: true, parent: null },
+    {
+      issueId: "THIRD-1",
+      isResolved: false,
+      parent: { issueId: "PARENT-1", summary: "Parent summary" }
+    },
+    {
+      issueId: "FOURTH-1",
+      isResolved: false,
+      parent: { issueId: "PARENT-3", summary: null }
+    }
+  ])
+})
+
+test("returns the uncategorized cards that the filter of a board leaves", async () => {
+  const filter = "for: me & has: {Subtask of}"
+  const youtrack = new FakeYoutrack(BASE_URL, {})
+  youtrack.changeUncategorizedCards(BOARD, [card("FIRST-1")])
+  youtrack.changeUncategorizedCards({ ...BOARD, filter }, [card("SECOND-1")])
+  vi.stubGlobal("fetch", youtrack.fetch)
+
+  expect(await client.uncategorizedCards({ ...BOARD, filter })).toMatchObject([
+    { issueId: "SECOND-1" }
+  ])
+})
+
+test.each([
+  [401, "TokenRejectedError", "YouTrack rejected the token"],
+  [
+    400,
+    "UncategorizedCardsRequestError",
+    "Request for the uncategorized cards of board 153-1 failed with status 400"
+  ],
+  [
+    404,
+    "UncategorizedCardsRequestError",
+    "Request for the uncategorized cards of board 153-1 failed with status 404"
+  ]
+])(
+  "rejects when the request for uncategorized cards fails with status %s",
+  async (status, name, message) => {
+    vi.stubGlobal("fetch", async () => new Response(null, { status }))
+
+    await expect(client.uncategorizedCards(BOARD)).rejects.toMatchObject({
+      name,
+      message
+    })
+  }
+)
+
+test.each([
+  ["a page", "<!doctype html>"],
+  ["no board", "{}"],
+  [
+    "a card without an id",
+    boardBody({ resolved: null, parent: { issues: [] } })
+  ],
+  [
+    "a card without a parent link",
+    boardBody({ idReadable: "A-1", resolved: 1 })
+  ],
+  [
+    "a card whose parent has no id",
+    boardBody({
+      idReadable: "A-1",
+      resolved: null,
+      parent: { issues: [{ summary: "First summary" }] }
+    })
+  ]
+])(
+  "rejects when the response for uncategorized cards is %s",
+  async (_, body) => {
+    vi.stubGlobal("fetch", async () => new Response(body))
+
+    await expect(client.uncategorizedCards(BOARD)).rejects.toMatchObject({
+      name: "UncategorizedCardsResponseError",
+      message:
+        "The response for the uncategorized cards of board 153-1 could not be read",
+      cause: expect.any(Error)
+    })
+  }
+)
+
+type CardFields = {
+  resolved?: number | null
+  parents?: { idReadable: string; summary: string | null }[]
+}
+
+function card(
+  idReadable: string,
+  { resolved = null, parents = [] }: CardFields = {}
+) {
+  return { idReadable, resolved, parent: { issues: parents } }
+}
+
+function boardBody(uncategorizedCard: object) {
+  return JSON.stringify({
+    board: { orphanRow: { cells: [{ issues: [uncategorizedCard] }] } }
+  })
+}
 
 function fieldChange(name: string, added: unknown, timestamp: number) {
   return { timestamp, field: { name }, added }

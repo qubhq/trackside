@@ -12,6 +12,14 @@ type FakeIssue = {
 
 type FakeFoundIssue = { idReadable: string; summary: string | null }
 
+type FakeBoard = { boardId: string; sprintId: string; filter: string }
+
+type FakeCard = {
+  idReadable: string
+  resolved: number | null
+  parent: { issues: object[] }
+}
+
 type FakeUser = { fullName: string; avatarUrl: string }
 
 type ReceivedRequest = { issueId: string; authorization: string | null }
@@ -19,6 +27,7 @@ type ReceivedRequest = { issueId: string; authorization: string | null }
 const ISSUE_PATH = "/youtrack/api/issues/:issueId"
 const ACTIVITIES_PATH = "/youtrack/api/issues/:issueId/activities"
 const ISSUES_PATH = "/youtrack/api/issues"
+const SPRINT_PATH = "/youtrack/api/agiles/:boardId/sprints/:sprintId"
 const CURRENT_USER_PATH = "/youtrack/api/users/me"
 const ISSUE_WITHOUT_LINKS = {
   created: 0,
@@ -33,9 +42,11 @@ export class FakeYoutrack {
   readonly receivedRequests: ReceivedRequest[] = []
   readonly receivedQueries: string[] = []
   readonly receivedHistoryRequests: string[] = []
+  readonly receivedBoardRequests: FakeBoard[] = []
 
   private readonly issuesById: Record<string, FakeIssue | undefined>
   private readonly foundIssuesByQuery = new Map<string, FakeFoundIssue[]>()
+  private readonly uncategorizedCardsByBoard = new Map<string, FakeCard[][]>()
   private readonly invalidQueries = new Set<string>()
   private readonly usersByToken = new Map<string, FakeUser>()
 
@@ -56,6 +67,10 @@ export class FakeYoutrack {
 
   addSearch(query: string, foundIssues: FakeFoundIssue[]) {
     this.foundIssuesByQuery.set(query, foundIssues)
+  }
+
+  changeUncategorizedCards(board: FakeBoard, ...cardsByCell: FakeCard[][]) {
+    this.uncategorizedCardsByBoard.set(this.boardKey(board), cardsByCell)
   }
 
   addInvalidQuery(query: string) {
@@ -79,6 +94,16 @@ export class FakeYoutrack {
     const history = new URLPattern(ACTIVITIES_PATH, this.baseURL).exec(input)
     if (history) {
       return this.historyResponse(input, history.pathname.groups.issueId ?? "")
+    }
+
+    const sprint = new URLPattern(SPRINT_PATH, this.baseURL).exec(input)
+    if (sprint) {
+      const { boardId = "", sprintId = "" } = sprint.pathname.groups
+      return this.boardResponse(input, {
+        boardId: decodeURIComponent(boardId),
+        sprintId: decodeURIComponent(sprintId),
+        filter: input.searchParams.get("issuesQuery") ?? ""
+      })
     }
 
     if (new URLPattern(ISSUES_PATH, this.baseURL).test(input)) {
@@ -122,6 +147,20 @@ export class FakeYoutrack {
     const end = skippedCount + Number(searchParams.get("$top"))
 
     return this.responseInFields(input, activities.slice(skippedCount, end))
+  }
+
+  private boardResponse(input: URL, board: FakeBoard) {
+    this.receivedBoardRequests.push(board)
+
+    const cardsByCell = this.uncategorizedCardsByBoard.get(this.boardKey(board))
+    if (!cardsByCell) return new Response(null, { status: 404 })
+
+    const cells = cardsByCell.map((issues) => ({ issues }))
+    return this.responseInFields(input, { board: { orphanRow: { cells } } })
+  }
+
+  private boardKey({ boardId, sprintId, filter }: FakeBoard) {
+    return JSON.stringify([boardId, sprintId, filter])
   }
 
   private searchResponse(input: URL, authorization: string | null) {

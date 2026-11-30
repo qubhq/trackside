@@ -1,7 +1,129 @@
-Trackside for YouTrack is a browser extension built with [WXT](https://wxt.dev). It is not affiliated with or endorsed by JetBrains.
+<div align="center">
 
-It is based on [Youtrack Brilliant](https://github.com/abrilliantov/youtrack-brilliant) by abrilliantov.
+<img src="src/assets/icon.svg" width="96" alt="">
 
-For the name YouTrack: Copyright © 2026 [JetBrains s.r.o.](https://www.jetbrains.com) YouTrack and the YouTrack logo are trademarks of JetBrains s.r.o.
+# Trackside for YouTrack
 
-How to work on it is in [CONTRIBUTING.md](CONTRIBUTING.md), and how it works in [docs](docs/README.md).
+**See the state, priority, blockers and subtask progress of issues<br>on YouTrack boards and in linked issues.**
+
+[Features](#features) • [Install](#install) • [Set up](#set-up) • [Privacy](#privacy) • [Contributing](#contributing)
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board_dark.png">
+  <img src="docs/images/board_light.png" alt="A board with two swimlanes. The title of each swimlane has badges with its priority, state, time in state, whether it is blocked, its subtask progress and its assignee. The cards have badges with their time in state and whether they are blocked.">
+</picture>
+
+</div>
+
+A swimlane on a YouTrack board is a title and an id. Who has it, how far it is and what holds it up is on the page of its issue, so you open one issue after another to find out.
+
+Trackside is a Chrome extension that writes it on the page you are already looking at. It is built with [Ring UI](https://github.com/JetBrains/ring-ui), the components that YouTrack itself is built with, so it looks like it was always there, in light and in dark.
+
+## Features
+
+|                  | What it says                                       | Board swimlanes | Board cards | Linked issues | Issue page |
+| ---------------- | -------------------------------------------------- | :-------------: | :---------: | :-----------: | :--------: |
+| Priority         | The priority, in the color of your project         |        ✓        |             |               |            |
+| State            | The state, in the color of your project            |        ✓        |             |       ✓       |            |
+| Time in state    | How long an unresolved issue has been in its state |        ✓        |      ✓      |       ✓       |     ✓      |
+| Blocked          | That it depends on an issue that is not resolved   |        ✓        |      ✓      |       ✓       |     ✓      |
+| Subtask progress | How many of its subtasks are resolved              |        ✓        |             |       ✓       |     ✓      |
+| Assignee         | Who has it                                         |        ✓        |             |       ✓       |            |
+
+The gaps are where YouTrack says it already. Cards have theirs while their issue is unresolved, and at every size but S.
+
+### Linked issues and the page of an issue
+
+Linked issues get the same badges. The page of an issue says it in words, where YouTrack says who created and updated it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/issue_dark.png">
+  <img src="docs/images/issue_light.png" alt="The page of an issue. It says that the issue is open for 21 days and blocked by SHOP-12, and that 1 of its 4 subtasks is resolved. Each linked issue has badges at the end of its row.">
+</picture>
+
+### Collapsing swimlanes
+
+A button on the toolbar of a board collapses all swimlanes and expands them again, so that a long board fits on one screen. Resolved and empty swimlanes collapse by themselves, once you turn that on. Nothing of it is saved in YouTrack, so the board stays as it is for everyone else.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/collapsed_swimlanes_dark.png">
+  <img src="docs/images/collapsed_swimlanes_light.png" alt="The same board with every swimlane collapsed to its title and its badges.">
+</picture>
+
+### Uncategorized cards
+
+The row of the uncategorized cards says how many of them are resolved, and how many are subtasks whose parent has no swimlane. A click on that number filters the board for them, and each of these cards names its parent.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/uncategorized_cards_dark.png">
+  <img src="docs/images/uncategorized_cards_light.png" alt="The row of uncategorized cards, with 2 of 5 resolved and 2 subtasks. The cards of the subtasks name their parent.">
+</picture>
+
+### Address bar search
+
+Type `yt` and a space in the address bar, then the id of an issue to open it, or words to search for.
+
+### Every feature has a switch
+
+The popup turns every feature on and off, place by place. The icon of the extension shows when YouTrack rejects your token.
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/popup_dark.png">
+  <img src="docs/images/popup_light.png" width="512" alt="The popup, with a switch for each thing that is shown and each place where it is shown.">
+</picture>
+
+</div>
+
+## Install
+
+Trackside is not in the Chrome Web Store yet. Until it is, build it:
+
+```bash
+git clone https://github.com/qubhq/trackside.git
+cd trackside
+bin/mise exec -- pnpm install
+bin/mise exec -- pnpm build
+```
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Choose **Load unpacked**, and the folder `.output/chrome-mv3`.
+
+`bin/mise` downloads the versions of Node.js and pnpm that the build needs, and leaves the ones you have alone.
+
+## Set up
+
+1. Open your YouTrack and click the icon of Trackside. The popup already has the address.
+2. Follow the link to **Account Security**, and create a permanent token with the scope **YouTrack**.
+3. Enter the token and choose **Save**. The popup says **Connected** with your name.
+
+Trackside needs a YouTrack Cloud whose address ends in `.youtrack.cloud`. YouTrack Server is not supported.
+
+It finds what it shows by the names that YouTrack gives by default: the fields `State`, `Priority` and `Assignee`, and the links `depends on` and `Subtask of`. Where an administrator renamed one of them, what relies on it is missing.
+
+## Privacy
+
+- **Nothing is sent to us.** There is no server of ours, no analytics and no tracking. Trackside sends requests to your YouTrack only, and loads the pictures of assignees from the address that YouTrack has for them.
+- **It only reads.** It changes nothing in YouTrack.
+- **Your token is between your browser and your YouTrack.** It is not synced, and the pages of YouTrack cannot read it. Chrome keeps it in plain text in your profile, as it does for every extension, so delete it in YouTrack when you lose the computer.
+- **Your switches follow you.** Which features are on and which boards are collapsed is in the synced storage of Chrome.
+
+| Permission                   | What it is for                                  |
+| ---------------------------- | ----------------------------------------------- |
+| `storage`                    | The settings, the switches and collapsed boards |
+| `https://*.youtrack.cloud/*` | To show on these pages, and to request issues   |
+
+[The permanent token](docs/permanent_token.md) says how it is kept.
+
+## Contributing
+
+Pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how to set up the project and check a change, and [docs](docs/README.md) how it works and why.
+
+## Credits
+
+Trackside is based on [Youtrack Brilliant](https://github.com/abrilliantov/youtrack-brilliant) by abrilliantov. It is built with [WXT](https://wxt.dev), [React](https://react.dev) and [Ring UI](https://github.com/JetBrains/ring-ui).
+
+Trackside is not affiliated with or endorsed by JetBrains. For the name YouTrack: Copyright © 2026 [JetBrains s.r.o.](https://www.jetbrains.com) YouTrack and the YouTrack logo are trademarks of JetBrains s.r.o.

@@ -43,6 +43,7 @@ A change to what the extension shows or does on a page of YouTrack also needs th
 - [docs](docs/README.md) says how the extension works and why. A change that makes a document wrong corrects it in the same commit.
 - [README.md](README.md) presents the extension to the people who use it. It says what they see and how they get it, and never how it works.
 - The documents define the words of the project, such as feature, fact and place. Use the same word in the code, the popup and the documents.
+- The pictures in `docs/images` show invented issues and people, in light and in dark. When what they show changes, take both again.
 
 ## Commits
 

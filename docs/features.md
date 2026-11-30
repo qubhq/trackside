@@ -14,4 +14,6 @@ Many features show a _fact_ about an issue in a _place_, such as the state in a 
 
 The compiler rejects an id that is not registered.
 
+YouTrack shows an issue in a _view_: on its page, in the preview beside a list, and in the pop-up over a board. The place "Issue page" is all three. `IssueView` says whose view an element is in. The preview and the pop-up have the id of their issue in the line that says who created it. Only the page has it nowhere but in the address, so the address comes second: another view can be over the page.
+
 The facts rely on the names that YouTrack gives by default: the fields `State`, `Priority` and `Assignee`, the link that reads `depends on`, and the title `Parent for` on the page of an issue. The filter of the uncategorized cards relies on the link `Subtask of`. Where an administrator renamed one of them, or YouTrack shows that title in another language, its fact is missing, without an error. The title has no attribute that tells it apart, and the list under it, which has one, is not on the page while the links are collapsed.

@@ -165,6 +165,67 @@ test("shows the facts of the issue that replaced another on the page", async () 
   await expect.poll(sentences).toHaveLength(2)
 })
 
+test.each([
+  ["pop-up over a board", "/agiles/1-2/current?issue=PROJ-1"],
+  ["preview beside a list", "/issues?q=words&preview=PROJ-1"],
+  ["view whose address has no issue", "/whiteboards/1-2"]
+])("shows the facts of an issue in a %s", async (_, path) => {
+  const view = addView("PROJ-1")
+
+  open(path)
+
+  await expect
+    .poll(sentences)
+    .toEqual(["In Progress for 12 days", "Blocked by PROJ-2, PROJ-3"])
+  expect(subtaskCounts()).toEqual(["(1 resolved)"])
+  expect(hosts().map((host) => view.contains(host))).toEqual([true, true])
+})
+
+test("shows the facts of an issue in a pop-up that has its issue only in the address", async () => {
+  addInfoLine()
+  addLinksTitle("Parent for", 2)
+
+  open("/agiles/1-2/current?issue=PROJ-1")
+
+  await expect.poll(sentences).toHaveLength(2)
+  expect(subtaskCounts()).toEqual(["(1 resolved)"])
+})
+
+test("shows in each of two views the facts of its own issue", async () => {
+  const page = addView(null)
+  const popUp = addView("PROJ-1")
+
+  open("/issue/PROJ-2")
+
+  await expect.poll(() => sentencesIn(popUp)).toHaveLength(2)
+  expect(sentencesIn(page)).toEqual(["In Progress for 12 days"])
+  expect(subtaskCounts()).toEqual(["(1 resolved)"])
+})
+
+test("shows the facts of the issue that replaced another in a pop-up", async () => {
+  const view = addView("PROJ-2")
+  open("/agiles/1-2/current?issue=PROJ-2")
+  await expect.poll(sentences).toEqual(["In Progress for 12 days"])
+
+  const link = view.querySelector<HTMLAnchorElement>(".id a")!
+  link.href = "issue/PROJ-1/First-summary"
+  link.firstChild!.nodeValue = "PROJ-1"
+
+  await expect.poll(sentences).toHaveLength(2)
+})
+
+test("takes no other link in the line for the issue", async () => {
+  const view = addView("PROJ-1")
+  const reporter = document.createElement("a")
+  reporter.href = "users/first-1"
+  const addressless = document.createElement("a")
+  view.querySelector(".id")!.before(reporter, addressless)
+
+  open("/issue/PROJ-2")
+
+  await expect.poll(sentences).toHaveLength(2)
+})
+
 test("requests nothing at an address without an issue", async () => {
   addInfoLine()
   addLinksTitle("Parent for", 2)
@@ -295,6 +356,22 @@ function addInfoLine() {
   return line
 }
 
+function addView(issueId: string | null) {
+  const view = document.createElement("article")
+  const line = addInfoLine()
+  if (issueId) {
+    const id = document.createElement("div")
+    id.className = "id"
+    id.innerHTML = `<button>Copy</button><a href="issue/${issueId}/First-summary">${issueId}</a>`
+    line.prepend(id)
+  }
+  const body = document.createElement("div")
+  body.append(addLinksTitle("Parent for", 2).parentElement!)
+  view.append(line, body)
+  document.body.append(view)
+  return view
+}
+
 function addLinksTitle(linkName: string, count: number) {
   const titles = document.createElement("div")
   titles.dataset.test = "tab-titles"
@@ -328,6 +405,14 @@ function elements<Found extends Element>(selector: string) {
 
 function sentences() {
   return elements(".sentence").map(({ textContent }) => textContent)
+}
+
+function sentencesIn(view: Element) {
+  return [...view.querySelectorAll("issue-facts")].flatMap((host) =>
+    [...host.shadowRoot!.querySelectorAll(".sentence")].map(
+      ({ textContent }) => textContent
+    )
+  )
 }
 
 function subtaskCounts() {

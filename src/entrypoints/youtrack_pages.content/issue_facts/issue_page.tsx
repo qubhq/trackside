@@ -9,7 +9,7 @@ import { FEATURE_GROUPS } from "~/utils/features/feature_groups"
 import { PageHosts } from "../page_hosts"
 import { useConnectedPage } from "../use_connected_page"
 import { FeatureGroupFacts } from "./feature_group_facts"
-import { IssueAddress } from "./issue_address"
+import { IssueView } from "./issue_view"
 import type { FactsByFeatureId, IssueFactProps } from "./types"
 import {
   isUnresolvedInState,
@@ -24,8 +24,8 @@ const SUBTASKS_TITLE = /^Parent for\s*\d+$/
 const INFO_LINE_HOSTS = new PageHosts({
   elementName: "issue-facts",
   place: "issue",
-  anchorSelector: ":has(> [data-test=reporter-info])",
-  subjectOfAnchor: () => IssueAddress.issueId(location.href)
+  anchorSelector: IssueView.INFO_LINE,
+  subjectOfAnchor: (anchor) => IssueView.issueId(anchor)
 })
 
 const SUBTASKS_TITLE_HOSTS = new PageHosts({
@@ -34,7 +34,7 @@ const SUBTASKS_TITLE_HOSTS = new PageHosts({
   anchorSelector: "[data-test=tab-titles] button",
   subjectOfAnchor: (anchor) =>
     SUBTASKS_TITLE.test(anchor.textContent.trim())
-      ? IssueAddress.issueId(location.href)
+      ? IssueView.issueId(anchor)
       : null
 })
 

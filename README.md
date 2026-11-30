@@ -36,7 +36,7 @@ The gaps are where YouTrack says it already. Cards have theirs while their issue
 
 ### Linked issues and the page of an issue
 
-Linked issues get the same badges. The page of an issue says it in words, where YouTrack says who created and updated it.
+Linked issues get the same badges. The page of an issue says it in words, where YouTrack says who created and updated it, and so do the pop-up over a board and the preview beside a list.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/issue_dark.png">

@@ -4,7 +4,11 @@ export class IssueAddress {
   static issueId(address: string) {
     const { pathname, searchParams } = new URL(address)
 
-    return searchParams.get("preview") ?? this.issueIdInPath(pathname)
+    return (
+      searchParams.get("preview") ??
+      this.issueIdInPath(pathname) ??
+      searchParams.get("issue")
+    )
   }
 
   private static issueIdInPath(pathname: string) {

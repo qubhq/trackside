@@ -1,0 +1,37 @@
+.fact-matrix {
+  width: 100%;
+  padding: calc(var(--ring-unit) * 2);
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.fact-matrix :is(th, td) {
+  padding: calc(var(--ring-unit) / 2) 0;
+  font-weight: inherit;
+  text-align: center;
+}
+
+.fact-matrix [scope="col"] {
+  width: calc(var(--ring-unit) * 9);
+  vertical-align: bottom;
+}
+
+.fact-matrix [scope="col"]:first-child {
+  width: auto;
+}
+
+.fact-matrix :is([scope="col"]:first-child, [scope="row"]) {
+  text-align: start;
+}
+
+.fact-matrix-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline-end: calc(var(--ring-unit) * 1.5);
+}
+
+.fact-matrix-name .badge > * {
+  max-width: none;
+  margin: 0;
+}

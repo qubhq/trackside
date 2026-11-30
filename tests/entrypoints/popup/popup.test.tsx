@@ -30,9 +30,14 @@ const OPEN_URL = "https://open.youtrack.cloud/youtrack/agiles/1-2/current"
 
 const baseURLInput = page.getByLabelText("YouTrack address")
 const tokenInput = page.getByLabelText("Permanent token")
-const featuresButton = page.getByRole("button", { name: "Features" })
+const issuesButton = page.getByRole("button", { name: "Issues" })
 const settingsButton = page.getByRole("button", { name: "Settings" })
-const stateSwitches = page.getByRole("switch", { name: "State" })
+const swimlaneState = page.getByRole("switch", {
+  name: "State, Board swimlanes"
+})
+const linkedIssueState = page.getByRole("switch", {
+  name: "State, Linked issues"
+})
 const saveButton = page.getByRole("button", { name: "Save" })
 const message = page.getByRole("status", { name: "Settings" })
 
@@ -75,9 +80,9 @@ test("shows no page until the settings are read", async () => {
   root.render(<Popup />)
 
   await expect.element(page.getByText("Reading the settings…")).toBeVisible()
-  await expect.element(featuresButton).not.toBeInTheDocument()
+  await expect.element(issuesButton).not.toBeInTheDocument()
   finishRead(STORED_SETTINGS)
-  await expect.element(featuresButton).toBeVisible()
+  await expect.element(issuesButton).toBeVisible()
   await expect
     .element(page.getByText("Reading the settings…"))
     .not.toBeInTheDocument()
@@ -91,16 +96,16 @@ test("shows no page until the feature switches are read", async () => {
   root.render(<Popup />)
 
   await expect.element(page.getByText("Reading the settings…")).toBeVisible()
-  await expect.element(featuresButton).not.toBeInTheDocument()
+  await expect.element(issuesButton).not.toBeInTheDocument()
   finishRead(new FeatureSwitches(["swimlane_state"]))
-  await expect.element(stateSwitches.first()).not.toBeChecked()
+  await expect.element(swimlaneState).not.toBeChecked()
 })
 
-test("opens with the features when the stored settings are complete", async () => {
+test("opens with the issues when the stored settings are complete", async () => {
   root.render(<Popup />)
 
-  await expect.element(featuresButton).toHaveAttribute("aria-pressed", "true")
-  await expect.element(stateSwitches.first()).toBeVisible()
+  await expect.element(issuesButton).toHaveAttribute("aria-pressed", "true")
+  await expect.element(swimlaneState).toBeVisible()
   await expect.element(baseURLInput).not.toBeInTheDocument()
 })
 
@@ -109,8 +114,8 @@ test("opens with the feature switches that are stored", async () => {
 
   root.render(<Popup />)
 
-  await expect.element(stateSwitches.first()).not.toBeChecked()
-  await expect.element(stateSwitches.last()).toBeChecked()
+  await expect.element(swimlaneState).not.toBeChecked()
+  await expect.element(linkedIssueState).toBeChecked()
 })
 
 test.each([
@@ -147,7 +152,7 @@ test("shows that the settings cannot be read, and reports why", async () => {
       page.getByText("The settings could not be read. Open this popup again.")
     )
     .toBeVisible()
-  await expect.element(featuresButton).not.toBeInTheDocument()
+  await expect.element(issuesButton).not.toBeInTheDocument()
   expect(reportError).toHaveBeenCalledExactlyOnceWith(readError)
 })
 

@@ -1,0 +1,41 @@
+import type { ReactNode } from "react"
+
+import { AssigneeBadge } from "~/entrypoints/issue_badges.content/assignee_badge"
+import { BlockedBadge } from "~/entrypoints/issue_badges.content/blocked_badge"
+import { FieldValueBadge } from "~/entrypoints/issue_badges.content/field_value_badge"
+import { StateBadge } from "~/entrypoints/issue_badges.content/state_badge"
+import { SubtaskProgressBadge } from "~/entrypoints/issue_badges.content/subtask_progress_badge"
+import { TextBadge } from "~/entrypoints/issue_badges.content/text_badge"
+import type { FactId } from "~/utils/features/facts"
+import type { Issue } from "~/utils/youtrack_api/types"
+
+const SAMPLE_PRIORITY = {
+  name: "Major",
+  color: { background: "#FED277", foreground: "#734803" }
+}
+
+const SAMPLE_ASSIGNEE = { name: "Jane Doe", avatarURL: "" }
+
+const SAMPLE_ISSUE: Issue = {
+  id: "",
+  state: {
+    name: "In Progress",
+    color: { background: "#A2BEF8", foreground: "#203C72" }
+  },
+  priority: SAMPLE_PRIORITY,
+  subtaskProgress: { resolvedCount: 6, subtaskCount: 7 },
+  blockers: [{ issueId: "", summary: null }],
+  assignee: SAMPLE_ASSIGNEE,
+  isResolved: false,
+  createdAt: 0,
+  updatedAt: 0
+}
+
+export const SAMPLE_BADGES: Record<FactId, ReactNode> = {
+  priority: <FieldValueBadge value={SAMPLE_PRIORITY} />,
+  state: <StateBadge issue={SAMPLE_ISSUE} />,
+  time_in_state: <TextBadge>12d</TextBadge>,
+  blocked: <BlockedBadge issue={SAMPLE_ISSUE} />,
+  subtask_progress: <SubtaskProgressBadge issue={SAMPLE_ISSUE} />,
+  assignee: <AssigneeBadge assignee={SAMPLE_ASSIGNEE} round={false} />
+}

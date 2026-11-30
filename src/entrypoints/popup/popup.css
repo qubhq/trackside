@@ -8,7 +8,7 @@ body {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: 360px;
+  width: 440px;
 
   /* Chrome makes a popup at most 600 pixels high. */
   max-height: 600px;

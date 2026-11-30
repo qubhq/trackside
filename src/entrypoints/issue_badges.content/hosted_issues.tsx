@@ -2,13 +2,12 @@ import { memo, use, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import useSWR, { type SWRConfiguration } from "swr"
 
-import { ConnectionCheckRequest } from "~/utils/connection/connection_check_request"
 import type { Settings } from "~/utils/settings/types"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
-import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 
 import type { BadgeHosts } from "./badge_hosts"
+import { reportRequestError } from "./report_request_error"
 import { SettingsContext } from "./settings_context"
 import type { FeatureBadge } from "./types"
 
@@ -71,11 +70,4 @@ type IssueRequest = Settings & { issueId: string }
 
 function requestIssue({ issueId, baseURL, youtrackToken }: IssueRequest) {
   return new YoutrackClient(new BaseURL(baseURL), youtrackToken).issue(issueId)
-}
-
-function reportRequestError(error: unknown) {
-  reportError(error)
-  if (error instanceof TokenRejectedError) {
-    ConnectionCheckRequest.send()
-  }
 }

@@ -5,10 +5,10 @@ import { SettingsStore } from "~/utils/settings/settings_store"
 import type { Settings } from "~/utils/settings/types"
 
 import { Connection } from "./connection"
+import { ErrorMessage } from "./error_message"
 import { PendingConnection } from "./pending_connection"
 import { SettingsDraft } from "./settings_draft"
 import { SettingsDraftStore } from "./settings_draft_store"
-import { SettingsError } from "./settings_error"
 import { SettingsForm } from "./settings_form"
 
 import "./settings_draft_form.css"
@@ -75,7 +75,7 @@ function saveMessage(draft: SettingsDraft, save: Save) {
     return save.status === "succeeded" ? "Settings saved." : null
   }
   return save.status === "failed" && save.draft === draft ? (
-    <SettingsError>The settings could not be saved. Try again.</SettingsError>
+    <ErrorMessage>The settings could not be saved. Try again.</ErrorMessage>
   ) : (
     "These settings are not saved yet."
   )

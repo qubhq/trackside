@@ -5,11 +5,11 @@ import { browser } from "wxt/browser"
 
 import { SettingsStore } from "~/utils/settings/settings_store"
 
+import { ErrorMessage } from "./error_message"
 import { OpenYoutrack } from "./open_youtrack"
 import type { SettingsDraft } from "./settings_draft"
 import { SettingsDraftForm } from "./settings_draft_form"
 import { SettingsDraftStore } from "./settings_draft_store"
-import { SettingsError } from "./settings_error"
 import { SettingsForm } from "./settings_form"
 
 import "./popup.css"
@@ -45,9 +45,9 @@ export function Popup() {
           settings={EMPTY_SETTINGS}
           message={
             read.status === "failed" && (
-              <SettingsError>
+              <ErrorMessage>
                 The settings could not be read. Open this popup again.
-              </SettingsError>
+              </ErrorMessage>
             )
           }
           readOnly

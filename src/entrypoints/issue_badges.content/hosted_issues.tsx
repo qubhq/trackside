@@ -4,11 +4,11 @@ import useSWR, { type SWRConfiguration } from "swr"
 
 import type { Settings } from "~/utils/settings/types"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
-import type { Issue } from "~/utils/youtrack_api/types"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 
 import type { BadgeHosts } from "./badge_hosts"
 import { SettingsContext } from "./settings_context"
+import type { IssueBadgeProps } from "./types"
 
 export const REQUEST_INTERVAL_MS = 60_000
 
@@ -18,7 +18,7 @@ const REQUEST_WHILE_MOUNTED: SWRConfiguration = {
   onError: (error) => reportError(error)
 }
 
-type BadgesComponent = ComponentType<{ issue: Issue }>
+type BadgesComponent = ComponentType<IssueBadgeProps>
 
 type HostedIssuesProps = {
   badgeHosts: BadgeHosts

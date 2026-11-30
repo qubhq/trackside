@@ -1,6 +1,8 @@
-import type { Blocker } from "~/utils/youtrack_api/types"
+import type { IssueBadgeProps } from "./types"
 
-export function BlockedBadge({ blockers }: { blockers: Blocker[] }) {
+export function BlockedBadge({ issue: { blockers } }: IssueBadgeProps) {
+  if (blockers.length === 0) return null
+
   const dependencies = blockers.map(({ issueId, summary }) =>
     summary ? `Depends on ${issueId} ${summary}` : `Depends on ${issueId}`
   )

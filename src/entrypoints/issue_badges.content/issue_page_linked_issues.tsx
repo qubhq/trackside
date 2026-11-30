@@ -1,10 +1,9 @@
-import type { Issue } from "~/utils/youtrack_api/types"
-
 import { AssigneeBadge } from "./assignee_badge"
 import { BadgeHosts } from "./badge_hosts"
 import { BlockedBadge } from "./blocked_badge"
-import { FieldValueBadge } from "./field_value_badge"
 import { HostedIssues } from "./hosted_issues"
+import { StateBadge } from "./state_badge"
+import type { IssueBadgeProps } from "./types"
 
 const LINKED_ISSUE_HOSTS = new BadgeHosts(
   "[data-test=linked-ticket]",
@@ -17,12 +16,12 @@ export function IssuePageLinkedIssues() {
   )
 }
 
-function LinkedIssueBadges({ issue }: { issue: Issue }) {
+function LinkedIssueBadges({ issue }: IssueBadgeProps) {
   return (
     <>
-      {issue.state && <FieldValueBadge value={issue.state} />}
-      {issue.blockers.length > 0 && <BlockedBadge blockers={issue.blockers} />}
-      {issue.assignee && <AssigneeBadge assignee={issue.assignee} />}
+      <StateBadge issue={issue} />
+      <BlockedBadge issue={issue} />
+      <AssigneeBadge issue={issue} />
     </>
   )
 }

@@ -1,10 +1,10 @@
-import type { Issue, SubtaskProgress } from "~/utils/youtrack_api/types"
-
 import { AssigneeBadge } from "./assignee_badge"
 import { BadgeHosts } from "./badge_hosts"
 import { BlockedBadge } from "./blocked_badge"
 import { FieldValueBadge } from "./field_value_badge"
 import { HostedIssues } from "./hosted_issues"
+import { StateBadge } from "./state_badge"
+import type { IssueBadgeProps } from "./types"
 
 const SWIMLANE_HOSTS = new BadgeHosts(
   ".yt-agile-table__row-title__summary .yt-swimlane-issue-id",
@@ -15,22 +15,26 @@ export function AgileBoardSwimlanes() {
   return <HostedIssues badgeHosts={SWIMLANE_HOSTS} Badges={SwimlaneBadges} />
 }
 
-function SwimlaneBadges({ issue }: { issue: Issue }) {
+function SwimlaneBadges({ issue }: IssueBadgeProps) {
   return (
     <>
-      {issue.priority && <FieldValueBadge value={issue.priority} />}
-      {issue.state && <FieldValueBadge value={issue.state} />}
-      {issue.blockers.length > 0 && <BlockedBadge blockers={issue.blockers} />}
-      {issue.subtaskProgress && (
-        <SubtaskProgressBadge progress={issue.subtaskProgress} />
-      )}
-      {issue.assignee && <AssigneeBadge assignee={issue.assignee} />}
+      <PriorityBadge issue={issue} />
+      <StateBadge issue={issue} />
+      <BlockedBadge issue={issue} />
+      <SubtaskProgressBadge issue={issue} />
+      <AssigneeBadge issue={issue} />
     </>
   )
 }
 
-function SubtaskProgressBadge({ progress }: { progress: SubtaskProgress }) {
-  const { resolvedCount, subtaskCount } = progress
+function PriorityBadge({ issue: { priority } }: IssueBadgeProps) {
+  return priority && <FieldValueBadge value={priority} />
+}
+
+function SubtaskProgressBadge({ issue: { subtaskProgress } }: IssueBadgeProps) {
+  if (!subtaskProgress) return null
+
+  const { resolvedCount, subtaskCount } = subtaskProgress
 
   return (
     <span

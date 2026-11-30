@@ -1,6 +1,8 @@
-import type { User } from "~/utils/youtrack_api/types"
+import type { IssueBadgeProps } from "./types"
 
-export function AssigneeBadge({ assignee }: { assignee: User }) {
+export function AssigneeBadge({ issue: { assignee } }: IssueBadgeProps) {
+  if (!assignee) return null
+
   const label = `Assignee: ${assignee.name}`
 
   return (

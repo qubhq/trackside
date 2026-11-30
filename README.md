@@ -92,6 +92,16 @@ pnpm check
 pnpm fix
 ```
 
+## Page check
+
+The badges hang on the pages of YouTrack, so a change of YouTrack can hide them without an error. To check that they still appear, run:
+
+```bash
+pnpm check:pages
+```
+
+It shows the badges on a board and on an issue of [the public YouTrack](https://youtrack.jetbrains.com), which is ahead of youtrack.cloud, and fails when an issue that YouTrack's API says is there has no badge. The `Check the pages of YouTrack` workflow runs it every day. When it says that YouTrack has no issue to check, the board or the issue in `page_check/pages.check.ts` is empty, and needs to be replaced by another.
+
 ## Making production build
 
 Run the following:

@@ -1,0 +1,24 @@
+name: Check the pages of YouTrack
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Node.js and pnpm with mise
+        uses: jdx/mise-action@v5
+      - name: Cache pnpm modules
+        uses: actions/cache@v6
+        with:
+          path: ~/.pnpm-store
+          key: ${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-
+      - name: Install packages
+        run: pnpm install --frozen-lockfile --store-dir ~/.pnpm-store
+      - name: Check that the badges appear
+        run: pnpm check:pages

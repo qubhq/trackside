@@ -10,6 +10,7 @@
     "package": "wxt zip",
     "test": "vitest run",
     "check": "oxfmt --check && oxlint",
+    "check:pages": "vitest run --config vitest.page_check.config.ts",
     "fix": "oxlint --fix && oxfmt",
     "postinstall": "wxt prepare"
   },

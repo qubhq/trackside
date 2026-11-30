@@ -14,8 +14,8 @@ type SettingsFormProps = {
   settings: Settings
   message: ReactNode
   readOnly: boolean
-  action?: () => void
-  changeSetting?: ChangeSetting
+  action: () => void
+  changeSetting: ChangeSetting
 }
 
 export function SettingsForm({
@@ -53,7 +53,7 @@ export function SettingsForm({
 type BaseURLInputProps = {
   baseURL: string
   readOnly: boolean
-  changeSetting?: ChangeSetting
+  changeSetting: ChangeSetting
 }
 
 function BaseURLInput({ baseURL, readOnly, changeSetting }: BaseURLInputProps) {
@@ -77,7 +77,7 @@ function BaseURLInput({ baseURL, readOnly, changeSetting }: BaseURLInputProps) {
       error={isErrorShown ? <span id={errorId}>{error}</span> : null}
       aria-invalid={isErrorShown}
       aria-describedby={isErrorShown ? errorId : undefined}
-      onChange={({ target }) => changeSetting?.("baseURL", target.value)}
+      onChange={({ target }) => changeSetting("baseURL", target.value)}
       onBlur={() => setIsEntered(true)}
       onInvalid={(event) => {
         event.preventDefault()
@@ -92,7 +92,7 @@ type YoutrackTokenInputProps = {
   baseURL: string
   youtrackToken: string
   readOnly: boolean
-  changeSetting?: ChangeSetting
+  changeSetting: ChangeSetting
 }
 
 function YoutrackTokenInput({
@@ -128,7 +128,7 @@ function YoutrackTokenInput({
         </span>
       }
       aria-describedby={helpId}
-      onChange={({ target }) => changeSetting?.("youtrackToken", target.value)}
+      onChange={({ target }) => changeSetting("youtrackToken", target.value)}
     />
   )
 }

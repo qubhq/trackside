@@ -3,28 +3,32 @@ import { H3 } from "@jetbrains/ring-ui-built/components/heading/heading"
 import { useEffect, useState } from "react"
 import { browser } from "wxt/browser"
 
+import type { FeatureSwitches } from "~/utils/features/feature_switches"
+import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { ErrorMessage } from "./error_message"
 import { OpenYoutrack } from "./open_youtrack"
+import { PopupPages } from "./popup_pages"
 import type { SettingsDraft } from "./settings_draft"
-import { SettingsDraftForm } from "./settings_draft_form"
 import { SettingsDraftStore } from "./settings_draft_store"
-import { SettingsForm } from "./settings_form"
 
 import "./popup.css"
 
-const EMPTY_SETTINGS = { baseURL: "", youtrackToken: "" }
-
 type Read =
   | { status: "pending" | "failed" }
-  | { status: "succeeded"; draft: SettingsDraft }
+  | {
+      status: "succeeded"
+      draft: SettingsDraft
+      featureSwitches: FeatureSwitches
+    }
 
 export function Popup() {
   const [read, setRead] = useState<Read>({ status: "pending" })
   useEffect(() => {
-    readDraft().then(
-      (draft) => setRead({ status: "succeeded", draft }),
+    Promise.all([readDraft(), FeatureSwitchesStore.read()]).then(
+      ([draft, featureSwitches]) =>
+        setRead({ status: "succeeded", draft, featureSwitches }),
       (error: unknown) => {
         reportError(error)
         setRead({ status: "failed" })
@@ -39,19 +43,20 @@ export function Popup() {
         <H3 className="popup-title">{browser.runtime.getManifest().name}</H3>
       </header>
       {read.status === "succeeded" ? (
-        <SettingsDraftForm storedDraft={read.draft} />
-      ) : (
-        <SettingsForm
-          settings={EMPTY_SETTINGS}
-          message={
-            read.status === "failed" && (
-              <ErrorMessage>
-                The settings could not be read. Open this popup again.
-              </ErrorMessage>
-            )
-          }
-          readOnly
+        <PopupPages
+          storedDraft={read.draft}
+          storedFeatureSwitches={read.featureSwitches}
         />
+      ) : (
+        <output className="popup-message">
+          {read.status === "failed" ? (
+            <ErrorMessage>
+              The settings could not be read. Open this popup again.
+            </ErrorMessage>
+          ) : (
+            "Reading the settings…"
+          )}
+        </output>
       )}
     </ThemeProvider>
   )

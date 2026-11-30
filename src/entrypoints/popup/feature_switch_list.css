@@ -1,0 +1,23 @@
+.feature-switch-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ring-unit) * 2);
+  padding: calc(var(--ring-unit) * 2);
+}
+
+.feature-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.feature-group-name {
+  padding: 0;
+  font-weight: var(--ring-font-weight-bold);
+}
+
+.feature-switch {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--ring-unit);
+}

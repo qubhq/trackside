@@ -5,8 +5,13 @@ body {
 }
 
 .popup {
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   width: 360px;
+
+  /* Chrome makes a popup at most 600 pixels high. */
+  max-height: 600px;
   color: var(--ring-text-color);
   background-color: var(--ring-content-background-color);
   font-family: var(--ring-font-family);
@@ -24,4 +29,8 @@ body {
 
 .popup-title {
   margin: 0;
+}
+
+.popup-message {
+  padding: calc(var(--ring-unit) * 2);
 }

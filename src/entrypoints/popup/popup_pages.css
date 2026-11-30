@@ -1,0 +1,8 @@
+.popup-page-buttons {
+  align-self: flex-start;
+  margin: calc(var(--ring-unit) * 1.5) calc(var(--ring-unit) * 2) 0;
+}
+
+.popup-page {
+  overflow-y: auto;
+}

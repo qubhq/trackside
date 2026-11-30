@@ -7,6 +7,8 @@ import { browser, type Browser } from "wxt/browser"
 import { Popup } from "~/entrypoints/popup/popup"
 import { SettingsDraft } from "~/entrypoints/popup/settings_draft"
 import { SettingsDraftStore } from "~/entrypoints/popup/settings_draft_store"
+import { FeatureSwitches } from "~/utils/features/feature_switches"
+import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { FakeYoutrack } from "../../support/fake_youtrack"
@@ -28,6 +30,9 @@ const OPEN_URL = "https://open.youtrack.cloud/youtrack/agiles/1-2/current"
 
 const baseURLInput = page.getByLabelText("YouTrack address")
 const tokenInput = page.getByLabelText("Permanent token")
+const featuresButton = page.getByRole("button", { name: "Features" })
+const settingsButton = page.getByRole("button", { name: "Settings" })
+const stateSwitches = page.getByRole("switch", { name: "State" })
 const saveButton = page.getByRole("button", { name: "Save" })
 const message = page.getByRole("status", { name: "Settings" })
 
@@ -62,23 +67,72 @@ test("shows the name of the extension", async () => {
     .toHaveTextContent(MANIFEST.name)
 })
 
-test("shows the form, which cannot be changed, until the settings are read", async () => {
-  const { promise: stored, resolve: finishRead } =
+test("shows no page until the settings are read", async () => {
+  const { promise: settings, resolve: finishRead } =
     Promise.withResolvers<typeof STORED_SETTINGS>()
-  vi.spyOn(SettingsStore, "read").mockReturnValueOnce(stored)
+  vi.spyOn(SettingsStore, "read").mockReturnValueOnce(settings)
 
   root.render(<Popup />)
 
-  await expect.element(baseURLInput).toHaveAttribute("readonly")
-  await expect.element(tokenInput).toHaveAttribute("readonly")
-  await expect.element(saveButton).toBeDisabled()
-  await expect.element(message).toBeEmptyDOMElement()
+  await expect.element(page.getByText("Reading the settings…")).toBeVisible()
+  await expect.element(featuresButton).not.toBeInTheDocument()
   finishRead(STORED_SETTINGS)
-  await expect.element(baseURLInput).toHaveValue(STORED_SETTINGS.baseURL)
-  await expect.element(tokenInput).toHaveValue(STORED_SETTINGS.youtrackToken)
-  await expect.element(baseURLInput).not.toHaveAttribute("readonly")
-  await expect.element(tokenInput).not.toHaveAttribute("readonly")
-  await expect.element(saveButton).toBeEnabled()
+  await expect.element(featuresButton).toBeVisible()
+  await expect
+    .element(page.getByText("Reading the settings…"))
+    .not.toBeInTheDocument()
+})
+
+test("shows no page until the feature switches are read", async () => {
+  const { promise: featureSwitches, resolve: finishRead } =
+    Promise.withResolvers<FeatureSwitches>()
+  vi.spyOn(FeatureSwitchesStore, "read").mockReturnValueOnce(featureSwitches)
+
+  root.render(<Popup />)
+
+  await expect.element(page.getByText("Reading the settings…")).toBeVisible()
+  await expect.element(featuresButton).not.toBeInTheDocument()
+  finishRead(new FeatureSwitches(["swimlane_state"]))
+  await expect.element(stateSwitches.first()).not.toBeChecked()
+})
+
+test("opens with the features when the stored settings are complete", async () => {
+  root.render(<Popup />)
+
+  await expect.element(featuresButton).toHaveAttribute("aria-pressed", "true")
+  await expect.element(stateSwitches.first()).toBeVisible()
+  await expect.element(baseURLInput).not.toBeInTheDocument()
+})
+
+test("opens with the feature switches that are stored", async () => {
+  await FeatureSwitchesStore.save("swimlane_state", false)
+
+  root.render(<Popup />)
+
+  await expect.element(stateSwitches.first()).not.toBeChecked()
+  await expect.element(stateSwitches.last()).toBeChecked()
+})
+
+test.each([
+  ["incomplete", { ...STORED_SETTINGS, youtrackToken: "" }],
+  ["empty", EMPTY_SETTINGS]
+])("opens with the settings when they are %s", async (_, storedSettings) => {
+  await SettingsStore.save(storedSettings)
+
+  root.render(<Popup />)
+
+  await expect.element(settingsButton).toHaveAttribute("aria-pressed", "true")
+  await expect.element(baseURLInput).toHaveValue(storedSettings.baseURL)
+})
+
+test("opens with the settings when some were typed and not saved", async () => {
+  await SettingsDraftStore.save(
+    new SettingsDraft(STORED_SETTINGS).withSetting("youtrackToken", "typed")
+  )
+
+  root.render(<Popup />)
+
+  await expect.element(tokenInput).toHaveValue("typed")
 })
 
 test("shows that the settings cannot be read, and reports why", async () => {
@@ -89,9 +143,11 @@ test("shows that the settings cannot be read, and reports why", async () => {
   root.render(<Popup />)
 
   await expect
-    .element(message)
-    .toHaveTextContent("The settings could not be read. Open this popup again.")
-  await expect.element(saveButton).toBeDisabled()
+    .element(
+      page.getByText("The settings could not be read. Open this popup again.")
+    )
+    .toBeVisible()
+  await expect.element(featuresButton).not.toBeInTheDocument()
   expect(reportError).toHaveBeenCalledExactlyOnceWith(readError)
 })
 
@@ -124,6 +180,7 @@ test("keeps the stored address when another YouTrack is open", async () => {
   await browser.tabs.create({ url: OPEN_URL, active: true })
 
   root.render(<Popup />)
+  await settingsButton.click()
 
   await expect.element(baseURLInput).toHaveValue(STORED_SETTINGS.baseURL)
 })

@@ -4,9 +4,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { browser } from "wxt/browser"
 
+import { PopupPages } from "~/entrypoints/popup/popup_pages"
 import { SettingsDraft } from "~/entrypoints/popup/settings_draft"
-import { SettingsDraftForm } from "~/entrypoints/popup/settings_draft_form"
 import { SettingsDraftStore } from "~/entrypoints/popup/settings_draft_store"
+import { FeatureSwitches } from "~/utils/features/feature_switches"
 import { SettingsStore } from "~/utils/settings/settings_store"
 import type { Settings } from "~/utils/settings/types"
 
@@ -455,7 +456,7 @@ test("shows no connection for settings that are not saved", async () => {
 
   await expect
     .element(connection)
-    .toHaveTextContent("Save to check the connection.")
+    .toHaveTextContent("Save the settings to check the connection.")
 })
 
 test("shows the connection of the settings that were saved", async () => {
@@ -493,7 +494,7 @@ test("shows the connection again when the settings are changed back", async () =
   await userEvent.type(tokenInput, "x")
   await expect
     .element(connection)
-    .toHaveTextContent("Save to check the connection.")
+    .toHaveTextContent("Save the settings to check the connection.")
 
   await userEvent.type(tokenInput, "{Backspace}")
 
@@ -536,15 +537,17 @@ async function openForm(
   document.body.append(container)
   root = createRoot(container)
   root.render(
-    <SettingsDraftForm
+    <PopupPages
       storedDraft={
         new SettingsDraft(storedSettings, {
           ...storedSettings,
           ...typedSettings
         })
       }
+      storedFeatureSwitches={new FeatureSwitches()}
     />
   )
+  await page.getByRole("button", { name: "Settings" }).click()
 }
 
 async function typeSettings({ baseURL, youtrackToken }: Settings) {

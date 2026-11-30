@@ -96,11 +96,7 @@ The [React Compiler](https://react.dev/learn/react-compiler) memoizes the compon
 
 The icon is a T whose crossbar is the arm of a distant signal, with its fishtail end and chevron. It uses nothing of the YouTrack logo, because the [brand guidelines of JetBrains](https://www.jetbrains.com/company/brand/) do not allow altering or imitating it.
 
-The drawings are in `assets/icon`: `icon.svg`, and `icon_dark.svg` and `icon_light.svg` in black and in white. The gap beside the chevron is wide enough to stay open at 16 pixels. The browser uses the PNG files in `public/icon`. After changing `icon.svg`, export them with [librsvg](https://wiki.gnome.org/Projects/LibRsvg):
-
-```bash
-for size in 16 32 48 64 128; do rsvg-convert -w $size -h $size assets/icon/icon.svg -o public/icon/$size.png; done
-```
+The drawing is `src/assets/icon.svg`, and `icon_dark.svg` and `icon_light.svg` are the same in black and in white. The gap beside the chevron is wide enough to stay open at 16 pixels. Each build makes the PNG files from `icon.svg` with [Auto Icons](https://wxt.dev/auto-icons). In development they are gray.
 
 The store asks for [a margin of 16 pixels](https://developer.chrome.com/docs/webstore/images) around a square icon. This one is mostly empty, so it has none.
 

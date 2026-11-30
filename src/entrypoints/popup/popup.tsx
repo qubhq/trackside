@@ -40,7 +40,7 @@ export function Popup() {
   return (
     <ThemeProvider className="popup">
       <header className="popup-header">
-        <img src="/icon/48.png" alt="" width={24} height={24} />
+        <img src="/icons/48.png" alt="" width={24} height={24} />
         <H3 className="popup-title">{browser.runtime.getManifest().name}</H3>
       </header>
       {read.status === "succeeded" ? (

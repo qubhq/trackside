@@ -6,7 +6,8 @@ import { YOUTRACK_CLOUD_PATTERN } from "./src/utils/youtrack_api/youtrack_cloud_
 
 export default defineConfig({
   srcDir: "src",
-  modules: ["@wxt-dev/module-react"],
+  modules: ["@wxt-dev/module-react", "@wxt-dev/auto-icons"],
+  autoIcons: { baseIconPath: "assets/icon.svg" },
   imports: false,
   vite: () => ({ plugins: [reactCompiler(), ringUIRules()] }),
   manifest: {

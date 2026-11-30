@@ -1,12 +1,12 @@
 import { expect, test } from "vitest"
 
-import { badgeFeature } from "~/utils/features/badge_feature"
-import { BADGES } from "~/utils/features/badges"
+import { factFeature } from "~/utils/features/fact_feature"
+import { FACTS } from "~/utils/features/facts"
 import { FeatureGroup } from "~/utils/features/feature_group"
 
-const BADGE_GROUP = new FeatureGroup("First place", [
-  badgeFeature("first_state", "state"),
-  badgeFeature("first_blocked", "blocked")
+const PLACE = new FeatureGroup("First place", [
+  factFeature("first_state", "state"),
+  factFeature("first_blocked", "blocked")
 ])
 
 const OTHER_GROUP = new FeatureGroup("Other", [
@@ -14,25 +14,25 @@ const OTHER_GROUP = new FeatureGroup("Other", [
   { id: "other_second", name: "Second" }
 ])
 
-test("has the name and the description of a badge in its feature", () => {
-  expect(badgeFeature("first_blocked", "blocked")).toEqual({
+test("has the name and the description of a fact in its feature", () => {
+  expect(factFeature("first_blocked", "blocked")).toEqual({
     id: "first_blocked",
-    badgeId: "blocked",
-    name: BADGES.blocked.name,
-    description: BADGES.blocked.description
+    factId: "blocked",
+    name: FACTS.blocked.name,
+    description: FACTS.blocked.description
   })
 })
 
-test("has the feature of a badge", () => {
-  expect(BADGE_GROUP.featureOfBadge("blocked")?.id).toBe("first_blocked")
+test("has the feature of a fact", () => {
+  expect(PLACE.featureOfFact("blocked")?.id).toBe("first_blocked")
 })
 
-test("has no feature of a badge that is not in the group", () => {
-  expect(BADGE_GROUP.featureOfBadge("assignee")).toBeUndefined()
-  expect(OTHER_GROUP.featureOfBadge("state")).toBeUndefined()
+test("has no feature of a fact that is not in the group", () => {
+  expect(PLACE.featureOfFact("assignee")).toBeUndefined()
+  expect(OTHER_GROUP.featureOfFact("state")).toBeUndefined()
 })
 
-test("is of badges when each of its features is a badge", () => {
-  expect(BADGE_GROUP.isOfBadges).toBe(true)
-  expect(OTHER_GROUP.isOfBadges).toBe(false)
+test("is of facts when each of its features is a fact", () => {
+  expect(PLACE.isOfFacts).toBe(true)
+  expect(OTHER_GROUP.isOfFacts).toBe(false)
 })

@@ -1,4 +1,4 @@
-import type { BadgeId } from "~/utils/features/badges"
+import type { FactId } from "~/utils/features/facts"
 import type { Feature } from "~/utils/features/types"
 
 export class FeatureGroup<Id extends string> {
@@ -11,11 +11,11 @@ export class FeatureGroup<Id extends string> {
     return this.features.map(({ id }) => id)
   }
 
-  get isOfBadges() {
-    return this.features.every(({ badgeId }) => badgeId !== undefined)
+  get isOfFacts() {
+    return this.features.every(({ factId }) => factId !== undefined)
   }
 
-  featureOfBadge(badgeId: BadgeId) {
-    return this.features.find((feature) => feature.badgeId === badgeId)
+  featureOfFact(factId: FactId) {
+    return this.features.find((feature) => feature.factId === factId)
   }
 }

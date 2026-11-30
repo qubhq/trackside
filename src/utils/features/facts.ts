@@ -1,4 +1,9 @@
-export const BADGES = {
+type Fact = {
+  name: string
+  description?: string
+}
+
+const facts = {
   priority: { name: "Priority" },
   state: { name: "State" },
   time_in_state: {
@@ -16,4 +21,12 @@ export const BADGES = {
   assignee: { name: "Assignee" }
 }
 
-export type BadgeId = keyof typeof BADGES
+export type FactId = keyof typeof facts
+
+export const FACTS: Readonly<Record<FactId, Fact>> = facts
+
+export const FACT_IDS = Object.keys(facts).filter(isFactId)
+
+function isFactId(id: string): id is FactId {
+  return id in facts
+}

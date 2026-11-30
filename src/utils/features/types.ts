@@ -1,8 +1,8 @@
-import type { BadgeId } from "~/utils/features/badges"
+import type { FactId } from "~/utils/features/facts"
 
 export type Feature<Id extends string> = {
   id: Id
-  badgeId?: BadgeId
+  factId?: FactId
   name: string
   description?: string
 }

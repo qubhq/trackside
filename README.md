@@ -27,11 +27,23 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 
 ## Structure
 
-- `src/entrypoints/popup` is the popup where the settings are entered. It shows whether they connect to YouTrack.
+- `src/entrypoints/popup` is the popup where features are turned on and off, and where the settings are entered. It shows whether they connect to YouTrack.
 - `src/entrypoints/issue_badges.content` is the content script that shows the state, the priority, the blockers, the subtask progress and the assignee of issues in YouTrack.
 - `src/entrypoints/background` is the service worker that opens and searches issues from the address bar of the browser, after the keyword `yt`.
+- `src/utils/features` registers the features, and stores which ones are on.
 - `src/utils/settings` reads and saves the settings.
 - `src/utils/youtrack_api` requests issues and the user of the token from YouTrack. Its `YOUTRACK_CLOUD_PATTERN` says where the content script runs, which address the popup accepts, and which hosts the popup and the service worker may request.
+
+## Features
+
+A *feature* is something the extension does that the user can turn on or off. Its *feature switch* says whether it is on, and it is on until it is turned off.
+
+Register a feature in its group in `FEATURE_GROUPS`, with an id, a name, and a description where the name does not say enough. The popup shows a switch for it. The id is also the key under which its switch is stored, so it never changes.
+
+- For a badge, `pnpm check` then reports the list of badges that has no component for it, `SWIMLANE_BADGES` or `LINKED_ISSUE_BADGES`. The component gets the issue, and returns `null` for an issue that it has nothing to show of. The badges are shown in the order of the group. Where every badge is off, the page is not observed and no issue is requested.
+- Anything else asks `(await FeatureSwitchesStore.read()).isOn("id")` when it starts, or `FeatureSwitchesStore.watch` when it has to follow the switch.
+
+The compiler rejects an id that is not registered.
 
 ## Styles
 

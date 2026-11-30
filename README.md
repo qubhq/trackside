@@ -40,6 +40,8 @@ A _feature_ is something the extension does that the user can turn on or off. It
 
 Register a feature in its group in `FEATURE_GROUPS`, with an id, a name, and a description where the name does not say enough. The popup shows a switch for it. The id is also the key under which its switch is stored, so it never changes.
 
+Many features show a _fact_ about an issue in a _place_, such as the state in a swimlane. A fact is stated once, in `FACTS`, and `factFeature("swimlane_state", "state")` is the feature of a fact in a place. The popup shows them as a matrix of fact and place, with a sample of the badge that a row of issues has for the fact. `SAMPLE_BADGES` has the samples, and the compiler rejects a fact without one. Every other feature is on the page Behavior, with its description.
+
 - For a badge, `pnpm check` then reports the list of badges that has no component for it, `SWIMLANE_BADGES` or `LINKED_ISSUE_BADGES`. The component gets the issue, and returns `null` for an issue that it has nothing to show of. The badges are shown in the order of the group. Where every badge is off, the page is not observed and no issue is requested.
 - Anything else asks `(await FeatureSwitchesStore.read()).isOn("id")` when it starts, or `FeatureSwitchesStore.watch` when it has to follow the switch.
 

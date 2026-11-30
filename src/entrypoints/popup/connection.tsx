@@ -1,6 +1,7 @@
 import { Banner } from "@jetbrains/ring-ui-built/components/banner/banner"
 import useSWR, { type SWRConfiguration } from "swr"
 
+import { areSettingsComplete } from "~/utils/settings/are_settings_complete"
 import type { Settings } from "~/utils/settings/types"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
@@ -16,9 +17,7 @@ const REQUEST_WHILE_MOUNTED: SWRConfiguration = {
 }
 
 export function Connection({ settings }: { settings: Settings }) {
-  const { baseURL, youtrackToken } = settings
-
-  return BaseURL.canParse(baseURL) && youtrackToken !== "" ? (
+  return areSettingsComplete(settings) ? (
     <RequestedConnection settings={settings} />
   ) : (
     <Banner inline withIcon mode="grey">

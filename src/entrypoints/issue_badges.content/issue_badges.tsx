@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 
+import { areSettingsComplete } from "~/utils/settings/are_settings_complete"
 import { SettingsStore } from "~/utils/settings/settings_store"
 import type { Settings } from "~/utils/settings/types"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
@@ -22,10 +23,9 @@ export function IssueBadges({ pageOrigin }: { pageOrigin: string }) {
   )
 }
 
-function areForOrigin({ baseURL, youtrackToken }: Settings, origin: string) {
+function areForOrigin(settings: Settings, origin: string) {
   return (
-    youtrackToken !== "" &&
-    BaseURL.canParse(baseURL) &&
-    new BaseURL(baseURL).origin === origin
+    areSettingsComplete(settings) &&
+    new BaseURL(settings.baseURL).origin === origin
   )
 }

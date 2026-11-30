@@ -1,0 +1,9 @@
+# Structure
+
+- `src/entrypoints/popup` is the popup where features are turned on and off, and where the settings are entered. It shows whether they connect to YouTrack.
+- `src/entrypoints/youtrack_pages.content` is the content script of the pages of YouTrack. Its `issue_facts` shows facts about issues: on the swimlanes and the cards of a board, on linked issues, and on the page of an issue. Its `uncategorized_cards` shows what the row of YouTrack's uncategorized cards leaves out: how many of them are resolved, and which are subtasks. Its `swimlane_collapsing` collapses the swimlanes of a board.
+- `src/entrypoints/background` is the service worker that opens and searches issues from the address bar of the browser, after the keyword `yt`. It also shows on the toolbar icon that the settings do not connect to YouTrack, and requests issues for the content script.
+- `src/utils/features` registers the features, and stores which ones are on.
+- `src/utils/settings` reads and saves the settings, and tells the pages of YouTrack that they changed.
+- `src/utils/page_requests` are the requests that the content script sends to the service worker.
+- `src/utils/youtrack_api` requests issues, the uncategorized cards of a board and the user of the token from YouTrack. Its `YOUTRACK_CLOUD_PATTERN` says where the content script runs, which address the popup accepts, and which hosts the popup and the service worker may request.

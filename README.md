@@ -47,6 +47,8 @@ Many features show a _fact_ about an issue in a _place_, such as the state in a 
 
 The compiler rejects an id that is not registered.
 
+The facts rely on the names that YouTrack gives by default: the fields `State`, `Priority` and `Assignee`, the link that reads `depends on`, and the title `Parent for` on the page of an issue. Where an administrator renamed one of them, or YouTrack shows that title in another language, its fact is missing, without an error. The title has no attribute that tells it apart, and the list under it, which has one, is not on the page while the links are collapsed.
+
 ## Styles
 
 Everything that the extension shows is built with [Ring UI](https://github.com/JetBrains/ring-ui), the components that YouTrack is built with, so that it does not look out of place.

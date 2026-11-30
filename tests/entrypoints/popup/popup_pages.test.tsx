@@ -178,9 +178,7 @@ test("stores that a feature is turned off", async () => {
 
   await expect.element(swimlaneState).not.toBeChecked()
   await expect.element(linkedIssueState).toBeChecked()
-  expect(await FeatureSwitchesStore.read()).toEqual(
-    new FeatureSwitches(["swimlane_state"])
-  )
+  expect(await storedOffFactFeatures()).toEqual(["swimlane_state"])
 })
 
 test("stores that a feature is turned on", async () => {
@@ -191,7 +189,7 @@ test("stores that a feature is turned on", async () => {
 
   await expect.element(swimlaneState).toBeChecked()
   await vi.waitFor(async () =>
-    expect(await FeatureSwitchesStore.read()).toEqual(new FeatureSwitches())
+    expect(await storedOffFactFeatures()).toEqual([])
   )
 })
 
@@ -260,12 +258,10 @@ test("shows a feature as turned while its switch is being stored", async () => {
   await turn(swimlaneState)
 
   await expect.element(swimlaneState).not.toBeChecked()
-  expect(await FeatureSwitchesStore.read()).toEqual(new FeatureSwitches())
+  expect(await storedOffFactFeatures()).toEqual([])
   finishSave()
   await vi.waitFor(async () =>
-    expect(await FeatureSwitchesStore.read()).toEqual(
-      new FeatureSwitches(["swimlane_state"])
-    )
+    expect(await storedOffFactFeatures()).toEqual(["swimlane_state"])
   )
   await expect.element(swimlaneState).not.toBeChecked()
 })
@@ -280,13 +276,11 @@ test("stores every feature that is turned before the first one is stored", async
   ])
 
   await vi.waitFor(async () =>
-    expect(await FeatureSwitchesStore.read()).toEqual(
-      new FeatureSwitches([
-        "swimlane_priority",
-        "swimlane_state",
-        "linked_issue_state"
-      ])
-    )
+    expect(await storedOffFactFeatures()).toEqual([
+      "swimlane_priority",
+      "swimlane_state",
+      "linked_issue_state"
+    ])
   )
   await expect.element(swimlaneState).not.toBeChecked()
   await expect.element(swimlanePriority).not.toBeChecked()
@@ -320,9 +314,7 @@ test("stores another feature when the switch of one cannot be stored", async () 
     .element(swimlanePriority)
     .not.toHaveAccessibleDescription(SAVE_FAILED)
   await expect.element(swimlaneState).toHaveAccessibleDescription(SAVE_FAILED)
-  expect(await FeatureSwitchesStore.read()).toEqual(
-    new FeatureSwitches(["swimlane_priority"])
-  )
+  expect(await storedOffFactFeatures()).toEqual(["swimlane_priority"])
 })
 
 test("stores a switch that could not be stored before", async () => {
@@ -408,6 +400,13 @@ function openPages(storedFeatureSwitches = new FeatureSwitches()) {
 
 function factSwitch(name: string, place: string) {
   return page.getByRole("switch", { name: `${name}, ${place}`, exact: true })
+}
+
+async function storedOffFactFeatures() {
+  const featureSwitches = await FeatureSwitchesStore.read()
+  return factFeatures
+    .map(({ id }) => id)
+    .filter((id) => !featureSwitches.isOn(id))
 }
 
 async function isStoredOn(id: FeatureId) {

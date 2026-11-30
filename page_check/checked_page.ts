@@ -5,6 +5,10 @@ import type { FeatureId } from "~/utils/features/feature_groups"
 import { PublicYoutrack } from "./public_youtrack"
 import { SETTINGS_ORIGIN } from "./settings_origin"
 
+type Stored = Record<string, unknown>
+
+type StorageChangeListener = (changes: Stored) => void
+
 const ISSUE_PATH = "/youtrack/api/issues/"
 const SWIMLANE_REQUESTS = /\/board\/(swimlanes|orphanRow)/
 
@@ -115,18 +119,19 @@ export class CheckedPage {
   }
 }
 
-function storeInBrowser(stored: Record<string, unknown>) {
-  const listeners = new Set<() => void>()
+function storeInBrowser(stored: Stored) {
+  const listeners = new Set<StorageChangeListener>()
   const sync = {
     get: () => Promise.resolve({ ...stored }),
-    set(items: Record<string, unknown>) {
+    set(items: Stored) {
       Object.assign(stored, items)
-      for (const listener of listeners) listener()
+      for (const listener of listeners) listener(items)
       return Promise.resolve()
     },
     onChanged: {
-      addListener: (listener: () => void) => listeners.add(listener),
-      removeListener: (listener: () => void) => listeners.delete(listener)
+      addListener: (listener: StorageChangeListener) => listeners.add(listener),
+      removeListener: (listener: StorageChangeListener) =>
+        listeners.delete(listener)
     }
   }
 

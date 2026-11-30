@@ -36,7 +36,7 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 
 ## Features
 
-A *feature* is something the extension does that the user can turn on or off. Its *feature switch* says whether it is on, and it is on until it is turned off.
+A _feature_ is something the extension does that the user can turn on or off. Its _feature switch_ says whether it is on, and it is on until it is turned off.
 
 Register a feature in its group in `FEATURE_GROUPS`, with an id, a name, and a description where the name does not say enough. The popup shows a switch for it. The id is also the key under which its switch is stored, so it never changes.
 

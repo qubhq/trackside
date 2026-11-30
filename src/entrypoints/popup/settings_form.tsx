@@ -1,6 +1,7 @@
 import { Button } from "@jetbrains/ring-ui-built/components/button/button"
 import { Input, Size } from "@jetbrains/ring-ui-built/components/input/input"
 import Link from "@jetbrains/ring-ui-built/components/link/link"
+import Text from "@jetbrains/ring-ui-built/components/text/text"
 import { type ReactNode, useId, useState } from "react"
 
 import type { Settings } from "~/utils/settings/types"
@@ -42,8 +43,12 @@ export function SettingsForm({
         <Button primary type="submit" disabled={readOnly}>
           Save
         </Button>
-        <output className="settings-form-message" aria-label="Settings">
-          {message}
+        <output aria-label="Settings">
+          {message && (
+            <Text info size={Text.Size.S}>
+              {message}
+            </Text>
+          )}
         </output>
       </div>
     </form>

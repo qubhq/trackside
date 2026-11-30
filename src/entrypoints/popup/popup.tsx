@@ -1,5 +1,6 @@
 import { ThemeProvider } from "@jetbrains/ring-ui-built/components/global/theme"
 import { H3 } from "@jetbrains/ring-ui-built/components/heading/heading"
+import LoaderInline from "@jetbrains/ring-ui-built/components/loader-inline/loader-inline"
 import { useEffect, useState } from "react"
 import { browser } from "wxt/browser"
 
@@ -54,7 +55,7 @@ export function Popup() {
               The settings could not be read. Open this popup again.
             </ErrorMessage>
           ) : (
-            "Reading the settings…"
+            <LoaderInline>Reading the settings…</LoaderInline>
           )}
         </output>
       )}

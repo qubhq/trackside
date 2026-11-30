@@ -10,9 +10,3 @@
   align-items: center;
   gap: calc(var(--ring-unit) * 1.5);
 }
-
-.settings-form-message {
-  color: var(--ring-secondary-color);
-  font-size: var(--ring-font-size-smaller);
-  line-height: var(--ring-line-height-lowest);
-}

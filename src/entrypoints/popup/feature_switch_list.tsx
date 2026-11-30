@@ -1,3 +1,4 @@
+import Text from "@jetbrains/ring-ui-built/components/text/text"
 import Toggle from "@jetbrains/ring-ui-built/components/toggle/toggle"
 import { startTransition, useActionState, useId, useOptimistic } from "react"
 
@@ -24,7 +25,9 @@ export function FeatureSwitchList({
     <div className="feature-switch-list">
       {Object.values(FEATURE_GROUPS).map(({ name, features }) => (
         <fieldset key={name} className="feature-group">
-          <legend className="feature-group-name">{name}</legend>
+          <legend>
+            <Text bold>{name}</Text>
+          </legend>
           {features.map((feature) => (
             <FeatureSwitch
               key={feature.id}

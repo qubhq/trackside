@@ -11,9 +11,8 @@
   border: 0;
 }
 
-.feature-group-name {
+.feature-group > legend {
   padding: 0;
-  font-weight: var(--ring-font-weight-bold);
 }
 
 .feature-switch {

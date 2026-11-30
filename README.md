@@ -28,7 +28,7 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 ## Structure
 
 - `src/entrypoints/popup` is the popup where features are turned on and off, and where the settings are entered. It shows whether they connect to YouTrack.
-- `src/entrypoints/youtrack_pages.content` is the content script of the pages of YouTrack. Its `issue_facts` shows facts about issues: on the swimlanes and the cards of a board, on linked issues, and on the page of an issue. Its `swimlane_collapsing` collapses the swimlanes of a board.
+- `src/entrypoints/youtrack_pages.content` is the content script of the pages of YouTrack. Its `issue_facts` shows facts about issues: on the swimlanes and the cards of a board, on linked issues, and on the page of an issue. Its `uncategorized_cards` shows what the row of YouTrack's uncategorized cards leaves out: how many of them are resolved, and which are subtasks. Its `swimlane_collapsing` collapses the swimlanes of a board.
 - `src/entrypoints/background` is the service worker that opens and searches issues from the address bar of the browser, after the keyword `yt`. It also shows on the toolbar icon that the settings do not connect to YouTrack, and requests issues for the content script.
 - `src/utils/features` registers the features, and stores which ones are on.
 - `src/utils/settings` reads and saves the settings, and tells the pages of YouTrack that they changed.
@@ -61,7 +61,16 @@ Many features show a _fact_ about an issue in a _place_, such as the state in a 
 
 The compiler rejects an id that is not registered.
 
-The facts rely on the names that YouTrack gives by default: the fields `State`, `Priority` and `Assignee`, the link that reads `depends on`, and the title `Parent for` on the page of an issue. Where an administrator renamed one of them, or YouTrack shows that title in another language, its fact is missing, without an error. The title has no attribute that tells it apart, and the list under it, which has one, is not on the page while the links are collapsed.
+The facts rely on the names that YouTrack gives by default: the fields `State`, `Priority` and `Assignee`, the link that reads `depends on`, and the title `Parent for` on the page of an issue. The filter of the uncategorized cards relies on the link `Subtask of`. Where an administrator renamed one of them, or YouTrack shows that title in another language, its fact is missing, without an error. The title has no attribute that tells it apart, and the list under it, which has one, is not on the page while the links are collapsed.
+
+## Uncategorized cards
+
+YouTrack puts a card into the row Uncategorized Cards when it belongs to no swimlane of the board. Where swimlanes are issues, that is a card without a parent, or one whose parent has no swimlane: it is not in the sprint, or it is of a type that has none.
+
+- One request returns the cards and their parents, so the two numbers and the parents are always of one time. The documented API has no rows, so it is the request that the page of a board makes itself, with the filter of the board.
+- YouTrack's own number of cards also counts those that the user may not read, so it can be larger. The circle beside it compares spent time with the estimation.
+- The parent is on the card only in this row. In a swimlane, the title already shows it.
+- The number of subtasks is a link to the board with a filter. YouTrack reads the filter of an address only when it loads a board, so the link loads it again.
 
 ## Collapsing swimlanes
 

@@ -47,10 +47,21 @@
   position: static;
 }
 
+.badge a {
+  text-decoration: none;
+}
+
 .sentence-icon {
   margin-inline-end: calc(var(--ring-unit) / 2);
 }
 
 .count {
   line-height: inherit;
+}
+
+.line {
+  overflow: hidden;
+  line-height: var(--ring-line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

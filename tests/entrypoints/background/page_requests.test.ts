@@ -4,12 +4,14 @@ import { PageRequests } from "~/entrypoints/background/page_requests"
 import { CONNECTED_PAGE_REQUEST } from "~/utils/page_requests/connected_page_request"
 import { ISSUE_REQUEST } from "~/utils/page_requests/issue_request"
 import { LATEST_STATE_CHANGE_REQUEST } from "~/utils/page_requests/latest_state_change_request"
+import { UNCATEGORIZED_CARDS_REQUEST } from "~/utils/page_requests/uncategorized_cards_request"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { FakeMessages } from "../../support/fake_messages"
 import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
+const BOARD = { boardId: "153-1", sprintId: "current", filter: "for: me" }
 const OTHER_ORIGINS = [
   "https://second.youtrack.cloud",
   "https://first.youtrack.cloud.example.com",
@@ -106,6 +108,40 @@ test.each(["..", ".", "", "../users", "PROJ-1/..", "PROJ", "PROJ 1-1"])(
     expect(fetch).not.toHaveBeenCalled()
   }
 )
+
+test("requests the uncategorized cards of a board of a connected page", async () => {
+  youtrack.changeUncategorizedCards(BOARD, [
+    { idReadable: "PROJ-1", resolved: null, parent: { issues: [] } }
+  ])
+
+  expect(await UNCATEGORIZED_CARDS_REQUEST.send(BOARD)).toEqual([
+    { issueId: "PROJ-1", isResolved: false, parent: null }
+  ])
+})
+
+test("requests no uncategorized cards for a page of another YouTrack", async () => {
+  FakeMessages.sendFrom("https://second.youtrack.cloud")
+
+  await expect(UNCATEGORIZED_CARDS_REQUEST.send(BOARD)).rejects.toThrow(
+    "The settings do not connect"
+  )
+  expect(youtrack.receivedBoardRequests).toEqual([])
+})
+
+test.each([
+  { ...BOARD, boardId: "" },
+  { ...BOARD, boardId: "../users" },
+  { ...BOARD, boardId: "153-1/.." },
+  { ...BOARD, sprintId: "" },
+  { ...BOARD, sprintId: ".." },
+  { ...BOARD, sprintId: "currently" },
+  { ...BOARD, sprintId: "155-1?fields=id" }
+])("requests nothing for %j, which is no board", async (board) => {
+  await expect(UNCATEGORIZED_CARDS_REQUEST.send(board)).rejects.toMatchObject({
+    name: "PageRequestError"
+  })
+  expect(youtrack.receivedBoardRequests).toEqual([])
+})
 
 test("never answers with the token", async () => {
   vi.stubGlobal("fetch", async () => new Response(null, { status: 401 }))

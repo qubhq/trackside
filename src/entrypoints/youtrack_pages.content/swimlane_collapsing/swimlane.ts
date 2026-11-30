@@ -19,11 +19,12 @@ export class Swimlane {
       .map((element) => new Swimlane(element))
   }
 
-  static ofTitle({ target }: Event) {
-    if (!(target instanceof Element) || target.closest(ACTION_IN_TITLE)) {
-      return null
-    }
-    const element = target.closest(TITLE)?.closest(SWIMLANE)
+  static ofTitle(event: Event) {
+    const path = event.composedPath().filter((node) => node instanceof Element)
+    if (path.some((node) => node.matches(ACTION_IN_TITLE))) return null
+
+    const title = path.find((node) => node.matches(TITLE))
+    const element = title?.closest(SWIMLANE)
 
     return element ? new Swimlane(element) : null
   }

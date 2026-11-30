@@ -401,6 +401,21 @@ test.each(["a", ".yt-primary-icon-action"])(
   }
 )
 
+test("keeps a swimlane collapsed when a link in a shadow root of its title is clicked", async () => {
+  const swimlane = addSwimlane()
+  const host = document.createElement("span")
+  const link = document.createElement("a")
+  host.attachShadow({ mode: "open" }).append(link)
+  swimlane.querySelector(".summary")!.append(host)
+  render()
+  await press()
+  await expect.poll(() => isCollapsed(swimlane)).toBe(true)
+
+  link.click()
+
+  expect(isCollapsed(swimlane)).toBe(true)
+})
+
 test("leaves a click outside of the titles to YouTrack", async () => {
   const swimlane = addSwimlane()
   render()

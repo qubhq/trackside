@@ -36,6 +36,60 @@ test("has one host last in every anchor of the page of an issue", async () => {
   )
 })
 
+test("has one host after every anchor that is the title of the uncategorized cards", async () => {
+  pageHosts = hostsInPlace("uncategorized_title")
+  document.body.append(anchorWithText("PROJ-1"), anchorWithText("PROJ-2"))
+
+  await subscribe()
+
+  expect(hostElements()).toEqual(
+    [...document.querySelectorAll(".anchor")].map(
+      (anchor) => anchor.nextSibling
+    )
+  )
+})
+
+test("has one host before every anchor on an uncategorized card", async () => {
+  pageHosts = hostsInPlace("uncategorized_card")
+  document.body.append(anchorWithText("PROJ-1"), anchorWithText("PROJ-2"))
+
+  await subscribe()
+
+  expect(hostElements()).toEqual(
+    [...document.querySelectorAll(".anchor")].map(
+      (anchor) => anchor.previousSibling
+    )
+  )
+})
+
+test("keeps the host beside an anchor when the page adds an element between them", async () => {
+  pageHosts = hostsInPlace("uncategorized_card")
+  const anchor = anchorWithText("PROJ-1")
+  document.body.append(anchor)
+  const onHostsChange = await subscribe()
+  const hosts = pageHosts.snapshot()
+
+  anchor.before(document.createElement("p"))
+  await vi.waitFor(() => expect(onHostsChange).toHaveBeenCalled())
+
+  expect(pageHosts.snapshot()).toBe(hosts)
+})
+
+test("moves the host beside an anchor with it", async () => {
+  pageHosts = hostsInPlace("uncategorized_card")
+  const anchor = anchorWithText("PROJ-1")
+  const card = document.createElement("div")
+  document.body.append(anchor, card)
+  await subscribe()
+
+  card.append(anchor)
+
+  await expect
+    .poll(() => hostElements().map(({ nextSibling }) => nextSibling))
+    .toEqual([anchor])
+  expect(hostElements()[0]?.parentElement).toBe(card)
+})
+
 test("has hosts only in the anchors in view, and follows the view", async () => {
   pageHosts = hostsInPlace("card", { onlyInView: true })
   const firstAnchor = anchorWithText("PROJ-1")

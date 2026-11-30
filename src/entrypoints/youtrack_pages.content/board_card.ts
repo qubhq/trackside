@@ -5,10 +5,20 @@ const RESOLVED = ".yt-issue-id_resolved"
 export class BoardCard {
   static readonly SUMMARY =
     ".yt-agile-card:not(.yt-agile-card_small) .yt-agile-card__summary"
+  static readonly FOOTER =
+    ".yt-agile-card:not(.yt-agile-card_small) .yt-agile-card__footer"
+
+  static issueId(elementInCard: Element) {
+    return this.issueIdElement(elementInCard)?.textContent ?? null
+  }
 
   static unresolvedIssueId(elementInCard: Element) {
-    const issueId = elementInCard.closest(CARD)?.querySelector(ISSUE_ID)
+    const element = this.issueIdElement(elementInCard)
 
-    return issueId?.matches(RESOLVED) ? null : issueId?.textContent
+    return element?.matches(RESOLVED) ? null : (element?.textContent ?? null)
+  }
+
+  private static issueIdElement(elementInCard: Element) {
+    return elementInCard.closest(CARD)?.querySelector(ISSUE_ID)
   }
 }

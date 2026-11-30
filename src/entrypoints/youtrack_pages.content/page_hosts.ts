@@ -5,7 +5,9 @@ const POSITIONS = {
   swimlane: "beforeend",
   card: "beforeend",
   linked_issue: "beforeend",
-  issue: "beforeend"
+  issue: "beforeend",
+  uncategorized_title: "afterend",
+  uncategorized_card: "beforebegin"
 } as const
 
 type Place = keyof typeof POSITIONS
@@ -71,8 +73,7 @@ export class PageHosts {
       if (!subject) return []
 
       const host = hostsByAnchor.get(anchor)
-      const isCurrent =
-        host?.subject === subject && host.element.parentElement === anchor
+      const isCurrent = host?.subject === subject && this.isInPlace(host)
       return [isCurrent ? host : this.hostOfAnchor(anchor, subject)]
     })
 
@@ -81,6 +82,14 @@ export class PageHosts {
 
     for (const { element } of removedHosts) element.remove()
     this.hosts = hosts
+  }
+
+  private isInPlace({ anchor, element }: PageHost) {
+    const isInAnchor = POSITIONS[this.options.place] === "beforeend"
+
+    return (
+      element.parentElement === (isInAnchor ? anchor : anchor.parentElement)
+    )
   }
 
   private hostOfAnchor(anchor: Element, subject: string): PageHost {

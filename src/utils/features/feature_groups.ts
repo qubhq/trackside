@@ -45,6 +45,23 @@ export const FEATURE_GROUPS = {
       isOffByDefault: true
     }
   ]),
+  uncategorizedCards: new FeatureGroup("Uncategorized cards", [
+    {
+      id: "uncategorized_card_progress",
+      name: "Progress",
+      description: "How many of the uncategorized cards are resolved"
+    },
+    {
+      id: "uncategorized_subtasks",
+      name: "Subtasks",
+      description: "How many of them are subtasks, and a filter for those"
+    },
+    {
+      id: "uncategorized_card_parent",
+      name: "Parent",
+      description: "On the card of a subtask, whose parent has no swimlane"
+    }
+  ]),
   browser: new FeatureGroup("Browser", [
     {
       id: "address_bar_search",

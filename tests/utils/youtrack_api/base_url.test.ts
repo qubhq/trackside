@@ -1,4 +1,4 @@
-import { expect, test } from "vitest"
+import { expect, test, vi } from "vitest"
 
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 
@@ -73,5 +73,11 @@ test.each([
 })
 
 test("can parse an address of youtrack.cloud", () => {
+  expect(BaseURL.canParse("https://first.youtrack.cloud")).toBe(true)
+})
+
+test("can parse an address in a service worker, which has no Location", () => {
+  vi.stubGlobal("Location", undefined)
+
   expect(BaseURL.canParse("https://first.youtrack.cloud")).toBe(true)
 })

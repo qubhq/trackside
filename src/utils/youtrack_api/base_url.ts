@@ -40,6 +40,7 @@ export class BaseURL {
 
   private static youtrackCloudURL(text: string) {
     const url = URL.parse(text)
-    return url && youtrackCloud.includes(url) ? url : null
+    // MatchPattern reads Location, which service workers do not have, unless it gets a string.
+    return url && youtrackCloud.includes(url.href) ? url : null
   }
 }

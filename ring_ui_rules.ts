@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
-import { parse, type Rule } from "postcss"
+import { type AtRule, type ChildNode, parse, type Rule } from "postcss"
 import type { Plugin } from "vite"
 
 const STYLE_SHEET = "@jetbrains/ring-ui-built/components/style.css"
@@ -24,32 +24,54 @@ export function ringUIRules(): Plugin {
 }
 
 class RingUIStyleSheet {
-  private readonly rules: Rule[]
+  private readonly nodes: ChildNode[]
 
   constructor() {
     const path = fileURLToPath(import.meta.resolve(STYLE_SHEET))
-    const { nodes } = parse(readFileSync(path, "utf8"))
 
-    this.rules = nodes.filter((node) => node.type === "rule")
+    this.nodes = parse(readFileSync(path, "utf8")).nodes
   }
 
   rulesOfComponents(components: string[]) {
-    const componentRules = new Set(
-      components.flatMap((component) => this.rulesOfComponent(component))
+    const componentClasses = components.map((component) =>
+      this.classOfComponent(component)
     )
 
-    return this.rules.filter((rule) => componentRules.has(rule))
+    return this.nodes.flatMap((node) => {
+      const nodeOfComponents = this.nodeWithClasses(node, componentClasses)
+      return nodeOfComponents ? [nodeOfComponents] : []
+    })
   }
 
-  private rulesOfComponent(component: string) {
+  private classOfComponent(component: string) {
     const componentClass = new RegExp(`\\.ring-${component}-\\w+(?![\\w-])`)
-    const rules = this.rules.filter(({ selector }) =>
-      componentClass.test(selector)
+    const isKnown = this.nodes.some((node) =>
+      this.nodeWithClasses(node, [componentClass])
     )
-    if (rules.length === 0) {
-      throw new Error(`Ring UI has no component "${component}"`)
+    if (!isKnown) throw new Error(`Ring UI has no component "${component}"`)
+
+    return componentClass
+  }
+
+  private nodeWithClasses(node: ChildNode, classes: RegExp[]) {
+    if (node.type === "rule") return this.ruleWithClasses(node, classes)
+    if (node.type === "atrule" && node.name === "media") {
+      return this.mediaWithClasses(node, classes)
     }
 
-    return rules
+    return null
+  }
+
+  private ruleWithClasses(rule: Rule, classes: RegExp[]) {
+    return classes.some((name) => name.test(rule.selector)) ? rule : null
+  }
+
+  private mediaWithClasses(media: AtRule, classes: RegExp[]) {
+    const rulesOfClasses = media.clone()
+    rulesOfClasses.each((node) => {
+      if (!this.nodeWithClasses(node, classes)) node.remove()
+    })
+
+    return rulesOfClasses.nodes?.length ? rulesOfClasses : null
   }
 }

@@ -14,6 +14,8 @@ import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { FakeYoutrack } from "../../support/fake_youtrack"
 
+import "@jetbrains/ring-ui-built/components/style.css"
+
 const BASE_URL = "https://first.youtrack.cloud"
 
 const SETTINGS = { baseURL: `${BASE_URL}/`, youtrackToken: "first-token" }
@@ -155,14 +157,10 @@ test.each([
 
     renderBadges()
 
-    await expect
-      .poll(() => badgeElements().at(-1))
-      .toMatchObject({
-        tagName: "IMG",
-        src: new URL(AVATAR_URL).href,
-        alt: "Assignee: First User",
-        title: "Assignee: First User"
-      })
+    await expect.poll(() => avatars().at(-1)).toBeInstanceOf(HTMLImageElement)
+    expect(avatars()[0]).toHaveProperty("src", new URL(AVATAR_URL).href)
+    expect(avatars()[0]?.ariaLabel).toBe("Assignee: First User")
+    expect(badges().at(-1)?.title).toBe("Assignee: First User")
   }
 )
 
@@ -172,7 +170,40 @@ test("shows no avatar for an issue without an assignee", async () => {
   renderBadges()
 
   await expect.poll(badgeLabels).toEqual(["To Verify"])
-  expect(badgeElements().map(({ tagName }) => tagName)).toEqual(["SPAN"])
+  expect(badges()).toHaveLength(1)
+  expect(avatars()).toEqual([])
+})
+
+test.each([
+  ["a rounded square in a swimlane", addSwimlane, "4px"],
+  ["a circle in a linked issue", addLinkedIssue, "50%"]
+])(
+  "shows the avatar of an assignee as %s, as YouTrack does there",
+  async (_, addIssue, radius) => {
+    addIssue("PROJ-5")
+
+    renderBadges()
+
+    await expect.poll(avatars).toHaveLength(1)
+    expect(getComputedStyle(avatars()[0]!).borderRadius).toBe(radius)
+  }
+)
+
+test("shows the initials of an assignee whose avatar cannot be loaded", async () => {
+  youtrack.changeIssue("PROJ-1", {
+    customFields: [
+      {
+        name: "Assignee",
+        value: { fullName: "First User", avatarUrl: "data:image/png,broken" }
+      }
+    ]
+  })
+  addLinkedIssue("PROJ-1")
+
+  renderBadges()
+
+  await expect.poll(() => avatars()[0]?.textContent).toMatch(/^FU/)
+  expect(badges().at(-1)?.title).toBe("Assignee: First User")
 })
 
 test("keeps the avatar of an assignee at its size when its row runs out of space", async () => {
@@ -181,8 +212,8 @@ test("keeps the avatar of an assignee at its size when its row runs out of space
 
   renderBadges()
 
-  await expect.poll(() => badgeElements().at(-1)?.tagName).toBe("IMG")
-  expect(badgeElements().at(-1)?.getBoundingClientRect()).toMatchObject({
+  await expect.poll(avatars).toHaveLength(1)
+  expect(avatars()[0]?.getBoundingClientRect()).toMatchObject({
     width: 20,
     height: 20
   })
@@ -194,20 +225,21 @@ test("lists the blockers of an issue in the title of its badge", async () => {
   renderBadges()
 
   await expect
-    .poll(() => badges().at(-1)?.title)
+    .poll(() => textBadges().at(-1)?.title)
     .toBe("Depends on PROJ-1 First summary\nDepends on PROJ-2")
 })
 
-test("shows that an issue is blocked in the error color of the page", async () => {
-  document.body.style.setProperty("--ring-error-color", "#010203")
+test("shows that an issue is blocked in the error colors of the page", async () => {
+  setPageProperty("--ring-removed-subtle-background-color", "#010203")
+  setPageProperty("--ring-error-tag-text-color", "#040506")
   addLinkedIssue("PROJ-5")
 
   renderBadges()
 
   await expect.poll(badgeLabels).toEqual(["Open", "Blocked"])
-  expect(badgeColors().at(-1)).toMatchObject({
-    border: "rgb(1, 2, 3)",
-    foreground: "rgb(1, 2, 3)"
+  expect(badgeColors().at(-1)).toEqual({
+    background: "rgb(1, 2, 3)",
+    foreground: "rgb(4, 5, 6)"
   })
 })
 
@@ -217,34 +249,71 @@ test("shows the badges in the colors of the project", async () => {
   renderBadges()
 
   await expect.poll(badgeColors).toEqual([
-    {
-      background: "rgb(219, 59, 75)",
-      border: "rgb(219, 59, 75)",
-      foreground: "rgb(255, 255, 255)"
-    },
-    {
-      background: "rgb(255, 175, 15)",
-      border: "rgb(255, 175, 15)",
-      foreground: "rgb(82, 52, 2)"
-    }
+    { background: "rgb(219, 59, 75)", foreground: "rgb(255, 255, 255)" },
+    { background: "rgb(255, 175, 15)", foreground: "rgb(82, 52, 2)" }
   ])
 })
 
 test("shows a badge whose value is without a color in the colors of the page", async () => {
-  document.body.style.setProperty("--ring-content-background-color", "#010203")
-  document.body.style.setProperty("--ring-borders-color", "#040506")
-  document.body.style.setProperty("--ring-text-color", "#070809")
+  setPageProperty("--ring-tag-background-color", "#010203")
+  setPageProperty("--ring-text-color", "#040506")
   addSwimlane("PROJ-2")
 
   renderBadges()
 
-  await expect.poll(badgeColors).toEqual([
-    {
-      background: "rgb(1, 2, 3)",
-      border: "rgb(4, 5, 6)",
-      foreground: "rgb(7, 8, 9)"
-    }
-  ])
+  await expect
+    .poll(badgeColors)
+    .toEqual([{ background: "rgb(1, 2, 3)", foreground: "rgb(4, 5, 6)" }])
+})
+
+test("leaves every property of Ring UI as the page sets it", async () => {
+  addSwimlane("PROJ-1")
+
+  renderBadges()
+
+  await expect.poll(badges).toHaveLength(2)
+  const host = document.querySelector("issue-badges")!
+  const properties = [...getComputedStyle(document.body)].filter((property) =>
+    property.startsWith("--ring-")
+  )
+  expect(properties).not.toEqual([])
+  expect(
+    properties.filter(
+      (property) =>
+        getComputedStyle(host).getPropertyValue(property) !==
+        getComputedStyle(document.body).getPropertyValue(property)
+    )
+  ).toEqual([])
+})
+
+test.each([
+  ["a swimlane", addSwimlane],
+  ["a linked issue", addLinkedIssue]
+])("shows no badge of %s above what covers it", async (_, addIssue) => {
+  addIssue("PROJ-5")
+  const cover = document.createElement("div")
+  cover.style.cssText = "position: sticky; height: 100px; margin-top: -100px"
+  document.body.append(cover)
+
+  renderBadges()
+
+  await expect.poll(avatars).toHaveLength(1)
+  const covering = badges().map((badge) => {
+    const { left, right, top, bottom } = badge.getBoundingClientRect()
+    return document.elementFromPoint((left + right) / 2, (top + bottom) / 2)
+  })
+  expect(covering).toEqual(badges().map(() => cover))
+})
+
+test("adds nothing to the height of a swimlane", async () => {
+  const swimlane = addSwimlane("PROJ-5").parentElement!
+  swimlane.style.font = "14px/16px sans-serif"
+  const { height } = swimlane.getBoundingClientRect()
+
+  renderBadges()
+
+  await expect.poll(avatars).toHaveLength(1)
+  expect(swimlane.getBoundingClientRect().height).toBe(height)
 })
 
 test("keeps the line through a resolved issue off its badges", async () => {
@@ -254,8 +323,8 @@ test("keeps the line through a resolved issue off its badges", async () => {
 
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
   expect(badges().map((badge) => getComputedStyle(badge).display)).toEqual([
-    "inline-block",
-    "inline-block"
+    "inline-flex",
+    "inline-flex"
   ])
 })
 
@@ -703,42 +772,58 @@ function addLinkedIssue(issueId: string) {
 }
 
 function badges() {
-  return badgeElements().filter((element) => element instanceof HTMLSpanElement)
+  return elementsInBadges<HTMLElement>(".badge")
 }
 
-function badgeElements() {
-  return [...document.querySelectorAll("issue-badges")].flatMap((element) => [
-    ...element.shadowRoot!.querySelectorAll<HTMLElement>("span, img")
+function avatars() {
+  return elementsInBadges<HTMLElement>("[data-test=avatar]")
+}
+
+function elementsInBadges<Found extends Element>(selector: string) {
+  return [...document.querySelectorAll("issue-badges")].flatMap((host) => [
+    ...host.shadowRoot!.querySelectorAll<Found>(selector)
   ])
 }
 
+function textBadges() {
+  return badges().filter((badge) => !badge.querySelector("[data-test=avatar]"))
+}
+
 function badgeLabels() {
-  return badges().map(({ textContent }) => textContent)
+  return textBadges().map(({ textContent }) => textContent)
 }
 
 function featureLabels() {
-  return badgeElements().map((element) =>
-    element instanceof HTMLImageElement
-      ? element.alt.replace("Assignee: ", "")
-      : element.textContent
+  return badges().map(
+    (badge) =>
+      badge
+        .querySelector("[data-test=avatar]")
+        ?.ariaLabel?.replace("Assignee: ", "") ?? badge.textContent
   )
 }
 
 function badgeColors() {
-  return badges().map((badge) => {
-    const { backgroundColor, borderColor, color } = getComputedStyle(badge)
+  return elementsInBadges<HTMLElement>("[data-test~=ring-tag]").map((tag) => {
+    const { backgroundColor, color } = getComputedStyle(tag)
+    const isFilled = backgroundColor !== "rgba(0, 0, 0, 0)"
+
     return {
-      background: backgroundColor,
-      border: borderColor,
+      background: isFilled
+        ? backgroundColor
+        : getComputedStyle(tag.parentElement!).backgroundColor,
       foreground: color
     }
   })
 }
 
+function setPageProperty(name: string, value: string) {
+  document.body.style.setProperty(name, value)
+}
+
 function badgeLineCounts() {
-  return badges().map((badge) => {
+  return elementsInBadges("[data-test~=ring-tag] > span").map((label) => {
     const text = document.createRange()
-    text.selectNodeContents(badge)
+    text.selectNodeContents(label)
     return text.getClientRects().length
   })
 }

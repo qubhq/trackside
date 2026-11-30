@@ -1,29 +1,24 @@
+@layer ring-ui {
+  @ring-ui tag, avatar, global;
+}
+
 :host {
   display: contents !important;
 }
 
-/* YouTrack draws a value without a color with these three Ring UI properties. */
-.ch-badge {
-  display: inline-block;
-  white-space: nowrap;
-  color: var(--ring-text-color, black);
-  background-color: var(--ring-content-background-color, #f5f5f5ff);
-  border: 1px solid var(--ring-borders-color, transparent);
-  padding: 3px 7px;
-  text-align: center;
-  border-radius: 10px;
-  margin: -4px 4px;
+.badge {
+  display: inline-flex;
+  margin-block: calc(var(--ring-unit) / -2);
+  margin-inline-end: calc(var(--ring-unit) / 2);
+  vertical-align: middle;
 }
 
-.ch-blocked-badge {
-  color: var(--ring-error-color, #cc3645);
-  border-color: currentColor;
+.badge > * {
+  max-width: none;
+  margin: 0;
 }
 
-.ch-assignee-badge {
-  width: 20px;
-  height: 20px;
-  margin: -4px 4px;
-  border-radius: 50%;
-  object-fit: cover;
+/* YouTrack covers linked issues with "Expand all", which is sticky and has no z-index. */
+.badge * {
+  position: static;
 }

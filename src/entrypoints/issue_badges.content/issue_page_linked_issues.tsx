@@ -5,7 +5,7 @@ import { BadgeHosts } from "./badge_hosts"
 import { BlockedBadge } from "./blocked_badge"
 import { FeatureGroupBadges } from "./feature_group_badges"
 import { StateBadge } from "./state_badge"
-import type { BadgesByFeatureId } from "./types"
+import type { BadgesByFeatureId, IssueBadgeProps } from "./types"
 
 const LINKED_ISSUE_HOSTS = new BadgeHosts(
   "[data-test=linked-ticket]",
@@ -17,7 +17,7 @@ const LINKED_ISSUE_BADGES: BadgesByFeatureId<
 > = {
   linked_issue_state: StateBadge,
   linked_issue_blocked: BlockedBadge,
-  linked_issue_assignee: AssigneeBadge
+  linked_issue_assignee: LinkedIssueAssigneeBadge
 }
 
 export function IssuePageLinkedIssues() {
@@ -28,4 +28,8 @@ export function IssuePageLinkedIssues() {
       badgeHosts={LINKED_ISSUE_HOSTS}
     />
   )
+}
+
+function LinkedIssueAssigneeBadge({ issue: { assignee } }: IssueBadgeProps) {
+  return assignee && <AssigneeBadge assignee={assignee} round />
 }

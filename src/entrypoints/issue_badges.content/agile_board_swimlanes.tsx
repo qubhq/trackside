@@ -6,6 +6,7 @@ import { BlockedBadge } from "./blocked_badge"
 import { FeatureGroupBadges } from "./feature_group_badges"
 import { FieldValueBadge } from "./field_value_badge"
 import { StateBadge } from "./state_badge"
+import { TextBadge } from "./text_badge"
 import type { BadgesByFeatureId, IssueBadgeProps } from "./types"
 
 const SWIMLANE_HOSTS = new BadgeHosts(
@@ -18,7 +19,7 @@ const SWIMLANE_BADGES: BadgesByFeatureId<typeof FEATURE_GROUPS.swimlanes> = {
   swimlane_state: StateBadge,
   swimlane_blocked: BlockedBadge,
   swimlane_subtask_progress: SubtaskProgressBadge,
-  swimlane_assignee: AssigneeBadge
+  swimlane_assignee: SwimlaneAssigneeBadge
 }
 
 export function AgileBoardSwimlanes() {
@@ -41,10 +42,12 @@ function SubtaskProgressBadge({ issue: { subtaskProgress } }: IssueBadgeProps) {
   const { resolvedCount, subtaskCount } = subtaskProgress
 
   return (
-    <span
-      className="ch-badge"
-      title={`Resolved subtasks: ${resolvedCount} of ${subtaskCount}`}>
+    <TextBadge title={`Resolved subtasks: ${resolvedCount} of ${subtaskCount}`}>
       {`${resolvedCount}/${subtaskCount}`}
-    </span>
+    </TextBadge>
   )
+}
+
+function SwimlaneAssigneeBadge({ issue: { assignee } }: IssueBadgeProps) {
+  return assignee && <AssigneeBadge assignee={assignee} round={false} />
 }

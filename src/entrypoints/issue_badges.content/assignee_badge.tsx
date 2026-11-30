@@ -1,16 +1,28 @@
-import type { IssueBadgeProps } from "./types"
+import Avatar from "@jetbrains/ring-ui-built/components/avatar/avatar"
 
-export function AssigneeBadge({ issue: { assignee } }: IssueBadgeProps) {
-  if (!assignee) return null
+import type { User } from "~/utils/youtrack_api/types"
 
-  const label = `Assignee: ${assignee.name}`
+import { Badge } from "./badge"
+
+type AssigneeBadgeProps = {
+  assignee: User
+  round: boolean
+}
+
+export function AssigneeBadge({
+  assignee: { name, avatarURL },
+  round
+}: AssigneeBadgeProps) {
+  const label = `Assignee: ${name}`
 
   return (
-    <img
-      className="ch-assignee-badge"
-      src={assignee.avatarURL}
-      alt={label}
-      title={label}
-    />
+    <Badge title={label}>
+      <Avatar
+        aria-label={label}
+        url={avatarURL}
+        username={name}
+        round={round}
+      />
+    </Badge>
   )
 }

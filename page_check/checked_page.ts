@@ -15,7 +15,8 @@ type MessageListener = (
   sendResponse: (response: unknown) => void
 ) => unknown
 
-const ISSUE_PATH = "/youtrack/api/issues/"
+const API_PATH = "/youtrack/api/"
+const ISSUE_PATH = /^issues\/([^/]+)/
 const SWIMLANE_REQUESTS = /\/board\/(swimlanes|orphanRow)/
 
 export class CheckedPage {
@@ -35,8 +36,8 @@ export class CheckedPage {
     const checkedPage = new CheckedPage(page)
 
     page.on("pageerror", ({ message }) => checkedPage.errors.push(message))
-    await page.route(`${SETTINGS_ORIGIN}${ISSUE_PATH}**`, (route) =>
-      checkedPage.forwardIssueRequest(route)
+    await page.route(`${SETTINGS_ORIGIN}${API_PATH}**`, (route) =>
+      checkedPage.forwardRequest(route)
     )
     await page.route(SWIMLANE_REQUESTS, (route) =>
       checkedPage.keepFromSaving(route)
@@ -57,17 +58,54 @@ export class CheckedPage {
     return checkedPage
   }
 
-  async facts() {
-    const labels = await this.page.evaluate(() =>
-      [...document.querySelectorAll("issue-facts")].map((element) =>
-        element.shadowRoot?.querySelector("span")?.textContent.trim()
+  async facts(place: string, issueIds: string[]) {
+    const labels = await this.page
+      .locator(`issue-facts[data-place=${place}]`)
+      .evaluateAll((hosts) =>
+        hosts.map(({ shadowRoot }) =>
+          shadowRoot?.querySelector("span")?.textContent.trim()
+        )
+      )
+
+    return {
+      issueIdsNotRequested: issueIds.filter(
+        (issueId) => !this.requestedIssueIds.has(issueId)
+      ),
+      hostsWithFacts: labels.filter(Boolean).length,
+      errors: this.errors
+    }
+  }
+
+  async cardsInView() {
+    const cards = await this.page.evaluate(() =>
+      [...document.querySelectorAll(".yt-agile-card__summary")].flatMap(
+        (summary) => {
+          const { top, bottom } = summary.getBoundingClientRect()
+          const isInView =
+            summary.checkVisibility() && top >= 0 && bottom <= innerHeight
+          const isResolved = summary.querySelector(".yt-issue-id_resolved")
+          const host = summary.querySelector("issue-facts")
+
+          return isInView && !isResolved
+            ? [{ hasFacts: Boolean(host?.shadowRoot?.textContent.trim()) }]
+            : []
+        }
       )
     )
 
     return {
-      issueIds: [...this.requestedIssueIds].toSorted(),
-      hostsWithFacts: labels.filter(Boolean).length,
-      errors: this.errors
+      areThere: cards.length > 0,
+      withoutFacts: cards.filter(({ hasFacts }) => !hasFacts).length
+    }
+  }
+
+  async uncategorizedRow() {
+    const badges = this.page.locator("[data-place=uncategorized_title] .badge")
+    const lines = this.page.locator("[data-place=uncategorized_card] .line")
+
+    return {
+      badges: await badges.allTextContents(),
+      parents: await lines.allTextContents()
     }
   }
 
@@ -109,13 +147,13 @@ export class CheckedPage {
     await route.abort()
   }
 
-  private async forwardIssueRequest(route: Route) {
+  private async forwardRequest(route: Route) {
     const { pathname, search } = new URL(route.request().url())
-    const issuePath = pathname.replace(ISSUE_PATH, "")
-    const [issueId = ""] = issuePath.split("/")
-    this.requestedIssueIds.add(decodeURIComponent(issueId))
+    const resource = pathname.replace(API_PATH, "")
+    const [, issueId] = ISSUE_PATH.exec(resource) ?? []
+    if (issueId) this.requestedIssueIds.add(decodeURIComponent(issueId))
 
-    const url = PublicYoutrack.resourceURL(`issues/${issuePath}`)
+    const url = PublicYoutrack.resourceURL(resource)
     url.search = search
     const response = await fetch(url)
 

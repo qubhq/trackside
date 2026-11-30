@@ -23,16 +23,33 @@ const sprintBoardResponseSchema = z.object({
   )
 })
 
+const uncategorizedCardsResponseSchema = z.object({
+  orphanRow: z.object({
+    cells: z.array(
+      z.object({
+        issues: z.array(
+          z.object({
+            ...issueResponseSchema.shape,
+            resolved: z.nullable(z.number()),
+            parent: z.object({
+              issues: z.array(
+                z.object({ ...issueResponseSchema.shape, summary: z.string() })
+              )
+            })
+          })
+        )
+      })
+    )
+  })
+})
+
 export class PublicYoutrack {
   static readonly origin = "https://youtrack.jetbrains.com"
 
   static async swimlanes(boardId: string) {
-    const { currentSprint } = boardResponseSchema.parse(
-      await this.resource(`agiles/${boardId}`, "currentSprint(id)")
-    )
     const { swimlanes } = sprintBoardResponseSchema.parse(
-      await this.resource(
-        `agiles/${boardId}/sprints/${currentSprint.id}/board`,
+      await this.boardOfCurrentSprint(
+        boardId,
         "swimlanes(issue(idReadable,resolved),cells(issues(id)),collapsed)"
       )
     )
@@ -43,6 +60,25 @@ export class PublicYoutrack {
       isEmpty: cells.every(({ issues }) => issues.length === 0),
       isCollapsedInYoutrack: collapsed
     }))
+  }
+
+  static async uncategorizedCards(boardId: string) {
+    const { orphanRow } = uncategorizedCardsResponseSchema.parse(
+      await this.boardOfCurrentSprint(
+        boardId,
+        "orphanRow(cells(issues(idReadable,resolved,parent(issues(idReadable,summary)))))"
+      )
+    )
+
+    return orphanRow.cells
+      .flatMap(({ issues }) => issues)
+      .map(({ idReadable, resolved, parent: { issues: parents } }) => ({
+        issueId: idReadable,
+        isResolved: resolved !== null,
+        parent: parents[0]
+          ? `${parents[0].idReadable} ${parents[0].summary}`
+          : null
+      }))
   }
 
   static async linkedIssueIds(issueId: string) {
@@ -57,6 +93,17 @@ export class PublicYoutrack {
 
   static resourceURL(path: string) {
     return new URL(`/api/${path}`, this.origin)
+  }
+
+  private static async boardOfCurrentSprint(boardId: string, fields: string) {
+    const { currentSprint } = boardResponseSchema.parse(
+      await this.resource(`agiles/${boardId}`, "currentSprint(id)")
+    )
+
+    return this.resource(
+      `agiles/${boardId}/sprints/${currentSprint.id}/board`,
+      fields
+    )
   }
 
   private static async resource(path: string, fields: string) {

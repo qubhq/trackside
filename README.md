@@ -148,7 +148,7 @@ The facts and the collapsing hang on the pages of YouTrack, so a change of YouTr
 pnpm check:pages
 ```
 
-It shows the facts on a board and on an issue of [the public YouTrack](https://youtrack.jetbrains.com), which is ahead of youtrack.cloud, and fails when an issue that YouTrack's API says is there has none of them. It also collapses the swimlanes of the board, and fails when others are collapsed than the API says, or when YouTrack is asked to save one. Such a request never leaves the browser. The `Check the pages of YouTrack` workflow runs it every day. When it says that YouTrack has no issue or no swimlane to check, the board or the issue in `page_check/pages.check.ts` is empty, and needs to be replaced by another.
+It shows the facts on a board and on an issue of [the public YouTrack](https://youtrack.jetbrains.com), which is ahead of youtrack.cloud, and fails when an issue that YouTrack's API says is there has none of them. It checks that every unresolved card in view has facts, and that the row of uncategorized cards shows the numbers and the parents that the API has. It also collapses the swimlanes of the board, and fails when others are collapsed than the API says, or when YouTrack is asked to save one. Such a request never leaves the browser. The `Check the pages of YouTrack` workflow runs it every day. When it says that YouTrack has no issue or no swimlane to check, the board or the issue in `page_check/pages.check.ts` is empty, and needs to be replaced by another.
 
 ## Making production build
 

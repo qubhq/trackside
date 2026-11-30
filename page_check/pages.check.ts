@@ -26,26 +26,61 @@ test.each([
     BOARD_PATH,
     async () =>
       (await PublicYoutrack.swimlanes(BOARD_ID)).map(({ issueId }) => issueId),
-    0
+    "swimlane"
   ],
   [
-    "an issue, in two spots, and every linked issue of it",
+    "both spots of the page of an issue",
     `/issue/${ISSUE_ID}`,
-    async () => [ISSUE_ID, ...(await PublicYoutrack.linkedIssueIds(ISSUE_ID))],
-    1
+    () => Promise.resolve([ISSUE_ID, ISSUE_ID]),
+    "issue"
+  ],
+  [
+    "every linked issue of an issue",
+    `/issue/${ISSUE_ID}`,
+    () => PublicYoutrack.linkedIssueIds(ISSUE_ID),
+    "linked_issue"
   ]
-])("shows facts in %s", async (_, path, readIssueIds, furtherHosts) => {
+])("shows facts in %s", async (_, path, readIssueIds, place) => {
   const issueIds = await readIssueIds()
   expect(issueIds, "YouTrack has no issue to check").not.toEqual([])
 
   const page = await CheckedPage.open(browser, path, script)
 
   await expect
-    .poll(() => page.facts(), PAGE_LOAD)
+    .poll(() => page.facts(place, issueIds), PAGE_LOAD)
     .toEqual({
-      issueIds: issueIds.toSorted(),
-      hostsWithFacts: issueIds.length + furtherHosts,
+      issueIdsNotRequested: [],
+      hostsWithFacts: issueIds.length,
       errors: []
+    })
+  await page.close()
+})
+
+test("shows facts on every card in view whose issue is unresolved", async () => {
+  const page = await CheckedPage.open(browser, BOARD_PATH, script)
+
+  await expect
+    .poll(() => page.cardsInView(), PAGE_LOAD)
+    .toEqual({ areThere: true, withoutFacts: 0 })
+  await page.close()
+})
+
+test("shows how many uncategorized cards are resolved and subtasks, and their parents", async () => {
+  const cards = await PublicYoutrack.uncategorizedCards(BOARD_ID)
+  const subtasks = cards.filter(({ parent }) => parent !== null)
+  expect(subtasks, "YouTrack has no subtask to check").not.toEqual([])
+  const resolvedCards = cards.filter(({ isResolved }) => isResolved)
+
+  const page = await CheckedPage.open(browser, BOARD_PATH, script)
+
+  await expect
+    .poll(() => page.uncategorizedRow(), PAGE_LOAD)
+    .toEqual({
+      badges: [
+        `${resolvedCards.length}/${cards.length}`,
+        subtasks.length === 1 ? "1 subtask" : `${subtasks.length} subtasks`
+      ],
+      parents: subtasks.map(({ parent }) => `Subtask of ${parent}`)
     })
   await page.close()
 })

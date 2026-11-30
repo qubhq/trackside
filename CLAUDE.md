@@ -1,3 +1,10 @@
+# Trackside for YouTrack
+
+A Chrome extension that shows facts about issues on the pages of YouTrack.
+
+- Read @CONTRIBUTING.md first. It has the setup, the checks, and the rules for documents and commits.
+- Before a change, read the documents that @docs/README.md names for it.
+
 <!-- jbcontext-instructions-start -->
 # Tools
 

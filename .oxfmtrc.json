@@ -28,6 +28,5 @@
     "mise.lock",
     "pnpm-lock.yaml",
     "skills-lock.json"
-  ],
-  "overrides": [{ "files": ["README.md"], "options": { "endOfLine": "crlf" } }]
+  ]
 }

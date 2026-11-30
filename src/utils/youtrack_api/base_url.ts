@@ -26,8 +26,22 @@ export class BaseURL {
     )
   }
 
+  issuePageURL(issueId: string) {
+    return new URL(`/issue/${encodeURIComponent(issueId)}`, this.origin)
+  }
+
+  searchPageURL(query: string) {
+    const url = new URL("/issues", this.origin)
+    url.searchParams.set("q", query)
+    return url
+  }
+
   avatarURL(avatarAddress: string) {
     return new URL(avatarAddress, this.origin)
+  }
+
+  get issuesURL() {
+    return new URL("/youtrack/api/issues", this.origin)
   }
 
   get currentUserURL() {

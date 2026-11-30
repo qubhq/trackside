@@ -29,8 +29,9 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 
 - `src/entrypoints/popup` is the popup where the settings are entered. It shows whether they connect to YouTrack.
 - `src/entrypoints/issue_badges.content` is the content script that shows the state, the priority, the blockers, the subtask progress and the assignee of issues in YouTrack.
+- `src/entrypoints/background` is the service worker that opens and searches issues from the address bar of the browser, after the keyword `yt`.
 - `src/utils/settings` reads and saves the settings.
-- `src/utils/youtrack_api` requests issues and the user of the token from YouTrack. Its `YOUTRACK_CLOUD_PATTERN` says where the content script runs, which address the popup accepts, and which hosts the popup may request.
+- `src/utils/youtrack_api` requests issues and the user of the token from YouTrack. Its `YOUTRACK_CLOUD_PATTERN` says where the content script runs, which address the popup accepts, and which hosts the popup and the service worker may request.
 
 ## Styles
 

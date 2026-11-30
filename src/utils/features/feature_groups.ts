@@ -24,6 +24,13 @@ export const FEATURE_GROUPS = {
       description: "Depends on an issue that is not resolved"
     },
     { id: "linked_issue_assignee", name: "Assignee" }
+  ]),
+  browser: new FeatureGroup("Browser", [
+    {
+      id: "address_bar_search",
+      name: "Address bar search",
+      description: "Type yt and an issue or words in the address bar"
+    }
   ])
 }
 

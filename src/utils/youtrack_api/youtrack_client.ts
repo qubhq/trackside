@@ -1,13 +1,17 @@
 import * as z from "zod/mini"
 
 import type { BaseURL } from "~/utils/youtrack_api/base_url"
+import { InvalidQueryError } from "~/utils/youtrack_api/invalid_query_error"
 import { IssueRequestError } from "~/utils/youtrack_api/issue_request_error"
 import { IssueResponseError } from "~/utils/youtrack_api/issue_response_error"
+import { SearchRequestError } from "~/utils/youtrack_api/search_request_error"
+import { SearchResponseError } from "~/utils/youtrack_api/search_response_error"
 import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
 import type {
   Blocker,
   FieldColor,
   FieldValue,
+  FoundIssue,
   Issue,
   SubtaskProgress,
   User
@@ -22,6 +26,8 @@ const ISSUE_FIELDS = [
   "subtasks(issues(resolved))",
   "links(direction,linkType(targetToSource),issues(idReadable,summary,resolved))"
 ].join()
+
+const FOUND_ISSUE_FIELDS = "idReadable,summary"
 
 const USER_FIELDS = "fullName,avatarUrl"
 
@@ -102,6 +108,10 @@ const issueResponseSchema = z.object({
   links: z.array(linkResponseSchema)
 })
 
+const foundIssuesResponseSchema = z.array(
+  z.object({ idReadable: z.string(), summary: z.nullable(z.string()) })
+)
+
 type ColorResponse = z.infer<typeof colorResponseSchema>
 type UserResponse = z.infer<typeof userResponseSchema>
 type LinkResponse = z.infer<typeof linkResponseSchema>
@@ -127,12 +137,39 @@ export class YoutrackClient {
     }
   }
 
+  async issuesForQuery(query: string, count: number): Promise<FoundIssue[]> {
+    const url = this.baseURL.issuesURL
+    url.searchParams.set("query", query)
+    url.searchParams.set("fields", FOUND_ISSUE_FIELDS)
+    url.searchParams.set("$top", String(count))
+
+    const response = await this.response(url)
+    if (response.status === 400) throw new InvalidQueryError(query)
+    if (!response.ok) {
+      throw (
+        this.connectionError(response.status) ??
+        new SearchRequestError(response.status)
+      )
+    }
+
+    try {
+      return this.foundIssuesInResponse(await response.json())
+    } catch (error) {
+      throw new SearchResponseError(error)
+    }
+  }
+
   async currentUser(): Promise<User> {
     const url = this.baseURL.currentUserURL
     url.searchParams.set("fields", USER_FIELDS)
 
     const response = await this.response(url)
-    if (!response.ok) throw this.userRequestError(response.status)
+    if (!response.ok) {
+      throw (
+        this.connectionError(response.status) ??
+        new UserRequestError(response.status)
+      )
+    }
 
     try {
       return this.user(userResponseSchema.parse(await response.json()))
@@ -145,6 +182,12 @@ export class YoutrackClient {
     return fetch(url, {
       headers: { Authorization: `Bearer ${this.youtrackToken}` }
     })
+  }
+
+  private foundIssuesInResponse(body: unknown): FoundIssue[] {
+    return foundIssuesResponseSchema
+      .parse(body)
+      .map(({ idReadable, summary }) => ({ issueId: idReadable, summary }))
   }
 
   private issueInResponse(body: unknown): Issue {
@@ -192,7 +235,7 @@ export class YoutrackClient {
     return { name: fullName, avatarURL: this.baseURL.avatarURL(avatarUrl).href }
   }
 
-  private userRequestError(status: number) {
+  private connectionError(status: number) {
     switch (status) {
       case 401:
       case 403:
@@ -201,7 +244,7 @@ export class YoutrackClient {
       case 404:
         return new YoutrackNotFoundError(this.baseURL.origin)
       default:
-        return new UserRequestError(status)
+        return null
     }
   }
 

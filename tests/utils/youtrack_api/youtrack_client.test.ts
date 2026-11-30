@@ -487,3 +487,52 @@ test("rejects with the cause when no response arrives for the user of the token"
 
   await expect(client.currentUser()).rejects.toBe(networkError)
 })
+
+test("returns the issues that a query finds, up to a count", async () => {
+  const youtrack = new FakeYoutrack(BASE_URL, {})
+  youtrack.addUser("first-token", USER)
+  youtrack.addSearch("first words", [
+    { idReadable: "FIRST-1", summary: "First summary" },
+    { idReadable: "SECOND-1", summary: null },
+    { idReadable: "THIRD-1", summary: "Third summary" }
+  ])
+  vi.stubGlobal("fetch", youtrack.fetch)
+
+  expect(await client.issuesForQuery("first words", 2)).toEqual([
+    { issueId: "FIRST-1", summary: "First summary" },
+    { issueId: "SECOND-1", summary: null }
+  ])
+})
+
+test.each([
+  [400, "InvalidQueryError", 'YouTrack cannot read the query "words"'],
+  [401, "TokenRejectedError", "YouTrack rejected the token"],
+  [403, "TokenRejectedError", "YouTrack rejected the token"],
+  [404, "YoutrackNotFoundError", `There is no YouTrack at ${BASE_URL}`],
+  [500, "SearchRequestError", "Request for a search failed with status 500"]
+])(
+  "rejects when a search fails with status %s",
+  async (status, name, message) => {
+    vi.stubGlobal("fetch", async () => new Response(null, { status }))
+
+    await expect(client.issuesForQuery("words", 2)).rejects.toMatchObject({
+      name,
+      message
+    })
+  }
+)
+
+test.each([
+  ["a page", "<!doctype html>"],
+  ["no list", "{}"],
+  ["an issue without an id", '[{"summary":"First summary"}]'],
+  ["an issue whose summary is not text", '[{"idReadable":"A-1","summary":1}]']
+])("rejects when the response to a search is %s", async (_, body) => {
+  vi.stubGlobal("fetch", async () => new Response(body))
+
+  await expect(client.issuesForQuery("words", 2)).rejects.toMatchObject({
+    name: "SearchResponseError",
+    message: "The response to a search could not be read",
+    cause: expect.any(Error)
+  })
+})

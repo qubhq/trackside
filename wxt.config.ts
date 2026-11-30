@@ -12,6 +12,7 @@ export default defineConfig({
     name: "Trackside for YouTrack",
     author: { email: "gheo@qubhq.com" },
     permissions: ["storage"],
-    host_permissions: [YOUTRACK_CLOUD_PATTERN]
+    host_permissions: [YOUTRACK_CLOUD_PATTERN],
+    omnibox: { keyword: "yt" }
   }
 })

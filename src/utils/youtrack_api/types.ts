@@ -18,6 +18,11 @@ export type Blocker = {
   summary: string | null
 }
 
+export type FoundIssue = {
+  issueId: string
+  summary: string | null
+}
+
 export type User = {
   name: string
   avatarURL: string

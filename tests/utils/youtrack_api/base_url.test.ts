@@ -47,6 +47,27 @@ test.each([
   expect(baseURL.avatarURL(avatarAddress).href).toBe(avatarURL)
 })
 
+test.each([
+  ["PROJ-1", "https://first.youtrack.cloud/issue/PROJ-1"],
+  ["../PROJ-1?a#b", "https://first.youtrack.cloud/issue/..%2FPROJ-1%3Fa%23b"]
+])("builds the address of the page of the issue %s", (issueId, address) => {
+  const baseURL = new BaseURL("https://first.youtrack.cloud")
+
+  expect(baseURL.issuePageURL(issueId).href).toBe(address)
+})
+
+test.each([
+  ["first words", "https://first.youtrack.cloud/issues?q=first+words"],
+  [
+    "state: Open & #a",
+    "https://first.youtrack.cloud/issues?q=state%3A+Open+%26+%23a"
+  ]
+])("builds the address of the page that searches for %s", (query, address) => {
+  const baseURL = new BaseURL("https://first.youtrack.cloud")
+
+  expect(baseURL.searchPageURL(query).href).toBe(address)
+})
+
 test("encodes the separators of a URL in an issue id", () => {
   const { pathname } = new BaseURL("https://first.youtrack.cloud").issueURL(
     "../users/me?fields=id#"

@@ -168,6 +168,7 @@ test("adds one line to a card for its parent, directly above the fields", async 
     card.querySelector(".yt-agile-card__footer")!.getBoundingClientRect().top
   )
   expect(line.scrollWidth).toBeGreaterThan(line.clientWidth)
+  expect(getComputedStyle(line).textOverflow).toBe("ellipsis")
 })
 
 test("leaves the title where it is, and adds nothing to the height of the row", async () => {
@@ -271,6 +272,17 @@ test("requests the uncategorized cards again every minute", async () => {
 
   await expect.poll(badgeLabels).toEqual(["1/2"])
   expect(lines()).toEqual([])
+})
+
+test("requests the uncategorized cards again after the token changed", async () => {
+  addRow()
+  render()
+  await expect.poll(badgeLabels).toEqual(["1/4", "2 subtasks"])
+
+  youtrack.changeUncategorizedCards(BOARD, [RESOLVED_CARD])
+  await SettingsStore.save({ youtrackToken: "second-token" })
+
+  await expect.poll(badgeLabels).toEqual(["1/1"])
 })
 
 test.each<[FeatureId, string[], number]>([

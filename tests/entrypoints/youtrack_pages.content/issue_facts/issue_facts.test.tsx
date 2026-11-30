@@ -368,17 +368,43 @@ test("shows the badges of linked issues in a column at the end of their rows", a
   expect(progress!.left - open!.right).toBe(4)
 })
 
-test("leaves a long summary of a linked issue 8 pixels apart from its badges", async () => {
+test("leaves a long summary of a linked issue 8 pixels apart from its badges, which keep their width", async () => {
   setPageProperty("--ring-unit", "8px")
-  const row = addLinkedIssue("PROJ-1", "long summary ".repeat(60))
+  addLinkedIssue("PROJ-5", "First summary")
+  const row = addLinkedIssue("PROJ-5", "long summary ".repeat(60))
+
+  renderBadges()
+
+  await expect.poll(badges).toHaveLength(8)
+  const issue = row.querySelector("[data-test=issue-item]")!
+  const boxes = badges().map((badge) => badge.getBoundingClientRect())
+  const widths = boxes.map(({ width }) => width)
+  expect(boxes[4]!.left - issue.getBoundingClientRect().right).toBe(8)
+  expect(boxes[7]!.right).toBe(row.getBoundingClientRect().right)
+  expect(widths.slice(4)).toEqual(widths.slice(0, 4))
+})
+
+test("centers the badges of a linked issue in its row", async () => {
+  const row = addLinkedIssue("PROJ-1")
+  row.style.height = "60px"
 
   renderBadges()
 
   await expect.poll(badges).toHaveLength(1)
-  const issue = row.querySelector("[data-test=issue-item]")!
-  const { left, right } = badges()[0]!.getBoundingClientRect()
-  expect(left - issue.getBoundingClientRect().right).toBe(8)
-  expect(right).toBe(row.getBoundingClientRect().right)
+  expect(middle(badges()[0]!.firstElementChild!)).toBe(middle(row))
+})
+
+test("spaces the letters of a badge as Ring UI does, also where the page spaces them wider", async () => {
+  addSwimlane("PROJ-1").closest<HTMLElement>(
+    SWIMLANE_TITLE
+  )!.style.letterSpacing = "5px"
+
+  renderBadges()
+
+  await expect.poll(badges).toHaveLength(2)
+  expect(
+    badges().map((badge) => getComputedStyle(badge).letterSpacing)
+  ).toEqual(["normal", "normal"])
 })
 
 test("keeps the line through a resolved issue off its badges", async () => {
@@ -849,6 +875,11 @@ function addLinkedIssue(issueId: string, summary = "First summary") {
   linkedTicket.append(issue)
   document.body.append(linkedTicket)
   return linkedTicket
+}
+
+function middle(element: Element) {
+  const { top, bottom } = element.getBoundingClientRect()
+  return (top + bottom) / 2
 }
 
 function badges() {

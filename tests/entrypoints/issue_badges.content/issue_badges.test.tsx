@@ -142,7 +142,7 @@ test("shows the subtask progress of the issue in a swimlane after its state", as
 
 test.each([
   ["the issue in a swimlane", addSwimlane, ["Major", "Open", "Blocked", "0/1"]],
-  ["a linked issue", addLinkedIssue, ["Open", "Blocked"]]
+  ["a linked issue", addLinkedIssue, ["Open", "Blocked", "0/1"]]
 ])("shows after the state that %s is blocked", async (_, addIssue, labels) => {
   addIssue("PROJ-5")
 
@@ -229,7 +229,7 @@ test("lists the blockers of an issue in the title of its badge", async () => {
   renderBadges()
 
   await expect
-    .poll(() => textBadges().at(-1)?.title)
+    .poll(() => textBadges()[1]?.title)
     .toBe("Depends on PROJ-1 First summary\nDepends on PROJ-2")
 })
 
@@ -240,8 +240,8 @@ test("shows that an issue is blocked in the error colors of the page", async () 
 
   renderBadges()
 
-  await expect.poll(badgeLabels).toEqual(["Open", "Blocked"])
-  expect(badgeColors().at(-1)).toEqual({
+  await expect.poll(badgeLabels).toEqual(["Open", "Blocked", "0/1"])
+  expect(badgeColors()[1]).toEqual({
     background: "rgb(1, 2, 3)",
     foreground: "rgb(4, 5, 6)"
   })
@@ -346,12 +346,12 @@ test.each([
   await expect.poll(badgeLineCounts).toEqual(lineCounts)
 })
 
-test("shows only the state of a linked issue", async () => {
+test("shows the state and the subtask progress of a linked issue", async () => {
   addLinkedIssue("PROJ-4")
 
   renderBadges()
 
-  await expect.poll(badgeLabels).toEqual(["Open"])
+  await expect.poll(badgeLabels).toEqual(["Open", "2/3"])
 })
 
 test("shows no badge for a linked issue without a state", async () => {
@@ -650,10 +650,11 @@ test.each<[FeatureId, string[]]>([
 )
 
 test.each<[FeatureId, string[]]>([
-  ["linked_issue_state", ["12d", "Blocked", "First User"]],
-  ["linked_issue_time_in_state", ["Open", "Blocked", "First User"]],
-  ["linked_issue_blocked", ["Open", "12d", "First User"]],
-  ["linked_issue_assignee", ["Open", "12d", "Blocked"]]
+  ["linked_issue_state", ["12d", "Blocked", "0/1", "First User"]],
+  ["linked_issue_time_in_state", ["Open", "Blocked", "0/1", "First User"]],
+  ["linked_issue_blocked", ["Open", "12d", "0/1", "First User"]],
+  ["linked_issue_subtask_progress", ["Open", "12d", "Blocked", "First User"]],
+  ["linked_issue_assignee", ["Open", "12d", "Blocked", "0/1"]]
 ])(
   "shows every badge of a linked issue but the one whose feature %s is off",
   async (featureId, labels) => {
@@ -683,6 +684,7 @@ test("shows a badge in one place whose feature is off in the other", async () =>
       "0/1",
       "First User",
       "Blocked",
+      "0/1",
       "First User"
     ])
 })
@@ -690,11 +692,13 @@ test("shows a badge in one place whose feature is off in the other", async () =>
 test("removes a badge from an open page when its feature is turned off, and requests nothing", async () => {
   addLinkedIssue("PROJ-5")
   renderBadges()
-  await expect.poll(featureLabels).toEqual(["Open", "Blocked", "First User"])
+  await expect
+    .poll(featureLabels)
+    .toEqual(["Open", "Blocked", "0/1", "First User"])
 
   await FeatureSwitchesStore.save("linked_issue_blocked", false)
 
-  await expect.poll(featureLabels).toEqual(["Open", "First User"])
+  await expect.poll(featureLabels).toEqual(["Open", "0/1", "First User"])
   expect(requestedIssueIds()).toEqual(["PROJ-5"])
 })
 
@@ -702,11 +706,13 @@ test("shows a badge on an open page when its feature is turned on", async () => 
   await FeatureSwitchesStore.save("linked_issue_blocked", false)
   addLinkedIssue("PROJ-5")
   renderBadges()
-  await expect.poll(featureLabels).toEqual(["Open", "First User"])
+  await expect.poll(featureLabels).toEqual(["Open", "0/1", "First User"])
 
   await FeatureSwitchesStore.save("linked_issue_blocked", true)
 
-  await expect.poll(featureLabels).toEqual(["Open", "Blocked", "First User"])
+  await expect
+    .poll(featureLabels)
+    .toEqual(["Open", "Blocked", "0/1", "First User"])
 })
 
 test("requests no issue in a place whose features are all off, and adds nothing to it", async () => {
@@ -741,7 +747,7 @@ test("requests no issue before the feature switches are read", async () => {
   finishRead(new FeatureSwitches())
   await expect
     .poll(featureLabels)
-    .toEqual(["Open", "12d", "Blocked", "First User"])
+    .toEqual(["Open", "12d", "Blocked", "0/1", "First User"])
 })
 
 function renderBadges() {

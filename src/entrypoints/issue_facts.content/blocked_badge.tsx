@@ -1,9 +1,9 @@
 import Tag, { TagType } from "@jetbrains/ring-ui-built/components/tag/tag"
 
 import { Badge } from "./badge"
-import type { IssueBadgeProps } from "./types"
+import type { IssueFactProps } from "./types"
 
-export function BlockedBadge({ issue: { blockers } }: IssueBadgeProps) {
+export function BlockedBadge({ issue: { blockers } }: IssueFactProps) {
   if (blockers.length === 0) return null
 
   const dependencies = blockers.map(({ issueId, summary }) =>

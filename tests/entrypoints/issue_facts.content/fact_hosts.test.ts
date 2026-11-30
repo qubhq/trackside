@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { BadgeHosts } from "~/entrypoints/issue_badges.content/badge_hosts"
+import { FactHosts } from "~/entrypoints/issue_facts.content/fact_hosts"
 
-let badgeHosts: BadgeHosts
+let factHosts: FactHosts
 let unsubscribe: () => void
 
 beforeEach(() => {
-  badgeHosts = new BadgeHosts(".anchor", (anchor) => anchor.textContent)
+  factHosts = new FactHosts(".anchor", (anchor) => anchor.textContent)
 })
 
 afterEach(() => {
@@ -30,7 +30,7 @@ test("leaves the text of an anchor as it was", async () => {
   document.body.append(anchor)
 
   await subscribe()
-  badgeHosts.snapshot()[0]?.shadowRoot.append("Major")
+  factHosts.snapshot()[0]?.shadowRoot.append("Major")
 
   expect(anchor.textContent).toBe("PROJ-1")
 })
@@ -38,12 +38,12 @@ test("leaves the text of an anchor as it was", async () => {
 test("keeps the same hosts when the rest of the page changes", async () => {
   document.body.append(anchorWithText("PROJ-1"))
   const onHostsChange = await subscribe()
-  const hosts = badgeHosts.snapshot()
+  const hosts = factHosts.snapshot()
 
   document.body.append(document.createElement("p"))
   await vi.waitFor(() => expect(onHostsChange).toHaveBeenCalled())
 
-  expect(badgeHosts.snapshot()).toBe(hosts)
+  expect(factHosts.snapshot()).toBe(hosts)
 })
 
 test("adds a host to an anchor that appears later", async () => {
@@ -69,12 +69,12 @@ test("has a new host when the page writes another issue id into an anchor", asyn
   const anchor = anchorWithText("PROJ-1")
   document.body.append(anchor)
   await subscribe()
-  const firstHostId = badgeHosts.snapshot()[0]?.id
+  const firstHostId = factHosts.snapshot()[0]?.id
 
   anchor.textContent = "PROJ-2"
 
   await expect.poll(hostedIssueIds).toEqual(["PROJ-2"])
-  expect(badgeHosts.snapshot()[0]?.id).not.toBe(firstHostId)
+  expect(factHosts.snapshot()[0]?.id).not.toBe(firstHostId)
 })
 
 test("has a new host when the page rewrites the text of an anchor in place", async () => {
@@ -138,7 +138,7 @@ test("removes every host when unsubscribed", async () => {
   unsubscribe()
 
   expect(hostElements()).toEqual([])
-  expect(badgeHosts.snapshot()).toEqual([])
+  expect(factHosts.snapshot()).toEqual([])
 })
 
 test("adds no host after being unsubscribed", async () => {
@@ -168,7 +168,7 @@ test("has hosts again when subscribed a second time", async () => {
 
 async function subscribe() {
   const onHostsChange = vi.fn()
-  unsubscribe = badgeHosts.subscribe(onHostsChange)
+  unsubscribe = factHosts.subscribe(onHostsChange)
 
   if (hostElements().length > 0) {
     await vi.waitFor(() => expect(onHostsChange).toHaveBeenCalled())
@@ -186,9 +186,9 @@ function anchorWithText(text: string) {
 }
 
 function hostedIssueIds() {
-  return badgeHosts.snapshot().map(({ issueId }) => issueId)
+  return factHosts.snapshot().map(({ issueId }) => issueId)
 }
 
 function hostElements() {
-  return [...document.querySelectorAll("issue-badges")]
+  return [...document.querySelectorAll("issue-facts")]
 }

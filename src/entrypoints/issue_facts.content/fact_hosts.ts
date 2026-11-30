@@ -1,6 +1,6 @@
-import badgesCSS from "./badges.css?inline"
+import factsCSS from "./facts.css?inline"
 
-type BadgeHost = {
+type FactHost = {
   id: string
   issueId: string
   anchor: Element
@@ -8,8 +8,8 @@ type BadgeHost = {
   shadowRoot: ShadowRoot
 }
 
-export class BadgeHosts {
-  private hosts: BadgeHost[] = []
+export class FactHosts {
+  private hosts: FactHost[] = []
   private readonly styleSheet = new CSSStyleSheet()
 
   constructor(
@@ -18,7 +18,7 @@ export class BadgeHosts {
       anchor: Element
     ) => string | null | undefined
   ) {
-    this.styleSheet.replaceSync(badgesCSS)
+    this.styleSheet.replaceSync(factsCSS)
   }
 
   readonly snapshot = () => this.hosts
@@ -62,8 +62,8 @@ export class BadgeHosts {
     this.hosts = hosts
   }
 
-  private hostInAnchor(anchor: Element, issueId: string): BadgeHost {
-    const element = document.createElement("issue-badges")
+  private hostInAnchor(anchor: Element, issueId: string): FactHost {
+    const element = document.createElement("issue-facts")
     const shadowRoot = element.attachShadow({ mode: "open" })
     shadowRoot.adoptedStyleSheets = [this.styleSheet]
     anchor.prepend(element)

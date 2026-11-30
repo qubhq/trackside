@@ -6,14 +6,14 @@ import type {
 } from "~/utils/features/feature_groups"
 import type { Issue } from "~/utils/youtrack_api/types"
 
-export type IssueBadgeProps = { issue: Issue }
+export type IssueFactProps = { issue: Issue }
 
-export type BadgesByFeatureId<Group> = Record<
+export type FactsByFeatureId<Group> = Record<
   FeatureIdInGroup<Group>,
-  ComponentType<IssueBadgeProps>
+  ComponentType<IssueFactProps>
 >
 
-export type FeatureBadge = {
+export type FeatureFact = {
   featureId: FeatureId
-  Badge: ComponentType<IssueBadgeProps>
+  Fact: ComponentType<IssueFactProps>
 }

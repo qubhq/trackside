@@ -2,8 +2,8 @@ import { createRoot, type Root } from "react-dom/client"
 import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { SettingsContext } from "~/entrypoints/issue_badges.content/settings_context"
-import { TimeInStateBadge } from "~/entrypoints/issue_badges.content/time_in_state_badge"
+import { SettingsContext } from "~/entrypoints/issue_facts.content/settings_context"
+import { TimeInStateBadge } from "~/entrypoints/issue_facts.content/time_in_state_badge"
 import type { Issue } from "~/utils/youtrack_api/types"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 

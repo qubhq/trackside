@@ -9,7 +9,7 @@ import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 import { reportRequestError } from "./report_request_error"
 import { SettingsContext } from "./settings_context"
 import { TextBadge } from "./text_badge"
-import type { IssueBadgeProps } from "./types"
+import type { IssueFactProps } from "./types"
 
 const MINUTE_MS = 60_000
 const HOUR_MS = 60 * MINUTE_MS
@@ -26,7 +26,7 @@ const REQUEST_ONCE_PER_UPDATE: SWRConfiguration = {
 
 type StateSince = { stateName: string; since: number | null }
 
-export function TimeInStateBadge({ issue }: IssueBadgeProps) {
+export function TimeInStateBadge({ issue }: IssueFactProps) {
   const { state, isResolved } = issue
 
   return (

@@ -1,9 +1,9 @@
 import { TextBadge } from "./text_badge"
-import type { IssueBadgeProps } from "./types"
+import type { IssueFactProps } from "./types"
 
 export function SubtaskProgressBadge({
   issue: { subtaskProgress }
-}: IssueBadgeProps) {
+}: IssueFactProps) {
   if (!subtaskProgress) return null
 
   const { resolvedCount, subtaskCount } = subtaskProgress

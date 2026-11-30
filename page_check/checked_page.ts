@@ -11,7 +11,7 @@ export class CheckedPage {
 
   private constructor(private readonly page: Page) {}
 
-  static async open(browser: Browser, path: string, badgesScript: string) {
+  static async open(browser: Browser, path: string, factsScript: string) {
     const page = await browser.newPage()
     const checkedPage = new CheckedPage(page)
 
@@ -21,21 +21,21 @@ export class CheckedPage {
     )
     await page.addInitScript(storeSettings, SETTINGS_ORIGIN)
     await page.goto(new URL(path, PublicYoutrack.origin).href)
-    await page.addScriptTag({ content: badgesScript })
+    await page.addScriptTag({ content: factsScript })
 
     return checkedPage
   }
 
-  async badges() {
+  async facts() {
     const labels = await this.page.evaluate(() =>
-      [...document.querySelectorAll("issue-badges")].map((element) =>
+      [...document.querySelectorAll("issue-facts")].map((element) =>
         element.shadowRoot?.querySelector("span")?.textContent.trim()
       )
     )
 
     return {
       issueIds: [...this.requestedIssueIds].toSorted(),
-      issuesWithBadge: labels.filter(Boolean).length,
+      issuesWithFacts: labels.filter(Boolean).length,
       errors: this.errors
     }
   }

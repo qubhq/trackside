@@ -12,7 +12,7 @@ import { FeatureSwitchesContext } from "./feature_switches_context"
 import { IssuePageLinkedIssues } from "./issue_page_linked_issues"
 import { SettingsContext } from "./settings_context"
 
-export function IssueBadges({ pageOrigin }: { pageOrigin: string }) {
+export function IssueFacts({ pageOrigin }: { pageOrigin: string }) {
   const [settings, setSettings] = useState<Settings>()
   useEffect(() => SettingsStore.watch(setSettings), [])
   const [featureSwitches, setFeatureSwitches] = useState<FeatureSwitches>()

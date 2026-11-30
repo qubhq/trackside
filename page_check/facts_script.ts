@@ -4,10 +4,10 @@ import { build } from "vite"
 import { reactCompiler } from "../react_compiler.ts"
 import { ringUIRules } from "../ring_ui_rules.ts"
 
-const ENTRY = fileURLToPath(new URL("badges.tsx", import.meta.url))
+const ENTRY = fileURLToPath(new URL("facts.tsx", import.meta.url))
 const SOURCE = fileURLToPath(new URL("../src", import.meta.url))
 
-export async function badgesScript() {
+export async function factsScript() {
   const outputs = await build({
     configFile: false,
     logLevel: "warn",
@@ -17,12 +17,12 @@ export async function badgesScript() {
     oxc: { jsx: { development: false } },
     build: {
       write: false,
-      lib: { entry: ENTRY, formats: ["iife"], name: "badges" }
+      lib: { entry: ENTRY, formats: ["iife"], name: "facts" }
     }
   })
   const [output] = [outputs].flat()
   if (!output || !("output" in output)) {
-    throw new Error("The badges were not built")
+    throw new Error("The facts were not built")
   }
 
   return output.output[0].code

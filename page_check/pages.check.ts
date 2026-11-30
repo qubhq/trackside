@@ -1,8 +1,8 @@
 import { type Browser, chromium } from "playwright"
 import { afterAll, beforeAll, expect, test } from "vitest"
 
-import { badgesScript } from "./badges_script"
 import { CheckedPage } from "./checked_page"
+import { factsScript } from "./facts_script"
 import { PublicYoutrack } from "./public_youtrack"
 
 const BOARD_ID = "153-3672"
@@ -13,7 +13,7 @@ let browser: Browser
 let script: string
 
 beforeAll(async () => {
-  script = await badgesScript()
+  script = await factsScript()
   browser = await chromium.launch({ channel: "chrome" })
 })
 
@@ -30,17 +30,17 @@ test.each([
     `/issue/${ISSUE_ID}`,
     () => PublicYoutrack.linkedIssueIds(ISSUE_ID)
   ]
-])("shows badges in %s", async (_, path, readIssueIds) => {
+])("shows facts in %s", async (_, path, readIssueIds) => {
   const issueIds = await readIssueIds()
   expect(issueIds, "YouTrack has no issue to check").not.toEqual([])
 
   const page = await CheckedPage.open(browser, path, script)
 
   await expect
-    .poll(() => page.badges(), PAGE_LOAD)
+    .poll(() => page.facts(), PAGE_LOAD)
     .toEqual({
       issueIds: issueIds.toSorted(),
-      issuesWithBadge: issueIds.length,
+      issuesWithFacts: issueIds.length,
       errors: []
     })
   await page.close()

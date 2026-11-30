@@ -6,10 +6,10 @@ import type { Settings } from "~/utils/settings/types"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 
-import type { BadgeHosts } from "./badge_hosts"
+import type { FactHosts } from "./fact_hosts"
 import { reportRequestError } from "./report_request_error"
 import { SettingsContext } from "./settings_context"
-import type { FeatureBadge } from "./types"
+import type { FeatureFact } from "./types"
 
 export const REQUEST_INTERVAL_MS = 60_000
 
@@ -20,16 +20,16 @@ const REQUEST_WHILE_MOUNTED: SWRConfiguration = {
 }
 
 type HostedIssuesProps = {
-  badgeHosts: BadgeHosts
-  badges: FeatureBadge[]
+  factHosts: FactHosts
+  facts: FeatureFact[]
 }
 
-export function HostedIssues({ badgeHosts, badges }: HostedIssuesProps) {
-  const hosts = useSyncExternalStore(badgeHosts.subscribe, badgeHosts.snapshot)
+export function HostedIssues({ factHosts, facts }: HostedIssuesProps) {
+  const hosts = useSyncExternalStore(factHosts.subscribe, factHosts.snapshot)
 
   return hosts.map(({ id, issueId, shadowRoot }) =>
     createPortal(
-      <HostedIssue issueId={issueId} badges={badges} />,
+      <HostedIssue issueId={issueId} facts={facts} />,
       shadowRoot,
       id
     )
@@ -38,20 +38,18 @@ export function HostedIssues({ badgeHosts, badges }: HostedIssuesProps) {
 
 type HostedIssueProps = {
   issueId: string
-  badges: FeatureBadge[]
+  facts: FeatureFact[]
 }
 
 const HostedIssue = memo(function HostedIssue({
   issueId,
-  badges
+  facts
 }: HostedIssueProps) {
   const issue = useIssue(issueId)
 
   return (
     issue &&
-    badges.map(({ featureId, Badge }) => (
-      <Badge key={featureId} issue={issue} />
-    ))
+    facts.map(({ featureId, Fact }) => <Fact key={featureId} issue={issue} />)
   )
 })
 

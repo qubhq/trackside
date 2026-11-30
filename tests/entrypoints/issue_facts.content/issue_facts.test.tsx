@@ -4,8 +4,8 @@ import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { browser } from "wxt/browser"
 
-import { REQUEST_INTERVAL_MS } from "~/entrypoints/issue_badges.content/hosted_issues"
-import { IssueBadges } from "~/entrypoints/issue_badges.content/issue_badges"
+import { REQUEST_INTERVAL_MS } from "~/entrypoints/issue_facts.content/hosted_issues"
+import { IssueFacts } from "~/entrypoints/issue_facts.content/issue_facts"
 import { ConnectionCheckRequest } from "~/utils/connection/connection_check_request"
 import { FEATURE_GROUPS, type FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
@@ -115,7 +115,7 @@ beforeEach(async () => {
 afterEach(async () => {
   root.unmount()
   await vi.waitFor(() =>
-    expect(document.querySelector("issue-badges")).toBeNull()
+    expect(document.querySelector("issue-facts")).toBeNull()
   )
   unload({ revalidate: false })
   document.body.replaceChildren()
@@ -276,7 +276,7 @@ test("leaves every property of Ring UI as the page sets it", async () => {
   renderBadges()
 
   await expect.poll(badges).toHaveLength(2)
-  const host = document.querySelector("issue-badges")!
+  const host = document.querySelector("issue-facts")!
   const properties = [...getComputedStyle(document.body)].filter((property) =>
     property.startsWith("--ring-")
   )
@@ -416,7 +416,7 @@ test.each(["baseURL", "youtrackToken"] as const)(
     addSwimlane("PROJ-1")
     await renderBadgesWithStoredSettings()
     expect(requestedIssueIds()).toEqual([])
-    expect(document.querySelector("issue-badges")).toBeNull()
+    expect(document.querySelector("issue-facts")).toBeNull()
 
     await SettingsStore.save(SETTINGS)
 
@@ -445,7 +445,7 @@ test("requests no issue on the page of another YouTrack", async () => {
   await renderBadgesWithStoredSettings()
 
   expect(requestedIssueIds()).toEqual([])
-  expect(document.querySelector("issue-badges")).toBeNull()
+  expect(document.querySelector("issue-facts")).toBeNull()
 })
 
 test("requests the issue from the YouTrack of a page that was pasted as the base URL", async () => {
@@ -576,7 +576,7 @@ test("removes the badges after the token is cleared", async () => {
   await SettingsStore.save({ ...SETTINGS, youtrackToken: "" })
 
   await vi.waitFor(() =>
-    expect(document.querySelector("issue-badges")).toBeNull()
+    expect(document.querySelector("issue-facts")).toBeNull()
   )
 })
 
@@ -730,7 +730,7 @@ test("requests no issue in a place whose features are all off, and adds nothing 
     .poll(featureLabels)
     .toEqual(["Major", "Open", "Blocked", "0/1", "First User"])
   expect(requestedIssueIds()).toEqual(["PROJ-5"])
-  expect(document.querySelectorAll("issue-badges")).toHaveLength(1)
+  expect(document.querySelectorAll("issue-facts")).toHaveLength(1)
 })
 
 test("requests no issue before the feature switches are read", async () => {
@@ -752,7 +752,7 @@ test("requests no issue before the feature switches are read", async () => {
 
 function renderBadges() {
   root = createRoot(document.createElement("div"))
-  root.render(<IssueBadges pageOrigin={BASE_URL} />)
+  root.render(<IssueFacts pageOrigin={BASE_URL} />)
 }
 
 async function renderBadgesWithStoredSettings() {
@@ -806,7 +806,7 @@ function avatars() {
 }
 
 function elementsInBadges<Found extends Element>(selector: string) {
-  return [...document.querySelectorAll("issue-badges")].flatMap((host) => [
+  return [...document.querySelectorAll("issue-facts")].flatMap((host) => [
     ...host.shadowRoot!.querySelectorAll<Found>(selector)
   ])
 }

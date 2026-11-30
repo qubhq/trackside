@@ -28,7 +28,7 @@ Load `.output/chrome-mv3-dev` as an unpacked extension in your browser. The popu
 ## Structure
 
 - `src/entrypoints/popup` is the popup where features are turned on and off, and where the settings are entered. It shows whether they connect to YouTrack.
-- `src/entrypoints/issue_badges.content` is the content script that shows the state, the time in that state, the priority, the blockers, the subtask progress and the assignee of issues in YouTrack.
+- `src/entrypoints/issue_facts.content` is the content script that shows the state, the time in that state, the priority, the blockers, the subtask progress and the assignee of issues in YouTrack.
 - `src/entrypoints/background` is the service worker that opens and searches issues from the address bar of the browser, after the keyword `yt`. It also shows on the toolbar icon that the settings do not connect to YouTrack.
 - `src/utils/features` registers the features, and stores which ones are on.
 - `src/utils/settings` reads and saves the settings.
@@ -60,10 +60,10 @@ A badge is a component of Ring UI in a `Badge`, which places it in its row. `Tex
 
 The styles are plain CSS files. A library that inserts styles at runtime, such as styled-components, would insert them into the shadow root of every issue.
 
-- The badges of an issue are in a shadow root, where the rules of the page do not apply, so their classes need no CSS modules. They still inherit from the page, such as the font and the `--ring-*` properties.
-- `badges.css` is imported with `?inline`, and each `BadgeHosts` shares it as one stylesheet among its shadow roots. Without `?inline`, WXT adds the file to the page, where it does not reach the badges.
-- `@ring-ui tag, avatar;` in a CSS file stands for the rules of these components. `ring_ui_rules.ts` puts them there in the build, the tests and the page check. Name every component that the badges use. The whole style sheet of Ring UI would set the light theme on every shadow root, and is 189 kB instead of 7 kB.
-- `@jetbrains/ring-ui-built` is compiled, so it needs no webpack. Its rules are in a cascade layer, both in `badges.css` and in `popup.css`, where a rule of ours wins over them in any order.
+- The facts of an issue are in a shadow root, where the rules of the page do not apply, so their classes need no CSS modules. They still inherit from the page, such as the font and the `--ring-*` properties.
+- `facts.css` is imported with `?inline`, and each `FactHosts` shares it as one stylesheet among its shadow roots. Without `?inline`, WXT adds the file to the page, where it does not reach the facts.
+- `@ring-ui tag, avatar;` in a CSS file stands for the rules of these components. `ring_ui_rules.ts` puts them there in the build, the tests and the page check. Name every component that the facts use. The whole style sheet of Ring UI would set the light theme on every shadow root, and is 189 kB instead of 7 kB.
+- `@jetbrains/ring-ui-built` is compiled, so it needs no webpack. Its rules are in a cascade layer, both in `facts.css` and in `popup.css`, where a rule of ours wins over them in any order.
 - In the popup, a component imports the CSS file beside it. Once its classes collide with another component's, rename the file to `.module.css`.
 
 ## React Compiler
@@ -104,13 +104,13 @@ pnpm fix
 
 ## Page check
 
-The badges hang on the pages of YouTrack, so a change of YouTrack can hide them without an error. To check that they still appear, run:
+The facts hang on the pages of YouTrack, so a change of YouTrack can hide them without an error. To check that they still appear, run:
 
 ```bash
 pnpm check:pages
 ```
 
-It shows the badges on a board and on an issue of [the public YouTrack](https://youtrack.jetbrains.com), which is ahead of youtrack.cloud, and fails when an issue that YouTrack's API says is there has no badge. The `Check the pages of YouTrack` workflow runs it every day. When it says that YouTrack has no issue to check, the board or the issue in `page_check/pages.check.ts` is empty, and needs to be replaced by another.
+It shows the facts on a board and on an issue of [the public YouTrack](https://youtrack.jetbrains.com), which is ahead of youtrack.cloud, and fails when an issue that YouTrack's API says is there has none of them. The `Check the pages of YouTrack` workflow runs it every day. When it says that YouTrack has no issue to check, the board or the issue in `page_check/pages.check.ts` is empty, and needs to be replaced by another.
 
 ## Making production build
 

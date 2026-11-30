@@ -1,39 +1,20 @@
+import { factFeature } from "~/utils/features/fact_feature"
 import { FeatureGroup } from "~/utils/features/feature_group"
 
 export const FEATURE_GROUPS = {
   swimlanes: new FeatureGroup("Board swimlanes", [
-    { id: "swimlane_priority", name: "Priority" },
-    { id: "swimlane_state", name: "State" },
-    {
-      id: "swimlane_time_in_state",
-      name: "Time in state",
-      description: "How long an unresolved issue has been in its state"
-    },
-    {
-      id: "swimlane_blocked",
-      name: "Blocked",
-      description: "Depends on an issue that is not resolved"
-    },
-    {
-      id: "swimlane_subtask_progress",
-      name: "Subtask progress",
-      description: "How many of its subtasks are resolved"
-    },
-    { id: "swimlane_assignee", name: "Assignee" }
+    factFeature("swimlane_priority", "priority"),
+    factFeature("swimlane_state", "state"),
+    factFeature("swimlane_time_in_state", "time_in_state"),
+    factFeature("swimlane_blocked", "blocked"),
+    factFeature("swimlane_subtask_progress", "subtask_progress"),
+    factFeature("swimlane_assignee", "assignee")
   ]),
   linkedIssues: new FeatureGroup("Linked issues", [
-    { id: "linked_issue_state", name: "State" },
-    {
-      id: "linked_issue_time_in_state",
-      name: "Time in state",
-      description: "How long an unresolved issue has been in its state"
-    },
-    {
-      id: "linked_issue_blocked",
-      name: "Blocked",
-      description: "Depends on an issue that is not resolved"
-    },
-    { id: "linked_issue_assignee", name: "Assignee" }
+    factFeature("linked_issue_state", "state"),
+    factFeature("linked_issue_time_in_state", "time_in_state"),
+    factFeature("linked_issue_blocked", "blocked"),
+    factFeature("linked_issue_assignee", "assignee")
   ]),
   browser: new FeatureGroup("Browser", [
     {

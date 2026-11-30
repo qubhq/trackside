@@ -6,7 +6,7 @@ import { BlockedBadge } from "./blocked_badge"
 import { FeatureGroupBadges } from "./feature_group_badges"
 import { FieldValueBadge } from "./field_value_badge"
 import { StateBadge } from "./state_badge"
-import { TextBadge } from "./text_badge"
+import { SubtaskProgressBadge } from "./subtask_progress_badge"
 import { TimeInStateBadge } from "./time_in_state_badge"
 import type { BadgesByFeatureId, IssueBadgeProps } from "./types"
 
@@ -36,18 +36,6 @@ export function AgileBoardSwimlanes() {
 
 function PriorityBadge({ issue: { priority } }: IssueBadgeProps) {
   return priority && <FieldValueBadge value={priority} />
-}
-
-function SubtaskProgressBadge({ issue: { subtaskProgress } }: IssueBadgeProps) {
-  if (!subtaskProgress) return null
-
-  const { resolvedCount, subtaskCount } = subtaskProgress
-
-  return (
-    <TextBadge title={`Resolved subtasks: ${resolvedCount} of ${subtaskCount}`}>
-      {`${resolvedCount}/${subtaskCount}`}
-    </TextBadge>
-  )
 }
 
 function SwimlaneAssigneeBadge({ issue: { assignee } }: IssueBadgeProps) {

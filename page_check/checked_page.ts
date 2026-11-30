@@ -76,6 +76,13 @@ export class CheckedPage {
     }
   }
 
+  async openPopUp(issueId: string) {
+    await this.page
+      .getByText(issueId, { exact: true })
+      .locator("+ .yt-primary-icon-action")
+      .click()
+  }
+
   async cardsInView() {
     const cards = await this.page.evaluate(() =>
       [...document.querySelectorAll(".yt-agile-card__summary")].flatMap(

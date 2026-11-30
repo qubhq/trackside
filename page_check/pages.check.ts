@@ -35,6 +35,12 @@ test.each([
     "issue"
   ],
   [
+    "both spots of the preview of an issue beside a list",
+    `/issues?q=${ISSUE_ID}&preview=${ISSUE_ID}`,
+    () => Promise.resolve([ISSUE_ID, ISSUE_ID]),
+    "issue"
+  ],
+  [
     "every linked issue of an issue",
     `/issue/${ISSUE_ID}`,
     () => PublicYoutrack.linkedIssueIds(ISSUE_ID),
@@ -53,6 +59,23 @@ test.each([
       hostsWithFacts: issueIds.length,
       errors: []
     })
+  await page.close()
+})
+
+test("shows facts in both spots of the pop-up of an issue over a board", async () => {
+  const swimlanes = await PublicYoutrack.swimlanes(BOARD_ID)
+  const swimlane = swimlanes.find(
+    ({ isResolved, isEmpty }) => !isResolved && !isEmpty
+  )
+  expect(swimlane, "YouTrack has no swimlane to check").toBeDefined()
+  const issueId = swimlane?.issueId ?? ""
+
+  const page = await CheckedPage.open(browser, BOARD_PATH, script)
+  await page.openPopUp(issueId)
+
+  await expect
+    .poll(() => page.facts("issue", [issueId]), PAGE_LOAD)
+    .toEqual({ issueIdsNotRequested: [], hostsWithFacts: 2, errors: [] })
   await page.close()
 })
 

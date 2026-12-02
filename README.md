@@ -38,7 +38,7 @@ The subtask progress looks like the one that YouTrack shows on a card. A click o
 
 ### Linked issues and the page of an issue
 
-Linked issues get the same badges. The page of an issue says it in words, where YouTrack says who created and updated it, and so do the pop-up over a board and the preview beside a list.
+Linked issues get the same badges, and so do the inward mentions that YouTrack lists with them. The page of an issue says it in words, where YouTrack says who created and updated it, and so do the pop-up over a board and the preview beside a list.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/issue_dark.png">

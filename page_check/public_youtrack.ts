@@ -2,8 +2,9 @@ import * as z from "zod/mini"
 
 const issueResponseSchema = z.object({ idReadable: z.string() })
 
-const linksResponseSchema = z.object({
-  links: z.array(z.object({ issues: z.array(issueResponseSchema) }))
+const linkedIssuesResponseSchema = z.object({
+  links: z.array(z.object({ issues: z.array(issueResponseSchema) })),
+  mentionedIn: z.array(z.object({ container: issueResponseSchema }))
 })
 
 const boardResponseSchema = z.object({
@@ -82,13 +83,21 @@ export class PublicYoutrack {
   }
 
   static async linkedIssueIds(issueId: string) {
-    const { links } = linksResponseSchema.parse(
-      await this.resource(`issues/${issueId}`, "links(issues(idReadable))")
+    const { links, mentionedIn } = linkedIssuesResponseSchema.parse(
+      await this.resource(
+        `issues/${issueId}`,
+        "links(issues(idReadable)),mentionedIn(container(idReadable))"
+      )
     )
 
-    return links.flatMap(({ issues }) =>
+    const issueIdsOfLinks = links.flatMap(({ issues }) =>
       issues.map(({ idReadable }) => idReadable)
     )
+    const mentioningIssueIds = mentionedIn
+      .map(({ container }) => container.idReadable)
+      .filter((mentioningId) => !issueIdsOfLinks.includes(mentioningId))
+
+    return [...issueIdsOfLinks, ...new Set(mentioningIssueIds)]
   }
 
   static resourceURL(path: string) {

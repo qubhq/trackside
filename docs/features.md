@@ -18,4 +18,6 @@ In a row, the subtask progress is what YouTrack shows on a card: its icon, and h
 
 YouTrack shows an issue in a _view_: on its page, in the preview beside a list, and in the pop-up over a board. The place "Issue page" is all three. `IssueView` says whose view an element is in. The preview and the pop-up have the id of their issue in the line that says who created it. Only the page has it nowhere but in the address, so the address comes second: another view can be over the page.
 
+The place "Linked issues" is every row under the links of an issue. YouTrack also lists there, under "Inward mentions", the issues that mention it and are not linked to it, and they have the same badges.
+
 The facts rely on the names that YouTrack gives by default: the fields `State`, `Priority` and `Assignee`, the link that reads `depends on`, and the title `Parent for` on the page of an issue. The filter of the uncategorized cards relies on the link `Subtask of`. Where an administrator renamed one of them, or YouTrack shows that title in another language, its fact is missing, without an error. The title has no attribute that tells it apart, and the list under it, which has one, is not on the page while the links are collapsed.

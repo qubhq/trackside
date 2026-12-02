@@ -28,6 +28,12 @@ const CHANGED_SETTINGS = {
 const FIRST_USER = { fullName: "First user", avatarUrl: "/avatar/1" }
 const SECOND_USER = { fullName: "Second user", avatarUrl: "/avatar/2" }
 
+const MANIFEST = {
+  manifest_version: 3,
+  name: "First name",
+  version: "1.2.3"
+} as const
+
 const baseURLInput = page.getByLabelText("YouTrack address")
 const tokenInput = page.getByLabelText("Permanent token")
 const saveButton = page.getByRole("button", { name: "Save" })
@@ -50,6 +56,7 @@ beforeEach(() => {
       ? firstYoutrack.fetch(input, init)
       : secondYoutrack.fetch(input, init)
   )
+  vi.spyOn(browser.runtime, "getManifest").mockReturnValue(MANIFEST)
 })
 
 afterEach(() => {

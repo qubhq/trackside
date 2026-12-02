@@ -1,6 +1,6 @@
 # Structure
 
-- `src/entrypoints/popup` is the popup where features are turned on and off, and where the settings are entered. It shows whether they connect to YouTrack.
+- `src/entrypoints/popup` is the popup where features are turned on and off, and where the settings are entered. It shows whether they connect to YouTrack, and below the settings its version, who made it, and a link that reports a problem with the version filled in.
 - `src/entrypoints/youtrack_pages.content` is the content script of the pages of YouTrack. Its `issue_facts` shows facts about issues: on the swimlanes and the cards of a board, on linked issues, and on the page of an issue. Its `uncategorized_cards` shows what the row of YouTrack's uncategorized cards leaves out: how many of them are resolved, and which are subtasks. Its `swimlane_collapsing` collapses the swimlanes of a board.
 - `src/entrypoints/background` is the service worker that opens and searches issues from the address bar of the browser, after the keyword `yt`. It also shows on the toolbar icon that the settings do not connect to YouTrack, and requests issues for the content script.
 - `src/utils/features` registers the features, and stores which ones are on.

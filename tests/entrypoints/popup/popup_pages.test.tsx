@@ -21,6 +21,12 @@ const STORED_SETTINGS = {
 
 const SAVE_FAILED = /^Not saved\. Try again\./
 
+const MANIFEST = {
+  manifest_version: 3,
+  name: "First name",
+  version: "1.2.3"
+} as const
+
 const issuesButton = page.getByRole("button", { name: "Issues" })
 const behaviorButton = page.getByRole("button", { name: "Behavior" })
 const settingsButton = page.getByRole("button", { name: "Settings" })
@@ -30,6 +36,7 @@ const swimlaneState = factSwitch("State", "Board swimlanes")
 const swimlanePriority = factSwitch("Priority", "Board swimlanes")
 const swimlaneBlocked = factSwitch("Blocked", "Board swimlanes")
 const linkedIssueState = factSwitch("State", "Linked issues")
+const reportLink = page.getByRole("link", { name: "Report a problem" })
 const addressBarSearch = page.getByRole("switch", {
   name: "Address bar search"
 })
@@ -60,6 +67,7 @@ beforeEach(async () => {
     avatarUrl: "/avatar/1"
   })
   vi.stubGlobal("fetch", youtrack.fetch)
+  vi.spyOn(browser.runtime, "getManifest").mockReturnValue(MANIFEST)
   await SettingsStore.save(STORED_SETTINGS)
 })
 
@@ -384,6 +392,16 @@ test("shows beside the features that the settings have changes to save", async (
   await expect
     .element(connection)
     .toHaveTextContent("Save the settings to check the connection.")
+})
+
+test("shows who made the extension below the settings only", async () => {
+  openPages()
+  await expect.element(swimlaneState).toBeVisible()
+  await expect.element(reportLink).not.toBeInTheDocument()
+
+  await settingsButton.click()
+
+  await expect.element(reportLink).toBeVisible()
 })
 
 function openPages(storedFeatureSwitches = new FeatureSwitches()) {

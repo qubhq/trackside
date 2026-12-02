@@ -8,6 +8,7 @@ import type { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { areSettingsComplete } from "~/utils/settings/are_settings_complete"
 
+import { Credit } from "./credit"
 import { FactMatrix } from "./fact_matrix"
 import { FeatureSwitchList } from "./feature_switch_list"
 import type { SettingsDraft } from "./settings_draft"
@@ -66,12 +67,15 @@ export function PopupPages({
           />
         )}
         {page === "settings" && (
-          <SettingsDraftForm
-            draft={draft}
-            save={save}
-            saveDraft={saveDraft}
-            changeSetting={changeSetting}
-          />
+          <>
+            <SettingsDraftForm
+              draft={draft}
+              save={save}
+              saveDraft={saveDraft}
+              changeSetting={changeSetting}
+            />
+            <Credit />
+          </>
         )}
       </ScrollableSection>
       <SettingsDraftConnection draft={draft} save={save} />

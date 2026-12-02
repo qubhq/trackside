@@ -1,0 +1,4 @@
+.credit {
+  margin: 0;
+  padding: 0 calc(var(--ring-unit) * 2) calc(var(--ring-unit) * 2);
+}

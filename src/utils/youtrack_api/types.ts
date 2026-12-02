@@ -23,6 +23,12 @@ export type Parent = {
   summary: string | null
 }
 
+export type Subtask = {
+  issueId: string
+  summary: string | null
+  isResolved: boolean
+}
+
 export type UncategorizedCard = {
   issueId: string
   isResolved: boolean

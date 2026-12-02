@@ -2,6 +2,7 @@ import { CONNECTED_PAGE_REQUEST } from "~/utils/page_requests/connected_page_req
 import { ISSUE_REQUEST } from "~/utils/page_requests/issue_request"
 import { LATEST_STATE_CHANGE_REQUEST } from "~/utils/page_requests/latest_state_change_request"
 import type { PageRequest } from "~/utils/page_requests/page_request"
+import { SUBTASKS_REQUEST } from "~/utils/page_requests/subtasks_request"
 import { UNCATEGORIZED_CARDS_REQUEST } from "~/utils/page_requests/uncategorized_cards_request"
 import { areSettingsForOrigin } from "~/utils/settings/are_settings_for_origin"
 import { SettingsStore } from "~/utils/settings/settings_store"
@@ -23,6 +24,9 @@ export class PageRequests {
     )
     this.answerConnectedPage(LATEST_STATE_CHANGE_REQUEST, (client, params) =>
       client.latestStateChange(params.issueId)
+    )
+    this.answerConnectedPage(SUBTASKS_REQUEST, (client, { issueId }) =>
+      client.subtasks(issueId)
     )
     this.answerConnectedPage(UNCATEGORIZED_CARDS_REQUEST, (client, board) =>
       client.uncategorizedCards(board)

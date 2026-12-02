@@ -4,6 +4,7 @@ import { PageRequests } from "~/entrypoints/background/page_requests"
 import { CONNECTED_PAGE_REQUEST } from "~/utils/page_requests/connected_page_request"
 import { ISSUE_REQUEST } from "~/utils/page_requests/issue_request"
 import { LATEST_STATE_CHANGE_REQUEST } from "~/utils/page_requests/latest_state_change_request"
+import { SUBTASKS_REQUEST } from "~/utils/page_requests/subtasks_request"
 import { UNCATEGORIZED_CARDS_REQUEST } from "~/utils/page_requests/uncategorized_cards_request"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
@@ -108,6 +109,26 @@ test.each(["..", ".", "", "../users", "PROJ-1/..", "PROJ", "PROJ 1-1"])(
     expect(fetch).not.toHaveBeenCalled()
   }
 )
+
+test("requests the subtasks of an issue of a connected page", async () => {
+  youtrack.changeIssue("PROJ-1", {
+    customFields: [],
+    subtasks: {
+      issues: [{ idReadable: "PROJ-2", summary: "Second", resolved: null }]
+    }
+  })
+
+  expect(await SUBTASKS_REQUEST.send({ issueId: "PROJ-1" })).toEqual([
+    { issueId: "PROJ-2", summary: "Second", isResolved: false }
+  ])
+})
+
+test("requests no subtasks for what is no issue", async () => {
+  await expect(
+    SUBTASKS_REQUEST.send({ issueId: "../users/me" })
+  ).rejects.toMatchObject({ name: "PageRequestError" })
+  expect(youtrack.receivedRequests).toEqual([])
+})
 
 test("requests the uncategorized cards of a board of a connected page", async () => {
   youtrack.changeUncategorizedCards(BOARD, [

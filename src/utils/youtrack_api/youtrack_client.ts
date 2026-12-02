@@ -8,6 +8,8 @@ import { SearchRequestError } from "~/utils/youtrack_api/search_request_error"
 import { SearchResponseError } from "~/utils/youtrack_api/search_response_error"
 import { StateHistoryRequestError } from "~/utils/youtrack_api/state_history_request_error"
 import { StateHistoryResponseError } from "~/utils/youtrack_api/state_history_response_error"
+import { SubtasksRequestError } from "~/utils/youtrack_api/subtasks_request_error"
+import { SubtasksResponseError } from "~/utils/youtrack_api/subtasks_response_error"
 import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
 import type {
   Blocker,
@@ -17,6 +19,7 @@ import type {
   FoundIssue,
   Issue,
   StateChange,
+  Subtask,
   SubtaskProgress,
   UncategorizedCard,
   User
@@ -38,6 +41,8 @@ const ISSUE_FIELDS = [
 
 const FIELD_CHANGE_FIELDS = "timestamp,field(name),added(name)"
 const HISTORY_PAGE_SIZE = 100
+
+const SUBTASKS_FIELDS = "subtasks(issues(idReadable,summary,resolved))"
 
 const UNCATEGORIZED_CARDS_FIELDS =
   "board(orphanRow(cells(issues(idReadable,resolved,parent(issues(idReadable,summary))))))"
@@ -133,6 +138,10 @@ const fieldChangesResponseSchema = z.array(
   })
 )
 
+const subtasksResponseSchema = z.object({
+  subtasks: z.object({ issues: z.array(linkedIssueResponseSchema) })
+})
+
 const uncategorizedCardResponseSchema = z.object({
   idReadable: z.string(),
   resolved: resolvedResponseSchema,
@@ -213,6 +222,21 @@ export class YoutrackClient {
       : this.latestStateChange(issueId, skippedCount + HISTORY_PAGE_SIZE)
   }
 
+  async subtasks(issueId: string): Promise<Subtask[]> {
+    const url = this.baseURL.issueURL(issueId)
+    url.searchParams.set("fields", SUBTASKS_FIELDS)
+
+    const response = await this.response(url)
+    if (response.status === 401) throw new TokenRejectedError()
+    if (!response.ok) throw new SubtasksRequestError(issueId, response.status)
+
+    try {
+      return this.subtasksInResponse(await response.json())
+    } catch (error) {
+      throw new SubtasksResponseError(issueId, error)
+    }
+  }
+
   async uncategorizedCards({
     boardId,
     sprintId,
@@ -286,6 +310,16 @@ export class YoutrackClient {
     return foundIssuesResponseSchema
       .parse(body)
       .map(({ idReadable, summary }) => ({ issueId: idReadable, summary }))
+  }
+
+  private subtasksInResponse(body: unknown): Subtask[] {
+    const { subtasks } = subtasksResponseSchema.parse(body)
+
+    return subtasks.issues.map((subtask) => ({
+      issueId: subtask.idReadable,
+      summary: subtask.summary,
+      isResolved: this.isResolved(subtask)
+    }))
   }
 
   private uncategorizedCardsInResponse(body: unknown) {

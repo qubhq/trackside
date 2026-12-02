@@ -659,6 +659,61 @@ test.each([
   }
 )
 
+test("returns the subtasks of an issue in the order of YouTrack", async () => {
+  const youtrack = new FakeYoutrack(BASE_URL, {
+    "PARENT-1": {
+      customFields: [],
+      subtasks: {
+        issues: [SECOND_ISSUE, RESOLVED_ISSUE, ISSUE_WITHOUT_SUMMARY]
+      }
+    }
+  })
+  vi.stubGlobal("fetch", youtrack.fetch)
+
+  expect(await client.subtasks("PARENT-1")).toEqual([
+    { issueId: "SECOND-1", summary: "Second summary", isResolved: false },
+    { issueId: "THIRD-1", summary: "Third summary", isResolved: true },
+    { issueId: "FOURTH-1", summary: null, isResolved: false }
+  ])
+})
+
+test.each([
+  [401, "TokenRejectedError", "YouTrack rejected the token"],
+  [
+    404,
+    "SubtasksRequestError",
+    "Request for the subtasks of issue FIRST-1 failed with status 404"
+  ]
+])(
+  "rejects when the request for the subtasks of an issue fails with status %s",
+  async (status, name, message) => {
+    vi.stubGlobal("fetch", async () => new Response(null, { status }))
+
+    await expect(client.subtasks("FIRST-1")).rejects.toMatchObject({
+      name,
+      message
+    })
+  }
+)
+
+test.each([
+  ["a page", "<!doctype html>"],
+  ["no subtasks", "{}"],
+  ["a subtask without an id", '{"subtasks":{"issues":[{"resolved":null}]}}']
+])(
+  "rejects when the response for the subtasks of an issue is %s",
+  async (_, body) => {
+    vi.stubGlobal("fetch", async () => new Response(body))
+
+    await expect(client.subtasks("FIRST-1")).rejects.toMatchObject({
+      name: "SubtasksResponseError",
+      message:
+        "The response for the subtasks of issue FIRST-1 could not be read",
+      cause: expect.any(Error)
+    })
+  }
+)
+
 test("returns the uncategorized cards of a board, with their parents", async () => {
   const youtrack = new FakeYoutrack(BASE_URL, {})
   youtrack.changeUncategorizedCards(

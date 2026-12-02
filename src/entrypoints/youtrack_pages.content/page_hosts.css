@@ -1,5 +1,6 @@
 @layer ring-ui {
-  @ring-ui tag, avatar, text, link, icon, global;
+  @ring-ui tag, avatar, text, link, icon, global, select, select-popup, popup,
+    list, input, button, loader-inline, tab-trap;
 }
 
 :host {
@@ -29,6 +30,7 @@
   display: inline-flex;
   margin-block: calc(var(--ring-unit) / -2);
   letter-spacing: normal;
+  font-weight: normal;
   vertical-align: middle;
 }
 
@@ -42,7 +44,7 @@
 }
 
 /* YouTrack covers linked issues with "Expand all", which is sticky and has no z-index. */
-.badge * {
+.badge :not(.ring-popup-popup, .ring-popup-popup *) {
   position: static;
 }
 
@@ -52,6 +54,15 @@
 
 .sentence-icon {
   margin-inline-end: calc(var(--ring-unit) / 2);
+}
+
+.ring-popup-popup {
+  cursor: auto;
+}
+
+.resolved-subtask {
+  text-decoration: line-through;
+  color: var(--ring-secondary-color);
 }
 
 .count {

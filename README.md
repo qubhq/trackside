@@ -34,6 +34,8 @@ Trackside is a Chrome extension that writes it on the page you are already looki
 
 The gaps are where YouTrack says it already. Cards have theirs while their issue is unresolved, and at every size but S.
 
+The subtask progress looks like the one that YouTrack shows on a card. A click on it lists the subtasks, and opens the one you choose.
+
 ### Linked issues and the page of an issue
 
 Linked issues get the same badges. The page of an issue says it in words, where YouTrack says who created and updated it, and so do the pop-up over a board and the preview beside a list.

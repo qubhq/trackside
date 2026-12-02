@@ -141,7 +141,6 @@ test("shows the subtask progress of the issue in a swimlane after its state", as
   renderBadges()
 
   await expect.poll(badgeLabels).toEqual(["Major", "Open", "2/3"])
-  expect(badges().at(-1)?.title).toBe("Resolved subtasks: 2 of 3")
 })
 
 test.each([
@@ -953,7 +952,7 @@ function textBadges() {
 }
 
 function badgeLabels() {
-  return textBadges().map(({ textContent }) => textContent)
+  return textBadges().map(({ textContent }) => textContent.trim())
 }
 
 function featureLabels() {
@@ -961,7 +960,7 @@ function featureLabels() {
     (badge) =>
       badge
         .querySelector("[data-test=avatar]")
-        ?.ariaLabel?.replace("Assignee: ", "") ?? badge.textContent
+        ?.ariaLabel?.replace("Assignee: ", "") ?? badge.textContent.trim()
   )
 }
 

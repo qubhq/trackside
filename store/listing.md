@@ -33,7 +33,7 @@ Privacy: nothing is sent to us. Trackside requests issues from your YouTrack onl
 Trackside is not affiliated with or endorsed by JetBrains. YouTrack and the YouTrack logo are trademarks of JetBrains s.r.o.
 ```
 
-**Graphic assets.** The store icon is the 128-pixel icon of the build. Upload the screenshots in this order:
+**Graphic assets.** The store icon is [store_icon.png](store_icon.png): the icon drawn at 96 pixels in 128, with the transparent margin of 16 pixels that the store asks for. The icons of the extension have no margin, so that they are as large as they can be in the toolbar. Upload the screenshots in this order:
 
 1. [Board swimlanes](screenshot_1_board_swimlanes.png)
 2. [Linked issues](screenshot_2_linked_issues.png)

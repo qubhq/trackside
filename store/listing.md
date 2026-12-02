@@ -33,6 +33,16 @@ Privacy: nothing is sent to us. Trackside requests issues from your YouTrack onl
 Trackside is not affiliated with or endorsed by JetBrains. YouTrack and the YouTrack logo are trademarks of JetBrains s.r.o.
 ```
 
+**Graphic assets.** The store icon is the 128-pixel icon of the build. Upload the screenshots in this order:
+
+1. [Board swimlanes](screenshot_1_board_swimlanes.png)
+2. [Linked issues](screenshot_2_linked_issues.png)
+3. [Collapsing swimlanes](screenshot_3_collapsing_swimlanes.png)
+4. [Uncategorized cards](screenshot_4_uncategorized_cards.png)
+5. [Feature switches](screenshot_5_feature_switches.png)
+
+The small promo tile is [small_promo_tile.png](small_promo_tile.png).
+
 | Field          | Value                                                   |
 | -------------- | ------------------------------------------------------- |
 | Category       | Workflow & Planning                                     |

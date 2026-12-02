@@ -4,7 +4,7 @@
 
 # Trackside for YouTrack
 
-**See the state, priority, blockers and subtask progress of issues<br>on YouTrack boards and in linked issues.**
+**See the priority, state, time in state, blockers, subtask progress<br>and assignee of YouTrack issues on boards and in linked issues.**
 
 [Features](#features) • [Install](#install) • [Set up](#set-up) • [Privacy](#privacy) • [Contributing](#contributing)
 

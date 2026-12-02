@@ -1,4 +1,6 @@
+import shortcuts from "@jetbrains/ring-ui-built/components/shortcuts/core"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { userEvent } from "vitest/browser"
 
 import { PageHosts } from "~/entrypoints/youtrack_pages.content/page_hosts"
 
@@ -141,6 +143,25 @@ test("leaves the text of an anchor as it was", async () => {
   pageHosts.snapshot()[0]?.shadowRoot.append("Major")
 
   expect(anchor.textContent).toBe("PROJ-1")
+})
+
+test("keeps the keys pressed in a host from the page, and lets Ring UI hear them", async () => {
+  document.body.append(anchorWithText("PROJ-1"))
+  await subscribe()
+  const button = document.createElement("button")
+  pageHosts.snapshot()[0]?.shadowRoot.append(button)
+  const onPageKey = vi.fn()
+  document.addEventListener("keydown", onPageKey)
+  const onRingUIKey = vi.fn()
+  shortcuts.bindMap({ esc: onRingUIKey })
+
+  button.focus()
+  await userEvent.keyboard("{Escape}")
+
+  expect(onRingUIKey).toHaveBeenCalledOnce()
+  expect(onPageKey).not.toHaveBeenCalled()
+  shortcuts.unbindScope(shortcuts.ROOT_SCOPE.scopeId)
+  document.removeEventListener("keydown", onPageKey)
 })
 
 test("keeps the same hosts when the rest of the page changes", async () => {

@@ -1,3 +1,5 @@
+import shortcuts from "@jetbrains/ring-ui-built/components/shortcuts/core"
+
 import { AnchorsInView } from "./anchors_in_view"
 import pageHostsCSS from "./page_hosts.css?inline"
 import { PageStyleSheet } from "./page_style_sheet"
@@ -10,6 +12,8 @@ const POSITIONS = {
   uncategorized_title: "afterend",
   uncategorized_card: "beforebegin"
 } as const
+
+const KEY_EVENTS = ["keydown", "keypress", "keyup"]
 
 type Place = keyof typeof POSITIONS
 
@@ -105,9 +109,16 @@ export class PageHosts {
     const element = document.createElement(elementName)
     const shadowRoot = element.attachShadow({ mode: "open" })
     shadowRoot.adoptedStyleSheets = [this.styleSheet]
+    for (const type of KEY_EVENTS) shadowRoot.addEventListener(type, keepKey)
     element.dataset.place = place
     anchor.insertAdjacentElement(POSITIONS[place], element)
 
     return { id: crypto.randomUUID(), subject, anchor, element, shadowRoot }
   }
+}
+
+// Ring UI hears keys on the document element.
+function keepKey(event: Event) {
+  event.stopPropagation()
+  shortcuts.combokeys.eventHandler(event)
 }

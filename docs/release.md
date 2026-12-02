@@ -28,3 +28,14 @@ Upload the first version to the store by hand, and enter in the developer dashbo
 - `CHROME_PUBLISHER_ID`
 - `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL`
 - `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY`
+
+## The YouTrack of the review
+
+The store reviews every version in a YouTrack Cloud of ours, `trackside-review.youtrack.cloud`, with the user `reviewer`, whose login and the steps are in the test instructions of [the listing](../store/listing.md). It holds a project of invented issues, Web shop, which `store/review_instance.ts` fills through the REST API, so that every fact and feature has something to show:
+
+```bash
+read -s "YOUTRACK_TOKEN?Token: " && export YOUTRACK_TOKEN
+REVIEWER_LOGIN=reviewer node store/review_instance.ts https://trackside-review.youtrack.cloud
+```
+
+The token is a permanent token of an administrator, with the scope YouTrack. The script fills only a project without issues, and creates it when there is none. Issues can be assigned only to the team of their project, so it puts the user of `REVIEWER_LOGIN`, who has to exist already, in the team of Web shop. The board, Web shop, has its columns by State and a swimlane for each issue of the type Epic, which YouTrack's API does not let a script set.

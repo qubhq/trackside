@@ -85,3 +85,16 @@ Every YouTrack Cloud has its own address under youtrack.cloud. The content scrip
 - Website content: the issues on the pages of YouTrack
 
 Tick all three certifications. **Privacy policy:** https://github.com/qubhq/trackside/blob/main/PRIVACY.md
+
+## Test instructions
+
+**Username** `reviewer`, and **Password** its password, from the YouTrack of the review, which [the release](../docs/release.md#the-youtrack-of-the-review) describes.
+
+```text
+Trackside needs a YouTrack Cloud and a permanent token.
+1. Log in at https://trackside-review.youtrack.cloud with the account above.
+2. Click the Trackside icon. The address is filled in. Click Account Security, create a permanent token with the scope YouTrack, paste it and click Save. The popup says Connected.
+3. Open Agile Boards > Web shop. Swimlanes and cards show the facts.
+4. Open issue SHOP-2 to see the facts of its linked issues.
+5. Type yt, a space and SHOP-2 in the address bar.
+```

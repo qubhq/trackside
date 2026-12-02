@@ -7,4 +7,4 @@
 - `src/utils/settings` reads and saves the settings, and tells the pages of YouTrack that they changed.
 - `src/utils/page_requests` are the requests that the content script sends to the service worker.
 - `src/utils/youtrack_api` requests issues, the uncategorized cards of a board and the user of the token from YouTrack. Its `YOUTRACK_CLOUD_PATTERN` says where the content script runs, which address the popup accepts, and which hosts the popup and the service worker may request.
-- `store` is the listing of the extension in the Chrome Web Store: what to enter in the developer dashboard, and its pictures.
+- `store` is the listing of the extension in the Chrome Web Store: what to enter in the developer dashboard, its pictures, and the script that fills the YouTrack of the review.

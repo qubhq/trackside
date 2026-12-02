@@ -31,7 +31,7 @@ Upload the first version to the store by hand, and enter in the developer dashbo
 
 ## The YouTrack of the review
 
-The store reviews every version in a YouTrack Cloud of ours, `trackside-review.youtrack.cloud`, with the user `reviewer`, whose login and the steps are in the test instructions of [the listing](../store/listing.md). It holds a project of invented issues, Web shop, which `store/review_instance.ts` fills through the REST API, so that every fact and feature has something to show:
+The store reviews every version in a YouTrack Cloud of ours, `trackside-review.youtrack.cloud`, with the user `reviewer`, whose login, permanent token and the steps are in the test instructions of [the listing](../store/listing.md), so that the reviewers set up nothing themselves. The token of `reviewer` has the scope YouTrack, as that user reads and changes only Web shop, and it is entered only in the developer dashboard. It holds a project of invented issues, Web shop, which `store/review_instance.ts` fills through the REST API, so that every fact and feature has something to show:
 
 ```bash
 read -s "YOUTRACK_TOKEN?Token: " && export YOUTRACK_TOKEN

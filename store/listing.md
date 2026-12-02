@@ -88,13 +88,13 @@ Tick all three certifications. **Privacy policy:** https://github.com/qubhq/trac
 
 ## Test instructions
 
-**Username** `reviewer`, and **Password** its password, from the YouTrack of the review, which [the release](../docs/release.md#the-youtrack-of-the-review) describes.
+The reviewers get everything ready: **Username** `reviewer` and **Password** its password from the YouTrack of the review, which [the release](../docs/release.md#the-youtrack-of-the-review) describes, and a permanent token of `reviewer` in the last line. The token is entered only in the dashboard, never here.
 
 ```text
-Trackside needs a YouTrack Cloud and a permanent token.
-1. Log in at https://trackside-review.youtrack.cloud with the account above.
-2. Click the Trackside icon. The address is filled in. Click Account Security, create a permanent token with the scope YouTrack, paste it and click Save. The popup says Connected.
-3. Open Agile Boards > Web shop. Swimlanes and cards show the facts.
-4. Open issue SHOP-2 to see the facts of its linked issues.
+1. Open https://trackside-review.youtrack.cloud/agiles/218-1 and log in with the account above.
+2. Click the Trackside icon, paste the token below and click Save. The popup says Connected.
+3. The board shows facts on its swimlanes and cards.
+4. Open SHOP-2: its linked issues show them too.
 5. Type yt, a space and SHOP-2 in the address bar.
+Token: <the permanent token of reviewer>
 ```

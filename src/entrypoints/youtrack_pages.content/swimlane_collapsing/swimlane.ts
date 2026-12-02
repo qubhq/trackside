@@ -2,7 +2,7 @@ const SWIMLANE =
   "[data-test=yt-agile-board-swimlane], [data-test=yt-agile-board-swimlane__orphan]"
 const TITLE = ".yt-agile-table__row-title__summary__text"
 const ARROW = `${TITLE} > rg-icon`
-const ACTION_IN_TITLE = "a, .yt-primary-icon-action"
+const ACTION_IN_TITLE = "a, button, .yt-primary-icon-action, .ring-popup-popup"
 const RESOLVED_ISSUE_ID =
   "[data-test=yt-agile-board-swimlane__issue-id].yt-issue-id_resolved"
 const CARD_COUNT = ".yt-agile-table__row-title__tasks-count"

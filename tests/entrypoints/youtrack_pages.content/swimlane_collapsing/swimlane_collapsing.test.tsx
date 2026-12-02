@@ -401,20 +401,26 @@ test.each(["a", ".yt-primary-icon-action"])(
   }
 )
 
-test("keeps a swimlane collapsed when a link in a shadow root of its title is clicked", async () => {
-  const swimlane = addSwimlane()
-  const host = document.createElement("span")
-  const link = document.createElement("a")
-  host.attachShadow({ mode: "open" }).append(link)
-  swimlane.querySelector(".summary")!.append(host)
-  render()
-  await press()
-  await expect.poll(() => isCollapsed(swimlane)).toBe(true)
+test.each([
+  ["a link", "<a></a>"],
+  ["a button", "<button></button>"],
+  ["the input of a popup", '<div class="ring-popup-popup"><input></div>']
+])(
+  "keeps a swimlane collapsed when %s in a shadow root of its title is clicked",
+  async (_, html) => {
+    const swimlane = addSwimlane()
+    const host = document.createElement("span")
+    host.attachShadow({ mode: "open" }).innerHTML = html
+    swimlane.querySelector(".summary")!.append(host)
+    render()
+    await press()
+    await expect.poll(() => isCollapsed(swimlane)).toBe(true)
 
-  link.click()
+    host.shadowRoot!.querySelector<HTMLElement>("a, button, input")!.click()
 
-  expect(isCollapsed(swimlane)).toBe(true)
-})
+    expect(isCollapsed(swimlane)).toBe(true)
+  }
+)
 
 test("leaves a click outside of the titles to YouTrack", async () => {
   const swimlane = addSwimlane()

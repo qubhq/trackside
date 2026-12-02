@@ -114,7 +114,7 @@ Nothing is sent to us. There is no server of ours, no analytics and no tracking.
 
 ## Contributing
 
-Pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how to set up the project and check a change, and [docs](docs/README.md) how it works and why.
+Report a problem or ask for a feature in [the issues](https://github.com/qubhq/trackside/issues/new/choose). Pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how to set up the project and check a change, and [docs](docs/README.md) how it works and why.
 
 ## Credits
 

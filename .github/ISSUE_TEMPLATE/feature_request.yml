@@ -1,0 +1,16 @@
+name: Feature request
+description: Something that Trackside could show or do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: What you are trying to do in YouTrack, and what makes it slow or hard today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How Trackside could help
+      description: Optional. What it could show or do, and where.

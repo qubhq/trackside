@@ -1,0 +1,51 @@
+name: Bug report
+description: Something that Trackside shows or does wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what Trackside showed or did, and what you expected instead.
+      placeholder: |
+        1. Opened a board whose swimlanes are issues
+        2. …
+        Expected: …
+    validations:
+      required: true
+  - type: dropdown
+    id: place
+    attributes:
+      label: Where
+      options:
+        - Board swimlanes
+        - Board cards
+        - Linked issues
+        - Issue page
+        - Collapsing swimlanes
+        - Uncategorized cards
+        - Address bar search
+        - The popup or the icon
+        - Somewhere else
+    validations:
+      required: true
+  - type: input
+    id: trackside-version
+    attributes:
+      label: Version of Trackside
+      description: At the bottom of the Settings page of the popup.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: chrome-version
+    attributes:
+      label: Version of Chrome
+      description: At the top of chrome://version.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Optional. Leave out what is private, and never show your token.

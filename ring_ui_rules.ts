@@ -4,6 +4,8 @@ import { type AtRule, type ChildNode, parse, type Rule } from "postcss"
 import type { Plugin } from "vite"
 
 const STYLE_SHEET = "@jetbrains/ring-ui-built/components/style.css"
+const POPUP = "popup"
+const ANIMATION = /^animation(-name)?$/
 const RING_UI_AT_RULE = /@ring-ui\s+([^;]+);/g
 
 export function ringUIRules(): Plugin {
@@ -37,10 +39,35 @@ class RingUIStyleSheet {
       this.classOfComponent(component)
     )
 
-    return this.nodes.flatMap((node) => {
+    const rules = this.nodes.flatMap((node) => {
       const nodeOfComponents = this.nodeWithClasses(node, componentClasses)
       return nodeOfComponents ? [nodeOfComponents] : []
     })
+    // Ring UI's popup names its position tries in its style attribute.
+    const positionTries = components.includes(POPUP)
+      ? this.atRulesNamed("position-try")
+      : []
+
+    return [...rules, ...this.keyframesOfRules(rules), ...positionTries]
+  }
+
+  private keyframesOfRules(rules: (Rule | AtRule)[]) {
+    const animations = new Set<string>()
+    for (const rule of rules) {
+      rule.walkDecls(ANIMATION, ({ value }) => {
+        for (const word of value.split(/[\s,]+/)) animations.add(word)
+      })
+    }
+
+    return this.atRulesNamed("keyframes").filter(({ params }) =>
+      animations.has(params)
+    )
+  }
+
+  private atRulesNamed(name: string) {
+    return this.nodes.filter(
+      (node): node is AtRule => node.type === "atrule" && node.name === name
+    )
   }
 
   private classOfComponent(component: string) {

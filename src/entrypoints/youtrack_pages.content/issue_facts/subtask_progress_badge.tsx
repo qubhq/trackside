@@ -58,6 +58,7 @@ function SubtaskList({ issueId, progress }: SubtaskListProps) {
           type={SelectType.CUSTOM}
           label={LIST_NAME}
           filter
+          renderOptimization={false}
           loading={!subtasks && !error}
           notFoundMessage={
             error ? "The subtasks could not be loaded. Try again." : undefined

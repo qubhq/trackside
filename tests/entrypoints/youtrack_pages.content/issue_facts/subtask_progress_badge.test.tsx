@@ -225,6 +225,25 @@ test("opens the list above the subtasks when there is no room below", async () =
   )
 })
 
+test.each([
+  ["a swimlane", addSwimlane],
+  ["a linked issue at the end of the page", addLinkedIssue]
+])(
+  "spreads each subtask over the width of its list in %s, every time it opens",
+  async (_, addRow) => {
+    addRow()
+    renderBadges()
+    await openList()
+    expect(itemContainerWidths()).toEqual(LABELS.map(() => listWidth()))
+
+    await userEvent.keyboard("{Escape}")
+    await expect.poll(popup).toBeNull()
+    await openList()
+
+    expect(itemContainerWidths()).toEqual(LABELS.map(() => listWidth()))
+  }
+)
+
 test("draws the subtask progress and its list in the text of YouTrack's, not in the bold title of the swimlane", async () => {
   const title = addSwimlane()
   title.style.cssText = "font-weight: bold; cursor: pointer"
@@ -262,6 +281,21 @@ function addSwimlane() {
   return title
 }
 
+function addLinkedIssue() {
+  const linkedTicket = document.createElement("div")
+  linkedTicket.dataset.test = "linked-ticket"
+  linkedTicket.style.display = "flex"
+  const issue = document.createElement("div")
+  issue.dataset.test = "issue-item"
+  const issueLink = document.createElement("a")
+  issueLink.dataset.test = "item-id-link"
+  issueLink.textContent = "PROJ-4"
+  issue.append(issueLink, " First summary")
+  linkedTicket.append(issue)
+  document.body.append(linkedTicket)
+  return linkedTicket
+}
+
 function addCard(issueId: string) {
   const card = document.createElement("div")
   card.dataset.test = "yt-agile-board-card"
@@ -296,6 +330,16 @@ function loader() {
 
 function items() {
   return elementsInHosts<HTMLElement>("[data-test~=ring-list-item] > button")
+}
+
+function listWidth() {
+  return popup()!.getBoundingClientRect().width
+}
+
+function itemContainerWidths() {
+  return elementsInHosts("[data-test~=ring-list-item]").map(
+    (itemContainer) => itemContainer.getBoundingClientRect().width
+  )
 }
 
 function itemLabels() {

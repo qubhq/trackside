@@ -37,9 +37,9 @@ Trackside is not affiliated with or endorsed by JetBrains. YouTrack and the YouT
 
 1. [Board swimlanes](screenshot_1_board_swimlanes.png)
 2. [Linked issues](screenshot_2_linked_issues.png)
-3. [Collapsing swimlanes](screenshot_3_collapsing_swimlanes.png)
-4. [Uncategorized cards](screenshot_4_uncategorized_cards.png)
-5. [Feature switches](screenshot_5_feature_switches.png)
+3. [Subtask progress](screenshot_3_subtask_progress.png)
+4. [Collapsing swimlanes](screenshot_4_collapsing_swimlanes.png)
+5. [Uncategorized cards](screenshot_5_uncategorized_cards.png)
 
 The small promo tile is [small_promo_tile.png](small_promo_tile.png).
 

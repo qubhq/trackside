@@ -108,17 +108,9 @@ It finds what it shows by the names that YouTrack gives by default: the fields `
 
 ## Privacy
 
-- **Nothing is sent to us.** There is no server of ours, no analytics and no tracking. Trackside sends requests to your YouTrack only, and loads the pictures of assignees from the address that YouTrack has for them.
-- **It only reads.** It changes nothing in YouTrack.
-- **Your token is between your browser and your YouTrack.** It is not synced, and the pages of YouTrack cannot read it. Chrome keeps it in plain text in your profile, as it does for every extension, so delete it in YouTrack when you lose the computer.
-- **Your switches follow you.** Which features are on and which boards are collapsed is in the synced storage of Chrome.
+Nothing is sent to us. There is no server of ours, no analytics and no tracking. Trackside requests issues from your YouTrack only, with a token that stays between your browser and your YouTrack, and it changes nothing there.
 
-| Permission                   | What it is for                                  |
-| ---------------------------- | ----------------------------------------------- |
-| `storage`                    | The settings, the switches and collapsed boards |
-| `https://*.youtrack.cloud/*` | To show on these pages, and to request issues   |
-
-[The permanent token](docs/permanent_token.md) says how it is kept.
+[The privacy policy](PRIVACY.md) says what Trackside handles, where it keeps it, and what each permission is for.
 
 ## Contributing
 

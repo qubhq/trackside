@@ -18,6 +18,12 @@ type MessageListener = (
 const API_PATH = "/youtrack/api/"
 const ISSUE_PATH = /^issues\/([^/]+)/
 const SWIMLANE_REQUESTS = /\/board\/(swimlanes|orphanRow)/
+const SUBTASK_LIST =
+  "issue-facts[data-place=swimlane] [data-test~=ring-select__focus]"
+const SUBTASK_LABEL = "issue-facts [data-test=ring-list-item-label]"
+const SUBTASK = "issue-facts [data-test~=ring-list-item]"
+const CARD_ID = "[data-test=yt-agile-board-card__id]"
+const POP_UP = "[data-test~=ring-dialog] [data-test=reporter-info]"
 
 export class CheckedPage {
   private readonly errors: string[] = []
@@ -81,6 +87,27 @@ export class CheckedPage {
       .getByText(issueId, { exact: true })
       .locator("+ .yt-primary-icon-action")
       .click()
+  }
+
+  async chooseSubtaskWithCard() {
+    await this.page.locator(SUBTASK_LIST).first().click()
+    await this.page.locator(SUBTASK_LABEL).first().waitFor()
+    const labels = await this.page.locator(SUBTASK_LABEL).allTextContents()
+    const cardIds = await this.page.locator(CARD_ID).allTextContents()
+    const subtaskIds = labels.map((label) => label.split(":")[0] ?? "")
+    const index = subtaskIds.findIndex((issueId) =>
+      cardIds.some((cardId) => cardId.trim() === issueId)
+    )
+    if (index === -1) return null
+
+    await this.page.locator(SUBTASK).nth(index).click()
+    return subtaskIds[index] ?? null
+  }
+
+  async issueIdOfPopUp() {
+    const isOpen = await this.page.locator(POP_UP).isVisible()
+
+    return isOpen ? new URL(this.page.url()).searchParams.get("issue") : null
   }
 
   async cardsInView() {

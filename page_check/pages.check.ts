@@ -79,6 +79,16 @@ test("shows facts in both spots of the pop-up of an issue over a board", async (
   await page.close()
 })
 
+test("opens a subtask from the list of its swimlane in the pop-up of YouTrack", async () => {
+  const page = await CheckedPage.open(browser, BOARD_PATH, script)
+
+  const issueId = await page.chooseSubtaskWithCard()
+  expect(issueId, "YouTrack has no subtask with a card to check").not.toBeNull()
+
+  await expect.poll(() => page.issueIdOfPopUp(), PAGE_LOAD).toBe(issueId)
+  await page.close()
+})
+
 test("shows facts on every card in view whose issue is unresolved", async () => {
   const page = await CheckedPage.open(browser, BOARD_PATH, script)
 

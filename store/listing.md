@@ -41,7 +41,7 @@ Trackside is not affiliated with or endorsed by JetBrains. YouTrack and the YouT
 4. [Collapsing swimlanes](screenshot_4_collapsing_swimlanes.png)
 5. [Uncategorized cards](screenshot_5_uncategorized_cards.png)
 
-The small promo tile is [small_promo_tile.png](small_promo_tile.png).
+The small promo tile is [small_promo_tile.png](small_promo_tile.png), and the marquee promo tile [marquee_promo_tile.png](marquee_promo_tile.png).
 
 | Field          | Value                                                   |
 | -------------- | ------------------------------------------------------- |

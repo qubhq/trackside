@@ -47,4 +47,4 @@ A change to what the extension shows or does on a page of YouTrack also needs th
 
 ## Commits
 
-A commit holds one change, and passes the checks by itself. Its subject says what the change does, after its type and its scope, such as `feat(popup): show a sample of every badge`.
+A commit holds one change, and passes the checks by itself. Its subject says what the change does, after its type and its scope, such as `feat(popup): show a sample of every badge`. The types are those of [Conventional Commits](https://www.conventionalcommits.org), from which [cocogitto bumps the version](docs/release.md#a-new-version).

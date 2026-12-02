@@ -24,6 +24,7 @@
     ".claude",
     ".mise",
     "AGENTS.md",
+    "CHANGELOG.md",
     "CLAUDE.md",
     "mise.lock",
     "pnpm-lock.yaml",

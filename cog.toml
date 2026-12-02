@@ -1,0 +1,11 @@
+tag_prefix = "v"
+from_latest_tag = true
+branch_whitelist = ["main"]
+pre_bump_hooks = ["npm pkg set version={{version}}"]
+
+[changelog]
+path = "CHANGELOG.md"
+template = "remote"
+remote = "github.com"
+owner = "qubhq"
+repository = "trackside"

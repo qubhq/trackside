@@ -1,6 +1,6 @@
 {
   "name": "trackside-for-youtrack",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "See the priority, state, time in state, blockers, subtask progress and assignee of YouTrack issues on boards and in linked issues.",
   "packageManager": "pnpm@12.23.0",
   "type": "module",

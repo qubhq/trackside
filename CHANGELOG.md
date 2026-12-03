@@ -2,6 +2,14 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v1.1.0](https://github.com/qubhq/trackside/compare/v1.0.0..v1.1.0) - 2026-12-03
+#### Features
+- (**content**) show on the icon of a tab when its page fails, and explain it in the popup - ([ce5e053](https://github.com/qubhq/trackside/commit/ce5e0535bdfa7fafc9a2d4ab321187bf64212f4d)) - sweethuman
+- (**content**) request YouTrack with the login of the page, and the token only where it fails - ([da84716](https://github.com/qubhq/trackside/commit/da847163cec0c5685330874192716ed714e2ca58)) - sweethuman
+- (**settings**) save several YouTracks, each with an optional token - ([e6dba79](https://github.com/qubhq/trackside/commit/e6dba79d8cd21ec2f70347a135a18fcb3ca2a8fa)) - sweethuman
+
+- - -
+
 ## [v1.0.0](https://github.com/qubhq/trackside/tree/v1.0.0) - 2026-12-02
 #### Features
 - the first release in the Chrome Web Store

@@ -10,25 +10,43 @@ type Tabs = {
   sendMessage: (tabId: number, message: unknown) => Promise<unknown>
 }
 
-const TAB_ID = 1
-
 export class FakeMessages {
+  static readonly TAB_ID = 1
+
   private static readonly runtime: Runtime = browser.runtime
   private static readonly tabs: Tabs = browser.tabs
 
   static sendFrom(origin: string | undefined) {
+    const tab: Browser.tabs.Tab = {
+      id: this.TAB_ID,
+      index: 0,
+      windowId: 1,
+      active: true,
+      highlighted: true,
+      // oxlint-disable-next-line typescript/no-deprecated -- Browser.tabs.Tab requires it
+      selected: true,
+      pinned: false,
+      incognito: false,
+      discarded: false,
+      autoDiscardable: true,
+      frozen: false,
+      groupId: -1,
+      lastAccessed: 0
+    }
     vi.spyOn(this.runtime, "sendMessage").mockImplementation((message) =>
-      this.response(message, { origin })
+      this.response(message, { origin, tab })
     )
   }
 
   static openTab(origin: string) {
-    vi.spyOn(this.tabs, "query").mockImplementation(async ({ url = "" }) =>
-      new MatchPattern(url).includes(origin) ? [{ id: TAB_ID }] : []
+    vi.spyOn(this.tabs, "query").mockImplementation(async ({ url }) =>
+      url === undefined || new MatchPattern(url).includes(origin)
+        ? [{ id: this.TAB_ID }]
+        : []
     )
     vi.spyOn(this.tabs, "sendMessage").mockImplementation(
       async (tabId, message) => {
-        if (tabId !== TAB_ID) throw new Error(`Unexpected tab ${tabId}`)
+        if (tabId !== this.TAB_ID) throw new Error(`Unexpected tab ${tabId}`)
         return this.response(message, {})
       }
     )

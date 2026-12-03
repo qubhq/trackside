@@ -11,6 +11,7 @@ import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
 
 import { AddressBarSearch } from "./address_bar_search"
 import { ConnectionCheck } from "./connection_check"
+import { PageFailureNotice } from "./page_failure_notice"
 import { PageRequests } from "./page_requests"
 
 const PAUSE_IN_TYPING_MS = 200
@@ -24,6 +25,7 @@ export default defineBackground(() => {
 
   listenToAddressBar(reportRequestError)
   new PageRequests(reportRequestError).listen()
+  new PageFailureNotice().listen()
   listenToConnectionChecks(connectionCheck)
   listenToSettings()
   prepareSettings().catch(reportError)

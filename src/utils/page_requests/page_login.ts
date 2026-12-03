@@ -4,7 +4,8 @@ import type { BaseURL } from "~/utils/youtrack_api/base_url"
 import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 
-import { PageLoginUnusableError } from "./page_login_unusable_error"
+import { PageLoginExpiredError } from "./page_login_expired_error"
+import { PageLoginUnreadableError } from "./page_login_unreadable_error"
 
 // YouTrack names its service under __youtrack__, and Ring UI keeps the access token of that service under `${serviceId}-token`, with `expires` in seconds since the epoch.
 const SERVICE_KEY = "__youtrack__"
@@ -24,7 +25,8 @@ export class PageLogin {
   static isFailure(error: unknown) {
     return (
       error instanceof TokenRejectedError ||
-      error instanceof PageLoginUnusableError
+      error instanceof PageLoginExpiredError ||
+      error instanceof PageLoginUnreadableError
     )
   }
 
@@ -38,7 +40,7 @@ export class PageLogin {
 
     const { accessToken, expires } = this.stored(accessTokenSchema, storedToken)
     if (expires * MS_PER_SECOND <= Date.now()) {
-      throw new PageLoginUnusableError("The login of the page has expired")
+      throw new PageLoginExpiredError()
     }
 
     return accessToken
@@ -48,10 +50,7 @@ export class PageLogin {
     try {
       return schema.parse(JSON.parse(json))
     } catch (error) {
-      throw new PageLoginUnusableError(
-        "The login of the page could not be read",
-        { cause: error }
-      )
+      throw new PageLoginUnreadableError(error)
     }
   }
 }

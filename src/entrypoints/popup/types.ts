@@ -7,3 +7,5 @@ export type SettingsDraftSave =
   | { status: "failed"; draft: SettingsDraft }
 
 export type SaveFeatureSwitch = (id: FeatureId, isOn: boolean) => Promise<void>
+
+export type OpenYoutrackTab = { id: number; origin: string }

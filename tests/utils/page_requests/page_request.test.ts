@@ -2,11 +2,15 @@ import { beforeEach, expect, test, vi } from "vitest"
 import { browser } from "wxt/browser"
 import * as z from "zod/mini"
 
+import type { PageFailure } from "~/utils/page_failures/page_failure"
+import { PageNotConnectedError } from "~/utils/page_requests/page_not_connected_error"
 import { PageRequest } from "~/utils/page_requests/page_request"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
+import { IssueRequestError } from "~/utils/youtrack_api/issue_request_error"
 import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
 import type { Issue } from "~/utils/youtrack_api/types"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
+import { YoutrackUnreachableError } from "~/utils/youtrack_api/youtrack_unreachable_error"
 
 import { FakeMessages } from "../../support/fake_messages"
 import { FakePageLogin } from "../../support/fake_page_login"
@@ -108,6 +112,78 @@ test.each([
   }
 )
 
+test.each<[string, string, PageFailure | null, () => void, Error]>([
+  [
+    "rejected",
+    "no token is saved",
+    "login_rejected",
+    rejectLogin,
+    new PageNotConnectedError(ORIGIN)
+  ],
+  [
+    "unreadable",
+    "no token is saved",
+    "login_rejected",
+    () => FakePageLogin.storeToken("{"),
+    new PageNotConnectedError(ORIGIN)
+  ],
+  [
+    "expired",
+    "no token is saved",
+    null,
+    expireLogin,
+    new PageNotConnectedError(ORIGIN)
+  ],
+  [
+    "rejected",
+    "YouTrack rejects the token",
+    "token_rejected",
+    rejectLogin,
+    new TokenRejectedError()
+  ],
+  [
+    "expired",
+    "YouTrack rejects the token",
+    "token_rejected",
+    expireLogin,
+    new TokenRejectedError()
+  ],
+  [
+    "rejected",
+    "YouTrack fails",
+    "request_failed",
+    rejectLogin,
+    new IssueRequestError("PROJ-1", 500)
+  ],
+  [
+    "rejected",
+    "the issue cannot be read",
+    null,
+    rejectLogin,
+    new IssueRequestError("PROJ-1", 404)
+  ],
+  [
+    "rejected",
+    "YouTrack cannot be reached",
+    null,
+    rejectLogin,
+    new YoutrackUnreachableError(ORIGIN, new TypeError("Failed to fetch"))
+  ]
+])(
+  "fails, where the login of the page is %s and the answer is that %s, with the page failure %s",
+  async (_, __, failure, failLogin, answerError) => {
+    issueRequest.listen(
+      () => Promise.reject(answerError),
+      () => undefined
+    )
+    failLogin()
+
+    await expect(
+      issueRequest.send(BASE_URL, { issueId: "PROJ-1" })
+    ).rejects.toMatchObject({ name: "PageRequestError", failure })
+  }
+)
+
 test("fails without being sent on when YouTrack fails otherwise", async () => {
   const answerRequest = vi.fn<() => Promise<Issue>>()
   issueRequest.listen(answerRequest, reportError)
@@ -194,3 +270,12 @@ test("fails when nothing listens for it", async () => {
     'Nothing answered the page request "first"'
   )
 })
+
+function rejectLogin() {
+  FakePageLogin.signIn("page-token")
+  youtrack.rejectToken("page-token")
+}
+
+function expireLogin() {
+  FakePageLogin.signIn("page-token", { expiresIn: 0 })
+}

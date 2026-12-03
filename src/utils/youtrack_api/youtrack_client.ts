@@ -29,6 +29,7 @@ import { UncategorizedCardsResponseError } from "~/utils/youtrack_api/uncategori
 import { UserRequestError } from "~/utils/youtrack_api/user_request_error"
 import { UserResponseError } from "~/utils/youtrack_api/user_response_error"
 import { YoutrackNotFoundError } from "~/utils/youtrack_api/youtrack_not_found_error"
+import { YoutrackUnreachableError } from "~/utils/youtrack_api/youtrack_unreachable_error"
 
 const ISSUE_FIELDS = [
   "customFields(name,value(name,fullName,avatarUrl,color(id,background,foreground)))",
@@ -305,7 +306,9 @@ export class YoutrackClient {
       ? { Authorization: `Bearer ${this.youtrackToken}` }
       : {}
 
-    return fetch(url, { headers })
+    return fetch(url, { headers }).catch((error: unknown) => {
+      throw new YoutrackUnreachableError(this.baseURL.origin, error)
+    })
   }
 
   private foundIssuesInResponse(body: unknown): FoundIssue[] {

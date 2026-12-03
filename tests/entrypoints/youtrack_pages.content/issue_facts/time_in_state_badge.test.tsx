@@ -3,7 +3,10 @@ import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { TimeInStateBadge } from "~/entrypoints/youtrack_pages.content/issue_facts/time_in_state_badge"
-import { PageYoutrackContext } from "~/entrypoints/youtrack_pages.content/page_youtrack_context"
+import {
+  type PageYoutrack,
+  PageYoutrackContext
+} from "~/entrypoints/youtrack_pages.content/page_youtrack_context"
 import { SettingsStore } from "~/utils/settings/settings_store"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 import type { Issue } from "~/utils/youtrack_api/types"
@@ -13,7 +16,12 @@ import { FakeServiceWorker } from "../../../support/fake_service_worker"
 import { FakeYoutrack } from "../../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
-const PAGE_YOUTRACK = { baseURL: new BaseURL(BASE_URL), revision: 1 }
+const PAGE_BASE_URL = new BaseURL(BASE_URL)
+const PAGE_YOUTRACK: PageYoutrack = {
+  baseURL: PAGE_BASE_URL,
+  revision: 1,
+  request: (pageRequest, params) => pageRequest.send(PAGE_BASE_URL, params)
+}
 
 const MINUTE_MS = 60_000
 const HOUR_MS = 60 * MINUTE_MS

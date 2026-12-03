@@ -96,11 +96,11 @@ function subtaskCountAnchor(progress: SubtaskProgress): CustomAnchor {
 }
 
 function useSubtasks(issueId: string, isOpen: boolean) {
-  const { baseURL, revision } = usePageYoutrack()
+  const { request, revision } = usePageYoutrack()
 
   return useSWR<Subtask[], unknown>(
     isOpen ? { subtasksOf: issueId, revision } : null,
-    () => SUBTASKS_REQUEST.send(baseURL, { issueId }),
+    () => request(SUBTASKS_REQUEST, { issueId }),
     { shouldRetryOnError: false, onError: reportRequestError }
   )
 }

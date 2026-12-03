@@ -70,8 +70,8 @@ export const FEATURE_GROUPS = {
     },
     {
       id: "toolbar_connection_error",
-      name: "Connection error on the icon",
-      description: "When the token is rejected or the address has no YouTrack"
+      name: "Errors on the icon",
+      description: "When the facts of a page or the token do not work"
     }
   ])
 }

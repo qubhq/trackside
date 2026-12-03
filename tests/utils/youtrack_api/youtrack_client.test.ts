@@ -491,13 +491,16 @@ test.each([
   }
 )
 
-test("rejects with the cause when no response arrives for the user of the token", async () => {
+test("rejects as unreachable, with the cause, when no response arrives for the user of the token", async () => {
   const networkError = new TypeError("Failed to fetch")
   vi.stubGlobal("fetch", async () => {
     throw networkError
   })
 
-  await expect(client.currentUser()).rejects.toBe(networkError)
+  await expect(client.currentUser()).rejects.toMatchObject({
+    name: "YoutrackUnreachableError",
+    cause: networkError
+  })
 })
 
 test("returns the issues that a query finds, up to a count", async () => {

@@ -9,6 +9,7 @@ import { SettingsDraft } from "~/entrypoints/popup/settings_draft"
 import { SettingsDraftStore } from "~/entrypoints/popup/settings_draft_store"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
+import { PageFailureStore } from "~/utils/page_failures/page_failure_store"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { FakeYoutrack } from "../../support/fake_youtrack"
@@ -26,7 +27,8 @@ const MANIFEST: Browser.runtime.ManifestV3 = {
 
 const EMPTY_SETTINGS = { baseURL: "", youtrackToken: "" }
 
-const OPEN_URL = "https://open.youtrack.cloud/youtrack/agiles/1-2/current"
+const OPEN_ORIGIN = "https://open.youtrack.cloud"
+const OPEN_URL = `${OPEN_ORIGIN}/youtrack/agiles/1-2/current`
 
 const baseURLInput = page.getByLabelText("YouTrack address")
 const tokenInput = page.getByLabelText("Permanent token")
@@ -40,6 +42,7 @@ const linkedIssueState = page.getByRole("switch", {
 })
 const saveButton = page.getByRole("button", { name: "Save" })
 const message = page.getByRole("status", { name: "Settings" })
+const connection = page.getByRole("status", { name: "Connection" })
 
 let root: Root
 
@@ -246,4 +249,93 @@ test("opens without an address when the open tab cannot be read, and reports why
   await expect.element(saveButton).toBeEnabled()
   await expect.element(baseURLInput).toHaveValue("")
   expect(reportError).toHaveBeenCalledExactlyOnceWith(queryError)
+})
+
+test.each([
+  [
+    "login_rejected",
+    "YouTrack did not take your login on this page",
+    "Log in to YouTrack again, or save a token for open.youtrack.cloud in Settings."
+  ],
+  [
+    "token_rejected",
+    "YouTrack rejected your login and the token",
+    "Log in to YouTrack again, or replace the token in Settings."
+  ],
+  [
+    "request_failed",
+    "The facts of this page could not be requested",
+    "YouTrack answered with an error. If it stays, report a problem."
+  ]
+] as const)(
+  "explains the failure %s of the page in the open tab",
+  async (failure, title, advice) => {
+    const { id } = await browser.tabs.create({ url: OPEN_URL, active: true })
+    await PageFailureStore.save(id!, { origin: OPEN_ORIGIN, failure })
+
+    root.render(<Popup />)
+
+    await expect.element(connection).toHaveTextContent(`${title}${advice}`)
+  }
+)
+
+test("opens the settings, with the address of the open YouTrack, from the explanation of a failure", async () => {
+  await SettingsStore.save(EMPTY_SETTINGS)
+  const { id } = await browser.tabs.create({ url: OPEN_URL, active: true })
+  await PageFailureStore.save(id!, {
+    origin: OPEN_ORIGIN,
+    failure: "login_rejected"
+  })
+  root.render(<Popup />)
+
+  await connection.getByRole("button", { name: "Settings" }).click()
+
+  await expect.element(baseURLInput).toHaveValue(OPEN_ORIGIN)
+})
+
+test("links the explanation of a failed request to a report of the problem", async () => {
+  const { id } = await browser.tabs.create({ url: OPEN_URL, active: true })
+  await PageFailureStore.save(id!, {
+    origin: OPEN_ORIGIN,
+    failure: "request_failed"
+  })
+
+  root.render(<Popup />)
+
+  await expect
+    .element(connection.getByRole("link", { name: "report a problem" }))
+    .toHaveAttribute(
+      "href",
+      "https://github.com/qubhq/trackside/issues/new?template=bug_report.yml&trackside-version=1"
+    )
+})
+
+test("explains no failure of another YouTrack that was open in the tab before", async () => {
+  const { id } = await browser.tabs.create({ url: OPEN_URL, active: true })
+  await PageFailureStore.save(id!, {
+    origin: "https://other.youtrack.cloud",
+    failure: "login_rejected"
+  })
+
+  root.render(<Popup />)
+
+  await expect.element(connection).toHaveTextContent("Connected as First user.")
+})
+
+test("stops explaining a failure once the page in the open tab works again", async () => {
+  const { id } = await browser.tabs.create({ url: OPEN_URL, active: true })
+  await PageFailureStore.save(id!, {
+    origin: OPEN_ORIGIN,
+    failure: "login_rejected"
+  })
+  root.render(<Popup />)
+  await expect
+    .element(connection)
+    .toHaveTextContent(
+      "YouTrack did not take your login on this pageLog in to YouTrack again, or save a token for open.youtrack.cloud in Settings."
+    )
+
+  await PageFailureStore.save(id!, null)
+
+  await expect.element(connection).toHaveTextContent("Connected as First user.")
 })

@@ -9,7 +9,8 @@ import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 import { YoutrackNotFoundError } from "~/utils/youtrack_api/youtrack_not_found_error"
 
-const ERROR_COLOR = "#cc3645"
+import { ErrorBadge } from "./error_badge"
+
 const REQUESTS_TOGETHER_MS = 200
 
 type ConnectionError = TokenRejectedError | YoutrackNotFoundError
@@ -70,8 +71,8 @@ export class ConnectionCheck {
     const { name } = browser.runtime.getManifest()
     const title = connectionError ? `${name}: ${connectionError.message}` : name
 
-    await browser.action.setBadgeBackgroundColor({ color: ERROR_COLOR })
-    await browser.action.setBadgeText({ text: connectionError ? "!" : "" })
+    if (connectionError) await ErrorBadge.show()
+    else await browser.action.setBadgeText({ text: "" })
     await browser.action.setTitle({ title })
   }
 }

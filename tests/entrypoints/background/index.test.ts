@@ -60,7 +60,7 @@ test.each<[string, () => unknown]>([
     () => SettingsStore.save({ youtrackToken: "second-token" })
   ],
   [
-    "the connection error on the icon is turned on",
+    "the errors on the icon are turned on",
     () => FeatureSwitchesStore.save("toolbar_connection_error", true)
   ],
   ["a page asks for it", () => ConnectionCheckRequest.send()]

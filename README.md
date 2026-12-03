@@ -69,7 +69,7 @@ Type `yt` and a space in the address bar, then the id of an issue to open it, or
 
 ### Every feature has a switch
 
-The popup turns every feature on and off, place by place. The icon of the extension shows when YouTrack rejects your token.
+The popup turns every feature on and off, place by place. The icon of the extension shows when the facts of a page or your token do not work, and the popup says why.
 
 <div align="center">
 

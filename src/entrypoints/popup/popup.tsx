@@ -13,6 +13,7 @@ import { OpenYoutrack } from "./open_youtrack"
 import { PopupPages } from "./popup_pages"
 import type { SettingsDraft } from "./settings_draft"
 import { SettingsDraftStore } from "./settings_draft_store"
+import type { OpenYoutrackTab } from "./types"
 
 import "./popup.css"
 
@@ -22,7 +23,7 @@ type Read =
       status: "succeeded"
       draft: SettingsDraft
       featureSwitches: FeatureSwitches
-      openYoutrackOrigin: string | null
+      openYoutrack: OpenYoutrackTab | null
     }
 
 export function Popup() {
@@ -31,15 +32,10 @@ export function Popup() {
     Promise.all([
       readDraft(),
       FeatureSwitchesStore.read(),
-      readOpenYoutrackOrigin()
+      readOpenYoutrack()
     ]).then(
-      ([draft, featureSwitches, openYoutrackOrigin]) =>
-        setRead({
-          status: "succeeded",
-          draft,
-          featureSwitches,
-          openYoutrackOrigin
-        }),
+      ([draft, featureSwitches, openYoutrack]) =>
+        setRead({ status: "succeeded", draft, featureSwitches, openYoutrack }),
       (error: unknown) => {
         reportError(error)
         setRead({ status: "failed" })
@@ -57,7 +53,7 @@ export function Popup() {
         <PopupPages
           storedDraft={read.draft}
           storedFeatureSwitches={read.featureSwitches}
-          openYoutrackOrigin={read.openYoutrackOrigin}
+          openYoutrack={read.openYoutrack}
         />
       ) : (
         <output className="popup-message">
@@ -78,9 +74,9 @@ async function readDraft() {
   return SettingsDraftStore.read(await SettingsStore.read())
 }
 
-async function readOpenYoutrackOrigin() {
+async function readOpenYoutrack() {
   try {
-    return await OpenYoutrack.origin()
+    return await OpenYoutrack.tab()
   } catch (error) {
     reportError(error)
     return null

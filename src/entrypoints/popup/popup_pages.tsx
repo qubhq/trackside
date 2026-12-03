@@ -13,6 +13,8 @@ import { FeatureSwitchList } from "./feature_switch_list"
 import type { SettingsDraft } from "./settings_draft"
 import { SettingsDraftConnection } from "./settings_draft_connection"
 import { SettingsDraftForm } from "./settings_draft_form"
+import type { OpenYoutrackTab } from "./types"
+import { usePageFailure } from "./use_page_failure"
 import { useSettingsDraft } from "./use_settings_draft"
 
 import "./popup_pages.css"
@@ -28,14 +30,15 @@ type Page = keyof typeof PAGE_NAMES
 type PopupPagesProps = {
   storedDraft: SettingsDraft
   storedFeatureSwitches: FeatureSwitches
-  openYoutrackOrigin: string | null
+  openYoutrack: OpenYoutrackTab | null
 }
 
 export function PopupPages({
   storedDraft,
   storedFeatureSwitches,
-  openYoutrackOrigin
+  openYoutrack
 }: PopupPagesProps) {
+  const openYoutrackOrigin = openYoutrack?.origin ?? null
   const initialPage = firstPage(storedDraft)
   const [page, setPage] = useState(initialPage)
   const { draft, save, saveDraft, changeSetting, fillOpenYoutrack } =
@@ -45,6 +48,7 @@ export function PopupPages({
         : storedDraft
     )
   const [featureSwitches, setFeatureSwitches] = useState(storedFeatureSwitches)
+  const pageFailure = usePageFailure(openYoutrack)
 
   const openPage = (openedPage: Page) => {
     if (openedPage === "settings") fillOpenYoutrack(openYoutrackOrigin)
@@ -89,7 +93,12 @@ export function PopupPages({
           </>
         )}
       </ScrollableSection>
-      <SettingsDraftConnection draft={draft} save={save} />
+      <SettingsDraftConnection
+        draft={draft}
+        save={save}
+        pageFailure={pageFailure}
+        openSettings={() => openPage("settings")}
+      />
     </>
   )
 }

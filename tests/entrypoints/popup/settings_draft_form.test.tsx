@@ -552,7 +552,7 @@ async function openForm(
         })
       }
       storedFeatureSwitches={new FeatureSwitches()}
-      openYoutrackOrigin={null}
+      openYoutrack={null}
     />
   )
   await page.getByRole("button", { name: "Settings" }).click()

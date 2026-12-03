@@ -100,10 +100,10 @@ function Row({ address, board, titleRoot }: RowProps) {
 }
 
 function useUncategorizedCards(board: Board) {
-  const { baseURL, revision } = usePageYoutrack()
+  const { request, revision } = usePageYoutrack()
   const { data: cards } = useSWR(
     { ...board, revision },
-    () => UNCATEGORIZED_CARDS_REQUEST.send(baseURL, board),
+    () => request(UNCATEGORIZED_CARDS_REQUEST, board),
     REQUEST_WHILE_MOUNTED
   )
 

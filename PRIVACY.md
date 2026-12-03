@@ -23,6 +23,7 @@ It changes nothing in YouTrack.
 - Trackside keeps your login nowhere. It reads it from the page for each request.
 - The address and the token are in the local storage of Chrome on your computer. They are not synced, and the pages of YouTrack cannot read them. Chrome keeps them in plain text in your profile, as it does for every extension, so delete the token in YouTrack when you lose the computer.
 - While you change the settings, the popup keeps what you entered in the session storage of Chrome, until you save it or close Chrome.
+- When the facts of a page of YouTrack cannot be requested, Trackside keeps the address of that YouTrack and why, for that tab, in the session storage of Chrome, until the page works again or you close Chrome.
 - Which features are on and which boards are collapsed is in the synced storage of Chrome, which follows your Google account while Chrome sync is on. It holds no issue and no token.
 - Removing Trackside from Chrome deletes the address and the token.
 

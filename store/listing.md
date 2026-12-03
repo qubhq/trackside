@@ -67,7 +67,7 @@ Trackside shows facts about YouTrack issues on the pages of YouTrack Cloud: thei
 **Why `storage` is needed.**
 
 ```text
-To keep the address of the user's YouTrack and the permanent token that the user enters in the popup, which features are on, and which boards are collapsed. The address and the token are in local storage, which content scripts cannot read.
+To keep the address of the user's YouTrack and the permanent token that the user enters in the popup, which features are on, which boards are collapsed, and which open page of YouTrack could not request its facts. The address and the token are in local storage, which content scripts cannot read.
 ```
 
 **Why `https://*.youtrack.cloud/*` is needed.**

@@ -44,10 +44,10 @@ const HostedIssue = memo(function HostedIssue({
 })
 
 function useIssue(issueId: string) {
-  const { baseURL, revision } = usePageYoutrack()
+  const { request, revision } = usePageYoutrack()
   const { data: issue } = useSWR(
     { issueId, revision },
-    () => ISSUE_REQUEST.send(baseURL, { issueId }),
+    () => request(ISSUE_REQUEST, { issueId }),
     REQUEST_WHILE_MOUNTED
   )
 

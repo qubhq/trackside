@@ -9,28 +9,31 @@ beforeEach(async () => {
   await browser.windows.create({ focused: true })
 })
 
-test("has the origin of the YouTrack in the active tab", async () => {
-  await browser.tabs.create({ url: ISSUE_URL, active: true })
+test("has the id and the origin of the YouTrack in the active tab", async () => {
+  const { id } = await browser.tabs.create({ url: ISSUE_URL, active: true })
 
-  expect(await OpenYoutrack.origin()).toBe("https://first.youtrack.cloud")
+  expect(await OpenYoutrack.tab()).toEqual({
+    id,
+    origin: "https://first.youtrack.cloud"
+  })
 })
 
-test("has no origin when the YouTrack is in another tab", async () => {
+test("has none when the YouTrack is in another tab", async () => {
   await browser.tabs.create({ url: ISSUE_URL, active: false })
   await browser.tabs.create({ url: "https://example.com/", active: true })
 
-  expect(await OpenYoutrack.origin()).toBeNull()
+  expect(await OpenYoutrack.tab()).toBeNull()
 })
 
-test("has no origin when the address of the active tab is not readable", async () => {
+test("has none when the address of the active tab is not readable", async () => {
   await browser.tabs.create({ active: true })
 
-  expect(await OpenYoutrack.origin()).toBeNull()
+  expect(await OpenYoutrack.tab()).toBeNull()
 })
 
-test("has no origin when the YouTrack is in another window", async () => {
+test("has none when the YouTrack is in another window", async () => {
   await browser.tabs.create({ url: ISSUE_URL, active: true })
   await browser.windows.create({ focused: true })
 
-  expect(await OpenYoutrack.origin()).toBeNull()
+  expect(await OpenYoutrack.tab()).toBeNull()
 })

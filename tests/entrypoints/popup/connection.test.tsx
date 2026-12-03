@@ -81,7 +81,9 @@ test("explains a request without a response", async () => {
   await expect
     .element(page.getByText("The connection could not be checked"))
     .toBeVisible()
-  expect(reportError).toHaveBeenCalledExactlyOnceWith(networkError)
+  expect(reportError).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ cause: networkError })
+  )
 })
 
 test("explains that a token was rejected after it was accepted", async () => {

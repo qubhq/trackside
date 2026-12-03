@@ -8,9 +8,11 @@ import { YoutrackPages } from "~/entrypoints/youtrack_pages.content/youtrack_pag
 import { FEATURE_GROUPS, type FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
+import { PageFailureStore } from "~/utils/page_failures/page_failure_store"
 import { ISSUE_REQUEST } from "~/utils/page_requests/issue_request"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
+import { FakeMessages } from "../../../support/fake_messages"
 import { FakePageLogin } from "../../../support/fake_page_login"
 import { FakeServiceWorker } from "../../../support/fake_service_worker"
 import { FakeYoutrack } from "../../../support/fake_youtrack"
@@ -591,6 +593,40 @@ test("shows no badges when YouTrack rejects the login of the page and the token 
   expect(badgeLabels()).toEqual([])
 })
 
+test("reports that YouTrack takes neither the login of the page nor a token, and that the page works again once a token is saved", async () => {
+  rejectPageLogin()
+  await browser.storage.local.clear()
+  addSwimlane("PROJ-1")
+
+  renderBadges()
+
+  await expect.poll(storedFailures).toEqual([
+    {
+      tabId: FakeMessages.TAB_ID,
+      record: { origin: BASE_URL, failure: "login_rejected" }
+    }
+  ])
+  await SettingsStore.save(SETTINGS)
+  await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
+  await expect.poll(storedFailures).toEqual([])
+})
+
+test("reports no failure while the login of the page has expired and no token is saved", async () => {
+  FakePageLogin.signIn("page-token", { expiresIn: 0 })
+  await browser.storage.local.clear()
+  const send = vi.spyOn(ISSUE_REQUEST, "send")
+  addSwimlane("PROJ-1")
+
+  renderBadges()
+
+  await vi.waitFor(() =>
+    expect(send.mock.settledResults).toEqual([
+      expect.objectContaining({ type: "rejected" })
+    ])
+  )
+  expect(await storedFailures()).toEqual([])
+})
+
 test("requests the issue again with the new token, and shows each badge once, after the token changes", async () => {
   rejectPageLogin()
   addSwimlane("PROJ-1")
@@ -869,6 +905,10 @@ test("requests no issue before the feature switches are read", async () => {
 function renderBadges() {
   root = createRoot(document.createElement("div"))
   root.render(<YoutrackPages pageOrigin={BASE_URL} />)
+}
+
+function storedFailures() {
+  return PageFailureStore.readAll()
 }
 
 function rejectPageLogin() {

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { YoutrackPages } from "~/entrypoints/youtrack_pages.content/youtrack_pages"
 import type { FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
+import { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { FakeServiceWorker } from "../../../support/fake_service_worker"
@@ -38,7 +39,9 @@ let youtrack: FakeYoutrack
 beforeEach(async () => {
   youtrack = new FakeYoutrack(BASE_URL, ISSUES)
   vi.stubGlobal("fetch", youtrack.fetch)
-  await SettingsStore.save({ baseURL: BASE_URL, youtrackToken: "first-token" })
+  await SettingsStore.save(
+    new SavedYoutracks([{ origin: BASE_URL, youtrackToken: "first-token" }])
+  )
   FakeServiceWorker.start(BASE_URL)
   document.body.style.setProperty("--ring-unit", "8px")
 })

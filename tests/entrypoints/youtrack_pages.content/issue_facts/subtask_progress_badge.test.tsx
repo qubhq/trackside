@@ -5,6 +5,7 @@ import { userEvent } from "vitest/browser"
 
 import { YoutrackPages } from "~/entrypoints/youtrack_pages.content/youtrack_pages"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
+import { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { FakeServiceWorker } from "../../../support/fake_service_worker"
@@ -41,7 +42,9 @@ let youtrack: FakeYoutrack
 beforeEach(async () => {
   youtrack = new FakeYoutrack(BASE_URL, { "PROJ-4": PARENT })
   vi.stubGlobal("fetch", youtrack.fetch)
-  await SettingsStore.save({ baseURL: BASE_URL, youtrackToken: "first-token" })
+  await SettingsStore.save(
+    new SavedYoutracks([{ origin: BASE_URL, youtrackToken: "first-token" }])
+  )
   FakeServiceWorker.start(BASE_URL)
   await FeatureSwitchesStore.save("swimlane_time_in_state", false)
 })

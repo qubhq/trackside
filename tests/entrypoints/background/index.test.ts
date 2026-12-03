@@ -7,6 +7,7 @@ import { ConnectionCheck } from "~/entrypoints/background/connection_check"
 import { ConnectionCheckRequest } from "~/utils/connection/connection_check_request"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { ISSUE_REQUEST } from "~/utils/page_requests/issue_request"
+import { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 import { SettingsChange } from "~/utils/settings/settings_change"
 import { SettingsStore } from "~/utils/settings/settings_store"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
@@ -42,7 +43,9 @@ beforeEach(async () => {
   vi.spyOn(browser.storage.local, "setAccessLevel").mockResolvedValue()
   FakeMessages.sendFrom(BASE_URL)
   FakeMessages.openTab(BASE_URL)
-  await SettingsStore.save({ baseURL: BASE_URL, youtrackToken: "first-token" })
+  await SettingsStore.save(
+    new SavedYoutracks([{ origin: BASE_URL, youtrackToken: "first-token" }])
+  )
 })
 
 afterEach(() => {
@@ -57,7 +60,12 @@ test.each<[string, () => unknown]>([
   ["the browser starts", () => fakeBrowser.runtime.onStartup.trigger()],
   [
     "the settings change",
-    () => SettingsStore.save({ youtrackToken: "second-token" })
+    () =>
+      SettingsStore.save(
+        new SavedYoutracks([
+          { origin: BASE_URL, youtrackToken: "second-token" }
+        ])
+      )
   ],
   [
     "the errors on the icon are turned on",
@@ -256,54 +264,53 @@ test("searches for nothing when the address bar search is turned off", async () 
   expect(youtrack.receivedQueries).toEqual([])
 })
 
-test.each(["", "first.youtrack.cloud"])(
-  "opens the settings when the base URL is %j",
-  async (baseURL) => {
-    const open = vi.spyOn(browser.tabs, "update").mockResolvedValue()
-    await SettingsStore.save({ baseURL })
-    background.main()
+test("opens the settings when no YouTrack is saved", async () => {
+  const open = vi.spyOn(browser.tabs, "update").mockResolvedValue()
+  await SettingsStore.save(new SavedYoutracks())
+  background.main()
 
-    omnibox.enter("PROJ-1", "currentTab")
+  omnibox.enter("PROJ-1", "currentTab")
 
-    await vi.waitFor(() =>
-      expect(open).toHaveBeenCalledExactlyOnceWith({
-        url: browser.runtime.getURL("/popup.html")
-      })
-    )
-  }
-)
-
-test.each(["baseURL", "youtrackToken"])(
-  "searches for nothing until the %s setting is stored",
-  async (name) => {
-    vi.useFakeTimers({ toFake: ["setTimeout"] })
-    const read = vi.spyOn(SettingsStore, "read")
-    const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
-    await SettingsStore.save({
-      baseURL: BASE_URL,
-      youtrackToken: "first-token",
-      [name]: ""
+  await vi.waitFor(() =>
+    expect(open).toHaveBeenCalledExactlyOnceWith({
+      url: browser.runtime.getURL("/popup.html")
     })
+  )
+})
+
+test.each([
+  ["no YouTrack is saved", new SavedYoutracks()],
+  [
+    "the YouTrack has no token",
+    new SavedYoutracks([{ origin: BASE_URL, youtrackToken: "" }])
+  ]
+])(
+  "suggests no issue, and searches for nothing, while %s",
+  async (_, youtracks) => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] })
+    const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
+    await SettingsStore.save(youtracks)
     background.main()
 
     const suggest = omnibox.type("first")
     await vi.runAllTimersAsync()
 
-    await vi.waitFor(() => expect(read).toHaveResolved())
-    expect(suggest).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(suggest).toHaveBeenCalledExactlyOnceWith([]))
     expect(youtrack.receivedQueries).toEqual([])
     expect(reportError).not.toHaveBeenCalled()
   }
 )
 
-test("keeps the settings from pages before it moves the synced settings here", async () => {
+test("keeps the settings from pages, then moves the synced settings here, then into the list", async () => {
   const keepFromPages = vi.spyOn(SettingsStore, "keepFromPages")
   const moveOutOfSync = vi.spyOn(SettingsStore, "moveOutOfSync")
+  const moveIntoList = vi.spyOn(SettingsStore, "moveIntoList")
 
   background.main()
 
-  await vi.waitFor(() => expect(moveOutOfSync).toHaveResolved())
+  await vi.waitFor(() => expect(moveIntoList).toHaveResolved())
   expect(keepFromPages).toHaveBeenCalledBefore(moveOutOfSync)
+  expect(moveOutOfSync).toHaveBeenCalledBefore(moveIntoList)
 })
 
 test("moves no synced settings here that it cannot keep from pages", async () => {
@@ -325,7 +332,9 @@ test("tells the pages that the settings changed", async () => {
   SettingsChange.listen(onChange)
   background.main()
 
-  await SettingsStore.save({ youtrackToken: "second-token" })
+  await SettingsStore.save(
+    new SavedYoutracks([{ origin: BASE_URL, youtrackToken: "second-token" }])
+  )
 
   await vi.waitFor(() => expect(onChange).toHaveBeenCalledOnce())
 })

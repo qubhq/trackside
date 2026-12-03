@@ -3,6 +3,7 @@ import Link from "@jetbrains/ring-ui-built/components/link/link"
 
 import type { PageFailure } from "~/utils/page_failures/page_failure"
 import type { PageFailureRecord } from "~/utils/page_failures/page_failure_store"
+import { BaseURL } from "~/utils/youtrack_api/base_url"
 
 import { bugReportURL } from "./bug_report_url"
 
@@ -41,8 +42,8 @@ function PageFailureAdvice({
   if (failure === "login_rejected") {
     return (
       <>
-        Log in to YouTrack again, or save a token for {new URL(origin).host} in{" "}
-        {settingsLink}.
+        Log in to YouTrack again, or save a token for {new BaseURL(origin).host}{" "}
+        in {settingsLink}.
       </>
     )
   }

@@ -6,6 +6,7 @@ import { ISSUE_REQUEST } from "~/utils/page_requests/issue_request"
 import { LATEST_STATE_CHANGE_REQUEST } from "~/utils/page_requests/latest_state_change_request"
 import { SUBTASKS_REQUEST } from "~/utils/page_requests/subtasks_request"
 import { UNCATEGORIZED_CARDS_REQUEST } from "~/utils/page_requests/uncategorized_cards_request"
+import { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 import { SettingsStore } from "~/utils/settings/settings_store"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 
@@ -38,7 +39,9 @@ beforeEach(async () => {
     }
   })
   vi.stubGlobal("fetch", youtrack.fetch)
-  await SettingsStore.save({ baseURL: BASE_URL, youtrackToken: "first-token" })
+  await SettingsStore.save(
+    new SavedYoutracks([{ origin: BASE_URL, youtrackToken: "first-token" }])
+  )
   FakePageLogin.signIn("page-token", { expiresIn: 0 })
   FakeMessages.sendFrom(BASE_URL)
   new PageRequests(onError).listen()
@@ -74,23 +77,32 @@ test.each(
 
     await expect(
       request.send(PAGE_BASE_URL, { issueId: "PROJ-1" })
-    ).rejects.toThrow("The settings do not connect")
+    ).rejects.toThrow("No token is saved")
     expect(fetch).not.toHaveBeenCalled()
     expect(onError).not.toHaveBeenCalled()
   }
 )
 
-test.each([{ baseURL: "" }, { youtrackToken: "" }])(
-  "requests nothing with the settings %j",
-  async (settings) => {
-    await SettingsStore.save(settings)
+test.each([
+  ["no YouTrack is saved", new SavedYoutracks()],
+  [
+    "its YouTrack has no token",
+    new SavedYoutracks([{ origin: BASE_URL, youtrackToken: "" }])
+  ],
+  [
+    "only another YouTrack has a token",
+    new SavedYoutracks([
+      { origin: "https://second.youtrack.cloud", youtrackToken: "first-token" }
+    ])
+  ]
+])("requests nothing when %s", async (_, youtracks) => {
+  await SettingsStore.save(youtracks)
 
-    await expect(
-      ISSUE_REQUEST.send(PAGE_BASE_URL, { issueId: "PROJ-1" })
-    ).rejects.toThrow("The settings do not connect")
-    expect(youtrack.receivedRequests).toEqual([])
-  }
-)
+  await expect(
+    ISSUE_REQUEST.send(PAGE_BASE_URL, { issueId: "PROJ-1" })
+  ).rejects.toThrow("No token is saved")
+  expect(youtrack.receivedRequests).toEqual([])
+})
 
 test.each(["..", ".", "", "../users", "PROJ-1/..", "PROJ", "PROJ 1-1"])(
   "requests nothing for %j, which is no issue",
@@ -140,7 +152,7 @@ test("requests no uncategorized cards for a page of another YouTrack", async () 
 
   await expect(
     UNCATEGORIZED_CARDS_REQUEST.send(PAGE_BASE_URL, BOARD)
-  ).rejects.toThrow("The settings do not connect")
+  ).rejects.toThrow("No token is saved")
   expect(youtrack.receivedBoardRequests).toEqual([])
 })
 

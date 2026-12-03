@@ -29,7 +29,7 @@ MORE THAT SAVES YOU CLICKS
 • Turn every feature on and off, place by place.
 
 NOTHING TO SET UP
-Trackside uses your login in YouTrack. Only the address bar needs a permanent token with the scope YouTrack, which you enter in the popup. Trackside works with YouTrack Cloud, whose address ends in .youtrack.cloud.
+Trackside uses your login in YouTrack. Only the address bar needs a permanent token with the scope YouTrack, which you enter in the popup, for each YouTrack you use. Trackside works with YouTrack Cloud, whose address ends in .youtrack.cloud.
 
 PRIVATE BY DESIGN
 Nothing is sent to us. There is no server of ours, no analytics and no tracking. Trackside requests issues from your YouTrack only, and changes nothing there.
@@ -67,13 +67,13 @@ Trackside shows facts about YouTrack issues on the pages of YouTrack Cloud: thei
 **Why `storage` is needed.**
 
 ```text
-To keep the address of the user's YouTrack and the permanent token that the user enters in the popup, which features are on, which boards are collapsed, and which open page of YouTrack could not request its facts. The address and the token are in local storage, which content scripts cannot read.
+To keep the addresses of the user's YouTracks and the permanent tokens that the user enters in the popup, which features are on, which boards are collapsed, and which open page of YouTrack could not request its facts. The addresses and the tokens are in local storage, which content scripts cannot read.
 ```
 
 **Why `https://*.youtrack.cloud/*` is needed.**
 
 ```text
-Every YouTrack Cloud has its own address under youtrack.cloud. The content script shows the facts on its pages, and requests them from the REST API of the same YouTrack with the login of the page. The service worker requests issues with the user's permanent token only from the address that the user entered.
+Every YouTrack Cloud has its own address under youtrack.cloud. The content script shows the facts on its pages, and requests them from the REST API of the same YouTrack with the login of the page. The service worker sends each permanent token of the user only to the address that the user entered with it.
 ```
 
 **Remote code.** No, I am not using remote code.
@@ -94,7 +94,7 @@ The reviewers get everything ready: **Username** `reviewer` and **Password** its
 1. Open https://trackside-review.youtrack.cloud/agiles/218-1 and log in with the account above.
 2. The board shows facts on its swimlanes and cards.
 3. Open SHOP-2: its linked issues show them too.
-4. Click the Trackside icon, choose Settings, paste the token below and click Save. The popup says Connected.
+4. Click the Trackside icon, choose Settings and Add YouTrack, paste the token below and click Save. The popup says Connected.
 5. Type yt, a space and SHOP-2 in the address bar.
 Token: <the permanent token of reviewer>
 ```

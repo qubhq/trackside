@@ -10,6 +10,7 @@ import { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { PageFailureStore } from "~/utils/page_failures/page_failure_store"
 import { ISSUE_REQUEST } from "~/utils/page_requests/issue_request"
+import { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { FakeMessages } from "../../../support/fake_messages"
@@ -21,7 +22,9 @@ import "@jetbrains/ring-ui-built/components/style.css"
 
 const BASE_URL = "https://first.youtrack.cloud"
 
-const SETTINGS = { baseURL: `${BASE_URL}/`, youtrackToken: "first-token" }
+const SAVED_YOUTRACKS = new SavedYoutracks([
+  { origin: BASE_URL, youtrackToken: "first-token" }
+])
 
 const DAY_MS = 24 * 60 * 60_000
 const TWELVE_DAYS_AGO = Date.now() - 12 * DAY_MS
@@ -113,7 +116,7 @@ let youtrack: FakeYoutrack
 beforeEach(async () => {
   youtrack = new FakeYoutrack(BASE_URL, ISSUES)
   vi.stubGlobal("fetch", youtrack.fetch)
-  await SettingsStore.save(SETTINGS)
+  await SettingsStore.save(SAVED_YOUTRACKS)
   FakeServiceWorker.start(BASE_URL)
   await switchTimeInState(false)
 })
@@ -565,21 +568,13 @@ test("shows the badges with the saved token when YouTrack rejects the login of t
   ])
 })
 
-test("shows the badges with the saved token of a page that was pasted as the base URL", async () => {
-  rejectPageLogin()
-  await SettingsStore.save({
-    baseURL: `${BASE_URL}/youtrack/agiles/1-2/current`
-  })
-  addSwimlane("PROJ-1")
-
-  renderBadges()
-
-  await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
-})
-
 test("shows no badges when YouTrack rejects the login of the page and the token is of another YouTrack", async () => {
   rejectPageLogin()
-  await SettingsStore.save({ baseURL: "https://second.youtrack.cloud" })
+  await SettingsStore.save(
+    new SavedYoutracks([
+      { origin: "https://second.youtrack.cloud", youtrackToken: "first-token" }
+    ])
+  )
   const send = vi.spyOn(ISSUE_REQUEST, "send")
   addSwimlane("PROJ-1")
 
@@ -606,7 +601,7 @@ test("reports that YouTrack takes neither the login of the page nor a token, and
       record: { origin: BASE_URL, failure: "login_rejected" }
     }
   ])
-  await SettingsStore.save(SETTINGS)
+  await SettingsStore.save(SAVED_YOUTRACKS)
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
   await expect.poll(storedFailures).toEqual([])
 })
@@ -633,7 +628,9 @@ test("requests the issue again with the new token, and shows each badge once, af
   renderBadges()
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
 
-  await SettingsStore.save({ ...SETTINGS, youtrackToken: "second-token" })
+  await SettingsStore.save(
+    new SavedYoutracks([{ origin: BASE_URL, youtrackToken: "second-token" }])
+  )
 
   await vi.waitFor(() =>
     expect(youtrack.receivedRequests.slice(2)).toEqual([
@@ -742,7 +739,9 @@ test("removes the badges after the token is cleared while YouTrack rejects the l
   renderBadges()
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
 
-  await SettingsStore.save({ ...SETTINGS, youtrackToken: "" })
+  await SettingsStore.save(
+    new SavedYoutracks([{ origin: BASE_URL, youtrackToken: "" }])
+  )
 
   await expect.poll(badgeLabels).toEqual([])
 })

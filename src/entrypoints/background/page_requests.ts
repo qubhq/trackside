@@ -4,7 +4,6 @@ import { PageNotConnectedError } from "~/utils/page_requests/page_not_connected_
 import type { PageRequest } from "~/utils/page_requests/page_request"
 import { SUBTASKS_REQUEST } from "~/utils/page_requests/subtasks_request"
 import { UNCATEGORIZED_CARDS_REQUEST } from "~/utils/page_requests/uncategorized_cards_request"
-import { areSettingsForOrigin } from "~/utils/settings/are_settings_for_origin"
 import { SettingsStore } from "~/utils/settings/settings_store"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
@@ -34,14 +33,12 @@ export class PageRequests {
   }
 
   private async clientForPage(pageOrigin: string) {
-    const settings = await SettingsStore.read()
-    if (!areSettingsForOrigin(settings, pageOrigin)) {
-      throw new PageNotConnectedError(pageOrigin)
-    }
+    const youtrack = (await SettingsStore.read()).of(pageOrigin)
+    if (!youtrack?.youtrackToken) throw new PageNotConnectedError(pageOrigin)
 
     return new YoutrackClient(
-      new BaseURL(settings.baseURL),
-      settings.youtrackToken
+      new BaseURL(youtrack.origin),
+      youtrack.youtrackToken
     )
   }
 }

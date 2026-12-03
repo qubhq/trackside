@@ -1,23 +1,36 @@
 import { beforeEach, expect, test, vi } from "vitest"
 
 import { AddressBarSearch } from "~/entrypoints/background/address_bar_search"
+import { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 
 import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
-const SETTINGS = { baseURL: BASE_URL, youtrackToken: "first-token" }
+const SECOND_URL = "https://second.youtrack.cloud"
+const FIRST = { origin: BASE_URL, youtrackToken: "first-token" }
+const SECOND = { origin: SECOND_URL, youtrackToken: "second-token" }
+const USER = { fullName: "First User", avatarUrl: "/hub/avatar/1" }
 
-const search = new AddressBarSearch(SETTINGS)
+const reportSearchError = vi.fn<(error: unknown) => void>()
+const search = new AddressBarSearch(
+  new SavedYoutracks([FIRST]),
+  reportSearchError
+)
 
 let youtrack: FakeYoutrack
+let secondYoutrack: FakeYoutrack
 
 beforeEach(() => {
+  reportSearchError.mockReset()
   youtrack = new FakeYoutrack(BASE_URL, {})
-  youtrack.addUser("first-token", {
-    fullName: "First User",
-    avatarUrl: "/hub/avatar/1"
-  })
-  vi.stubGlobal("fetch", youtrack.fetch)
+  youtrack.addUser("first-token", USER)
+  secondYoutrack = new FakeYoutrack(SECOND_URL, {})
+  secondYoutrack.addUser("second-token", USER)
+  vi.stubGlobal("fetch", (input: URL, init: RequestInit) =>
+    input.origin === SECOND_URL
+      ? secondYoutrack.fetch(input, init)
+      : youtrack.fetch(input, init)
+  )
 })
 
 test("suggests the issues that the text finds", async () => {
@@ -33,15 +46,67 @@ test("suggests the issues that the text finds", async () => {
 })
 
 test("suggests at most five issues", async () => {
-  youtrack.addSearch(
-    "words",
-    Array.from({ length: 8 }, (_, index) => ({
-      idReadable: `PROJ-${index}`,
-      summary: null
-    }))
-  )
+  youtrack.addSearch("words", foundIssues("PROJ", 8))
 
   expect(await search.suggestions("words")).toHaveLength(5)
+})
+
+test("suggests the issues of every YouTrack with a token in turn, each named by its YouTrack, and opened there", async () => {
+  youtrack.addSearch("words", foundIssues("FIRST", 4))
+  secondYoutrack.addSearch("words", foundIssues("SECOND", 2))
+  const youtracks = new SavedYoutracks([
+    FIRST,
+    { origin: "https://third.youtrack.cloud", youtrackToken: "" },
+    SECOND
+  ])
+
+  const suggestions = await new AddressBarSearch(
+    youtracks,
+    reportSearchError
+  ).suggestions("words")
+
+  expect(suggestions).toEqual([
+    {
+      content: "FIRST-0",
+      description: "<url>FIRST-0</url> <dim>first.youtrack.cloud</dim>"
+    },
+    {
+      content: "SECOND-0 second.youtrack.cloud",
+      description: "<url>SECOND-0</url> <dim>second.youtrack.cloud</dim>"
+    },
+    {
+      content: "FIRST-1",
+      description: "<url>FIRST-1</url> <dim>first.youtrack.cloud</dim>"
+    },
+    {
+      content: "SECOND-1 second.youtrack.cloud",
+      description: "<url>SECOND-1</url> <dim>second.youtrack.cloud</dim>"
+    },
+    {
+      content: "FIRST-2",
+      description: "<url>FIRST-2</url> <dim>first.youtrack.cloud</dim>"
+    }
+  ])
+})
+
+test("reports a search that fails, and suggests the issues of the other YouTracks", async () => {
+  secondYoutrack.addSearch("words", foundIssues("SECOND", 1))
+  const youtracks = new SavedYoutracks([
+    { ...FIRST, youtrackToken: "rejected-token" },
+    SECOND
+  ])
+
+  const suggestions = await new AddressBarSearch(
+    youtracks,
+    reportSearchError
+  ).suggestions("words")
+
+  expect(suggestions.map(({ content }) => content)).toEqual([
+    "SECOND-0 second.youtrack.cloud"
+  ])
+  expect(reportSearchError).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ name: "TokenRejectedError" })
+  )
 })
 
 test("escapes a summary for the XML of a suggestion", async () => {
@@ -64,21 +129,11 @@ test.each(["", "   "])(
   }
 )
 
-test("suggests nothing for a query that is not finished", async () => {
+test("suggests nothing, and reports nothing, for a query that is not finished", async () => {
   youtrack.addInvalidQuery("state: Op")
 
   expect(await search.suggestions("state: Op")).toEqual([])
-})
-
-test("rejects when a search fails", async () => {
-  const otherSearch = new AddressBarSearch({
-    ...SETTINGS,
-    youtrackToken: "other-token"
-  })
-
-  await expect(otherSearch.suggestions("words")).rejects.toMatchObject({
-    name: "TokenRejectedError"
-  })
+  expect(reportSearchError).not.toHaveBeenCalled()
 })
 
 test.each([
@@ -89,7 +144,35 @@ test.each([
   ["fix PROJ-1", `${BASE_URL}/issues?q=fix+PROJ-1`],
   ["PROJ-", `${BASE_URL}/issues?q=PROJ-`],
   ["1131", `${BASE_URL}/issues?q=1131`],
-  ["-1", `${BASE_URL}/issues?q=-1`]
+  ["-1", `${BASE_URL}/issues?q=-1`],
+  ["PROJ-1 second.youtrack.cloud", `${SECOND_URL}/issue/PROJ-1`],
+  [
+    "PROJ-1 other.youtrack.cloud",
+    `${BASE_URL}/issues?q=PROJ-1+other.youtrack.cloud`
+  ],
+  [
+    "words second.youtrack.cloud",
+    `${BASE_URL}/issues?q=words+second.youtrack.cloud`
+  ]
 ])("opens %j at %s", (text, address) => {
-  expect(search.pageURL(text).href).toBe(address)
+  const youtracks = new SavedYoutracks([FIRST, SECOND])
+
+  expect(
+    new AddressBarSearch(youtracks, reportSearchError).pageURL(text)?.href
+  ).toBe(address)
 })
+
+test("opens nothing while no YouTrack is saved", () => {
+  expect(
+    new AddressBarSearch(new SavedYoutracks(), reportSearchError).pageURL(
+      "PROJ-1"
+    )
+  ).toBeNull()
+})
+
+function foundIssues(project: string, count: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    idReadable: `${project}-${index}`,
+    summary: null
+  }))
+}

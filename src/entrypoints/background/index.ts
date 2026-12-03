@@ -3,10 +3,8 @@ import { defineBackground } from "wxt/utils/define-background"
 
 import { ConnectionCheckRequest } from "~/utils/connection/connection_check_request"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
-import { areSettingsComplete } from "~/utils/settings/are_settings_complete"
 import { SettingsChange } from "~/utils/settings/settings_change"
 import { SettingsStore } from "~/utils/settings/settings_store"
-import { BaseURL } from "~/utils/youtrack_api/base_url"
 import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
 
 import { AddressBarSearch } from "./address_bar_search"
@@ -41,7 +39,9 @@ function listenToAddressBar(reportRequestError: (error: unknown) => void) {
     latestText = text
     setTimeout(() => {
       if (text === latestText) {
-        suggestIssues(text, suggest).catch(reportRequestError)
+        suggestIssues(text, suggest, reportRequestError).catch(
+          reportRequestError
+        )
       }
     }, PAUSE_IN_TYPING_MS)
   })
@@ -70,33 +70,32 @@ function listenToSettings() {
 async function prepareSettings() {
   await SettingsStore.keepFromPages()
   await SettingsStore.moveOutOfSync()
+  await SettingsStore.moveIntoList()
 }
 
 async function suggestIssues(
   text: string,
-  suggest: (suggestions: Browser.omnibox.SuggestResult[]) => void
+  suggest: (suggestions: Browser.omnibox.SuggestResult[]) => void,
+  reportRequestError: (error: unknown) => void
 ) {
-  const settings = await SettingsStore.read()
+  const youtracks = await SettingsStore.read()
   const featureSwitches = await FeatureSwitchesStore.read()
-  const canSearch =
-    featureSwitches.isOn("address_bar_search") && areSettingsComplete(settings)
-  if (!canSearch) return
+  if (!featureSwitches.isOn("address_bar_search")) return
 
-  suggest(await new AddressBarSearch(settings).suggestions(text))
+  const search = new AddressBarSearch(youtracks, reportRequestError)
+  suggest(await search.suggestions(text))
 }
 
 async function openPage(
   text: string,
   disposition: `${Browser.omnibox.OnInputEnteredDisposition}`
 ) {
-  const settings = await SettingsStore.read()
+  const youtracks = await SettingsStore.read()
   const featureSwitches = await FeatureSwitchesStore.read()
-  const canOpen =
-    featureSwitches.isOn("address_bar_search") &&
-    BaseURL.canParse(settings.baseURL)
-  const url = canOpen
-    ? new AddressBarSearch(settings).pageURL(text).href
-    : browser.runtime.getURL("/popup.html")
+  const pageURL = featureSwitches.isOn("address_bar_search")
+    ? new AddressBarSearch(youtracks, reportError).pageURL(text)
+    : null
+  const url = pageURL?.href ?? browser.runtime.getURL("/popup.html")
 
   switch (disposition) {
     case "currentTab":

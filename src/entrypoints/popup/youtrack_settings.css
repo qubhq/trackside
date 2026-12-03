@@ -1,0 +1,23 @@
+.youtracks {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ring-unit) * 2);
+  padding: calc(var(--ring-unit) * 2);
+}
+
+.youtrack-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ring-unit);
+}
+
+.youtrack-card-lines {
+  display: flex;
+  flex-direction: column;
+}
+
+.youtrack-card-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--ring-unit);
+}

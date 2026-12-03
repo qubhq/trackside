@@ -100,13 +100,13 @@ bin/mise exec -- pnpm build
 
 There is nothing to set up. Open a YouTrack where you are logged in, and Trackside shows what you may see there.
 
-The address bar needs a permanent token:
+To search from the address bar, add your YouTrack:
 
-1. Open your YouTrack, click the icon of Trackside and choose **Settings**. The popup already has the address.
-2. Follow the link to **Account Security**, and create a permanent token with the scope **YouTrack**.
+1. Open your YouTrack, click the icon of Trackside, choose **Settings** and then **Add YouTrack**. The popup already has the address.
+2. Follow the link to **Account Security**, and create a permanent token with the scope **YouTrack**. Without a token, the address bar opens issues but suggests none.
 3. Enter the token and choose **Save**. The popup says **Connected** with your name.
 
-The token also stands in on the pages of that YouTrack when YouTrack does not take your login there.
+Add as many YouTracks as you use. The address bar opens issues in the first one, which **Make default** changes, and suggests them from every one with a token. A token also stands in on the pages of its YouTrack when YouTrack does not take your login there.
 
 Trackside needs a YouTrack Cloud whose address ends in `.youtrack.cloud`. YouTrack Server is not supported.
 

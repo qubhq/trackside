@@ -6,14 +6,15 @@ import { browser } from "wxt/browser"
 
 import type { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
+import type { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { ErrorMessage } from "./error_message"
 import { OpenYoutrack } from "./open_youtrack"
 import { PopupPages } from "./popup_pages"
-import type { SettingsDraft } from "./settings_draft"
-import { SettingsDraftStore } from "./settings_draft_store"
 import type { OpenYoutrackTab } from "./types"
+import type { YoutrackDraft } from "./youtrack_draft"
+import { YoutrackDraftStore } from "./youtrack_draft_store"
 
 import "./popup.css"
 
@@ -21,7 +22,8 @@ type Read =
   | { status: "pending" | "failed" }
   | {
       status: "succeeded"
-      draft: SettingsDraft
+      youtracks: SavedYoutracks
+      draft: YoutrackDraft | null
       featureSwitches: FeatureSwitches
       openYoutrack: OpenYoutrackTab | null
     }
@@ -30,12 +32,18 @@ export function Popup() {
   const [read, setRead] = useState<Read>({ status: "pending" })
   useEffect(() => {
     Promise.all([
-      readDraft(),
+      readYoutracks(),
       FeatureSwitchesStore.read(),
       readOpenYoutrack()
     ]).then(
-      ([draft, featureSwitches, openYoutrack]) =>
-        setRead({ status: "succeeded", draft, featureSwitches, openYoutrack }),
+      ([{ youtracks, draft }, featureSwitches, openYoutrack]) =>
+        setRead({
+          status: "succeeded",
+          youtracks,
+          draft,
+          featureSwitches,
+          openYoutrack
+        }),
       (error: unknown) => {
         reportError(error)
         setRead({ status: "failed" })
@@ -51,6 +59,7 @@ export function Popup() {
       </header>
       {read.status === "succeeded" ? (
         <PopupPages
+          storedYoutracks={read.youtracks}
           storedDraft={read.draft}
           storedFeatureSwitches={read.featureSwitches}
           openYoutrack={read.openYoutrack}
@@ -70,8 +79,9 @@ export function Popup() {
   )
 }
 
-async function readDraft() {
-  return SettingsDraftStore.read(await SettingsStore.read())
+async function readYoutracks() {
+  const youtracks = await SettingsStore.read()
+  return { youtracks, draft: await YoutrackDraftStore.read(youtracks) }
 }
 
 async function readOpenYoutrack() {

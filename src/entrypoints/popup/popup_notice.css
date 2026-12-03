@@ -1,7 +1,7 @@
-.settings-draft-connection {
+.popup-notice {
   display: block;
 }
 
-.settings-draft-connection > * {
+.popup-notice > * {
   padding-inline: calc(var(--ring-unit) * 2);
 }

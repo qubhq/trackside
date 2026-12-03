@@ -3,13 +3,17 @@ import { browser } from "wxt/browser"
 
 import { ConnectionCheck } from "~/entrypoints/background/connection_check"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
+import { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
 const NAME = "First extension"
-const SETTINGS = { baseURL: BASE_URL, youtrackToken: "first-token" }
+const SECOND_URL = "https://second.youtrack.cloud"
+const SAVED_YOUTRACKS = new SavedYoutracks([
+  { origin: BASE_URL, youtrackToken: "first-token" }
+])
 const USER = { fullName: "First User", avatarUrl: "/hub/avatar/1" }
 
 let connectionCheck: ConnectionCheck
@@ -23,7 +27,7 @@ beforeEach(async () => {
   })
   youtrack = new FakeYoutrack(BASE_URL, {})
   vi.stubGlobal("fetch", vi.fn(youtrack.fetch))
-  await SettingsStore.save(SETTINGS)
+  await SettingsStore.save(SAVED_YOUTRACKS)
   connectionCheck = new ConnectionCheck()
 })
 
@@ -32,7 +36,7 @@ test("shows on the icon that the token is rejected", async () => {
 
   expect(await icon()).toEqual({
     text: "!",
-    title: `${NAME}: YouTrack rejected the token`
+    title: `${NAME}: YouTrack rejected the token of first.youtrack.cloud`
   })
 })
 
@@ -41,7 +45,9 @@ test("shows the error on the icon in the error color of YouTrack", async () => {
 
   await connectionCheck.run()
 
-  expect(setColor).toHaveBeenCalledWith({ color: "#cc3645" })
+  expect(setColor).toHaveBeenCalledWith(
+    expect.objectContaining({ color: "#cc3645" })
+  )
 })
 
 test("shows on the icon that there is no YouTrack at the address", async () => {
@@ -74,8 +80,11 @@ test("shows nothing on the icon once the settings connect again", async () => {
 
 test.each([
   [
-    "the settings are not complete",
-    () => SettingsStore.save({ youtrackToken: "" })
+    "no YouTrack has a token",
+    () =>
+      SettingsStore.save(
+        new SavedYoutracks([{ origin: BASE_URL, youtrackToken: "" }])
+      )
   ],
   [
     "the feature is turned off",
@@ -111,6 +120,50 @@ test.each([
   await expect(connectionCheck.run()).rejects.toBeInstanceOf(Error)
 
   expect((await icon()).text).toBe("!")
+})
+
+test("shows the rejected token of any YouTrack, and names it", async () => {
+  const second = new FakeYoutrack(SECOND_URL, {})
+  youtrack.addUser("first-token", USER)
+  vi.stubGlobal("fetch", (input: URL, init: RequestInit) =>
+    input.origin === SECOND_URL
+      ? second.fetch(input, init)
+      : youtrack.fetch(input, init)
+  )
+  await SettingsStore.save(
+    new SavedYoutracks([
+      { origin: BASE_URL, youtrackToken: "first-token" },
+      { origin: SECOND_URL, youtrackToken: "second-token" }
+    ])
+  )
+
+  await connectionCheck.run()
+
+  expect(await icon()).toEqual({
+    text: "!",
+    title: `${NAME}: YouTrack rejected the token of second.youtrack.cloud`
+  })
+})
+
+test("shows a rejected token although another YouTrack cannot be reached", async () => {
+  vi.stubGlobal("fetch", (input: URL, init: RequestInit) =>
+    input.origin === SECOND_URL
+      ? Promise.reject(new TypeError("Failed to fetch"))
+      : youtrack.fetch(input, init)
+  )
+  await SettingsStore.save(
+    new SavedYoutracks([
+      { origin: SECOND_URL, youtrackToken: "second-token" },
+      { origin: BASE_URL, youtrackToken: "first-token" }
+    ])
+  )
+
+  await connectionCheck.run()
+
+  expect(await icon()).toEqual({
+    text: "!",
+    title: `${NAME}: YouTrack rejected the token of first.youtrack.cloud`
+  })
 })
 
 test("shows the outcome of the latest check, whichever ends last", async () => {

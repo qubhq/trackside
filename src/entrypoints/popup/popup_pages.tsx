@@ -6,16 +6,18 @@ import { startTransition, useState } from "react"
 import type { FeatureId } from "~/utils/features/feature_groups"
 import type { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
+import type { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 
 import { Credit } from "./credit"
 import { FactMatrix } from "./fact_matrix"
 import { FeatureSwitchList } from "./feature_switch_list"
-import type { SettingsDraft } from "./settings_draft"
-import { SettingsDraftConnection } from "./settings_draft_connection"
-import { SettingsDraftForm } from "./settings_draft_form"
+import { PopupNotice } from "./popup_notice"
 import type { OpenYoutrackTab } from "./types"
 import { usePageFailure } from "./use_page_failure"
-import { useSettingsDraft } from "./use_settings_draft"
+import { useYoutrackConnections } from "./use_youtrack_connections"
+import { useYoutrackSettings } from "./use_youtrack_settings"
+import type { YoutrackDraft } from "./youtrack_draft"
+import { YoutrackSettings } from "./youtrack_settings"
 
 import "./popup_pages.css"
 
@@ -28,32 +30,23 @@ const PAGE_NAMES = {
 type Page = keyof typeof PAGE_NAMES
 
 type PopupPagesProps = {
-  storedDraft: SettingsDraft
+  storedYoutracks: SavedYoutracks
+  storedDraft: YoutrackDraft | null
   storedFeatureSwitches: FeatureSwitches
   openYoutrack: OpenYoutrackTab | null
 }
 
 export function PopupPages({
+  storedYoutracks,
   storedDraft,
   storedFeatureSwitches,
   openYoutrack
 }: PopupPagesProps) {
-  const openYoutrackOrigin = openYoutrack?.origin ?? null
-  const initialPage = firstPage(storedDraft)
-  const [page, setPage] = useState(initialPage)
-  const { draft, save, saveDraft, changeSetting, fillOpenYoutrack } =
-    useSettingsDraft(
-      initialPage === "settings"
-        ? storedDraft.withOpenYoutrack(openYoutrackOrigin)
-        : storedDraft
-    )
+  const [page, setPage] = useState<Page>(storedDraft ? "settings" : "issues")
+  const settings = useYoutrackSettings(storedYoutracks, storedDraft)
+  const connectionOf = useYoutrackConnections(settings.youtracks)
   const [featureSwitches, setFeatureSwitches] = useState(storedFeatureSwitches)
   const pageFailure = usePageFailure(openYoutrack)
-
-  const openPage = (openedPage: Page) => {
-    if (openedPage === "settings") fillOpenYoutrack(openYoutrackOrigin)
-    setPage(openedPage)
-  }
 
   const saveFeatureSwitch = async (id: FeatureId, isOn: boolean) => {
     await FeatureSwitchesStore.save(id, isOn)
@@ -64,9 +57,9 @@ export function PopupPages({
   return (
     <>
       <ButtonGroup className="popup-page-buttons">
-        <PageButton page="issues" openPage={page} onOpen={openPage} />
-        <PageButton page="behavior" openPage={page} onOpen={openPage} />
-        <PageButton page="settings" openPage={page} onOpen={openPage} />
+        <PageButton page="issues" openPage={page} onOpen={setPage} />
+        <PageButton page="behavior" openPage={page} onOpen={setPage} />
+        <PageButton page="settings" openPage={page} onOpen={setPage} />
       </ButtonGroup>
       <ScrollableSection>
         {page === "issues" && (
@@ -83,21 +76,20 @@ export function PopupPages({
         )}
         {page === "settings" && (
           <>
-            <SettingsDraftForm
-              draft={draft}
-              save={save}
-              saveDraft={saveDraft}
-              changeSetting={changeSetting}
+            <YoutrackSettings
+              settings={settings}
+              connectionOf={connectionOf}
+              openYoutrackOrigin={openYoutrack?.origin ?? null}
             />
             <Credit />
           </>
         )}
       </ScrollableSection>
-      <SettingsDraftConnection
-        draft={draft}
-        save={save}
+      <PopupNotice
         pageFailure={pageFailure}
-        openSettings={() => openPage("settings")}
+        youtracks={settings.youtracks}
+        connectionOf={connectionOf}
+        openSettings={() => setPage("settings")}
       />
     </>
   )
@@ -117,8 +109,4 @@ function PageButton({ page, openPage, onOpen }: PageButtonProps) {
       {PAGE_NAMES[page]}
     </Button>
   )
-}
-
-function firstPage({ hasChanges }: SettingsDraft): Page {
-  return hasChanges ? "settings" : "issues"
 }

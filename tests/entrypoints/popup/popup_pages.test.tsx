@@ -5,17 +5,17 @@ import { type Locator, page, userEvent } from "vitest/browser"
 import { browser } from "wxt/browser"
 
 import { PopupPages } from "~/entrypoints/popup/popup_pages"
-import { SettingsDraft } from "~/entrypoints/popup/settings_draft"
 import { FACT_IDS, FACTS } from "~/utils/features/facts"
 import { FEATURE_GROUPS, type FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
+import { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { FakeYoutrack } from "../../support/fake_youtrack"
 
-const STORED_SETTINGS = {
-  baseURL: "https://first.youtrack.cloud",
+const SAVED_YOUTRACK = {
+  origin: "https://first.youtrack.cloud",
   youtrackToken: "first-token"
 }
 
@@ -30,8 +30,6 @@ const MANIFEST = {
 const issuesButton = page.getByRole("button", { name: "Issues" })
 const behaviorButton = page.getByRole("button", { name: "Behavior" })
 const settingsButton = page.getByRole("button", { name: "Settings" })
-const connection = page.getByRole("status", { name: "Connection" })
-const tokenInput = page.getByLabelText("Permanent token")
 const swimlaneState = factSwitch("State", "Board swimlanes")
 const swimlanePriority = factSwitch("Priority", "Board swimlanes")
 const swimlaneBlocked = factSwitch("Blocked", "Board swimlanes")
@@ -61,14 +59,14 @@ const otherFeatures = groups
 let root: Root
 
 beforeEach(async () => {
-  const youtrack = new FakeYoutrack(STORED_SETTINGS.baseURL, {})
-  youtrack.addUser(STORED_SETTINGS.youtrackToken, {
+  const youtrack = new FakeYoutrack(SAVED_YOUTRACK.origin, {})
+  youtrack.addUser(SAVED_YOUTRACK.youtrackToken, {
     fullName: "First user",
     avatarUrl: "/avatar/1"
   })
   vi.stubGlobal("fetch", youtrack.fetch)
   vi.spyOn(browser.runtime, "getManifest").mockReturnValue(MANIFEST)
-  await SettingsStore.save(STORED_SETTINGS)
+  await SettingsStore.save(new SavedYoutracks([SAVED_YOUTRACK]))
 })
 
 afterEach(() => {
@@ -364,34 +362,18 @@ test("shows a feature as it was turned after another page was open", async () =>
   await expect.element(swimlaneState).not.toBeChecked()
 })
 
-test("keeps the typed settings while another page is open", async () => {
+test("keeps what was typed while another page is open", async () => {
   openPages()
   await settingsButton.click()
-  await userEvent.fill(tokenInput, "typed")
+  await page.getByRole("button", { name: "Add YouTrack" }).click()
+  await userEvent.fill(page.getByLabelText("YouTrack address"), "typed")
   await issuesButton.click()
 
   await settingsButton.click()
-
-  await expect.element(tokenInput).toHaveValue("typed")
-})
-
-test("shows the connection of the stored settings beside the features", async () => {
-  openPages()
-
-  await expect.element(swimlaneState).toBeVisible()
-  await expect.element(connection).toHaveTextContent("Connected as First user.")
-})
-
-test("shows beside the features that the settings have changes to save", async () => {
-  openPages()
-  await settingsButton.click()
-  await userEvent.fill(tokenInput, "typed")
-
-  await issuesButton.click()
 
   await expect
-    .element(connection)
-    .toHaveTextContent("Save the settings to check the connection.")
+    .element(page.getByLabelText("YouTrack address"))
+    .toHaveValue("typed")
 })
 
 test("shows who made the extension below the settings only", async () => {
@@ -410,7 +392,8 @@ function openPages(storedFeatureSwitches = new FeatureSwitches()) {
   root = createRoot(container)
   root.render(
     <PopupPages
-      storedDraft={new SettingsDraft(STORED_SETTINGS)}
+      storedYoutracks={new SavedYoutracks([SAVED_YOUTRACK])}
+      storedDraft={null}
       storedFeatureSwitches={storedFeatureSwitches}
       openYoutrack={null}
     />

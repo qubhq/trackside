@@ -1,9 +1,8 @@
 import { browser } from "wxt/browser"
 
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
-import { areSettingsComplete } from "~/utils/settings/are_settings_complete"
+import type { SavedYoutrack } from "~/utils/settings/saved_youtrack"
 import { SettingsStore } from "~/utils/settings/settings_store"
-import type { Settings } from "~/utils/settings/types"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
@@ -12,8 +11,6 @@ import { YoutrackNotFoundError } from "~/utils/youtrack_api/youtrack_not_found_e
 import { ErrorBadge } from "./error_badge"
 
 const REQUESTS_TOGETHER_MS = 200
-
-type ConnectionError = TokenRejectedError | YoutrackNotFoundError
 
 export class ConnectionCheck {
   private latestRun = 0
@@ -29,49 +26,52 @@ export class ConnectionCheck {
   async run() {
     this.latestRun += 1
     const run = this.latestRun
-    const connectionError = await this.connectionError()
+    const errorMessage = await this.connectionErrorMessage()
 
-    if (run === this.latestRun) await this.showOnIcon(connectionError)
+    if (run === this.latestRun) await this.showOnIcon(errorMessage)
   }
 
-  private async connectionError() {
-    const settings = await SettingsStore.read()
+  private async connectionErrorMessage() {
+    const youtracks = await SettingsStore.read()
     const featureSwitches = await FeatureSwitchesStore.read()
-    const canCheck =
-      featureSwitches.isOn("toolbar_connection_error") &&
-      areSettingsComplete(settings)
+    if (!featureSwitches.isOn("toolbar_connection_error")) return null
 
-    return canCheck ? this.connectionErrorOfSettings(settings) : null
+    const checks = await Promise.allSettled(
+      youtracks.withTokens.map((youtrack) =>
+        this.connectionErrorMessageOf(youtrack)
+      )
+    )
+    const errorMessage = checks.find(
+      (check) => check.status === "fulfilled" && check.value !== null
+    )
+    if (errorMessage?.status === "fulfilled") return errorMessage.value
+
+    const failedCheck = checks.find((check) => check.status === "rejected")
+    if (failedCheck) throw failedCheck.reason
+    return null
   }
 
-  private async connectionErrorOfSettings({
-    baseURL,
+  private async connectionErrorMessageOf({
+    origin,
     youtrackToken
-  }: Settings) {
+  }: SavedYoutrack) {
     try {
-      await new YoutrackClient(
-        new BaseURL(baseURL),
-        youtrackToken
-      ).currentUser()
+      await new YoutrackClient(new BaseURL(origin), youtrackToken).currentUser()
       return null
     } catch (error) {
-      if (this.isConnectionError(error)) return error
+      if (error instanceof TokenRejectedError) {
+        return `YouTrack rejected the token of ${new BaseURL(origin).host}`
+      }
+      if (error instanceof YoutrackNotFoundError) return error.message
       throw error
     }
   }
 
-  private isConnectionError(error: unknown): error is ConnectionError {
-    return (
-      error instanceof TokenRejectedError ||
-      error instanceof YoutrackNotFoundError
-    )
-  }
-
-  private async showOnIcon(connectionError: ConnectionError | null) {
+  private async showOnIcon(errorMessage: string | null) {
     const { name } = browser.runtime.getManifest()
-    const title = connectionError ? `${name}: ${connectionError.message}` : name
+    const title = errorMessage ? `${name}: ${errorMessage}` : name
 
-    if (connectionError) await ErrorBadge.show()
+    if (errorMessage) await ErrorBadge.show()
     else await browser.action.setBadgeText({ text: "" })
     await browser.action.setTitle({ title })
   }

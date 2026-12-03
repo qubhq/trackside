@@ -1,33 +1,34 @@
 import { browser } from "wxt/browser"
+import * as z from "zod/mini"
 
-import type { Settings } from "~/utils/settings/types"
+import { BaseURL } from "~/utils/youtrack_api/base_url"
 
-const STORAGE_KEYS = {
-  baseURL: "base_url",
-  youtrackToken: "youtrack_token"
-} satisfies Record<keyof Settings, string>
+import { SavedYoutracks } from "./saved_youtracks"
+
+const YOUTRACKS_KEY = "youtracks"
+const LEGACY_KEYS = { baseURL: "base_url", youtrackToken: "youtrack_token" }
+
+const storedListSchema = z.array(z.unknown())
+const youtrackSchema = z.object({
+  origin: z.string().check(z.refine((origin) => BaseURL.canParse(origin))),
+  youtrackToken: z.string()
+})
 
 export class SettingsStore {
-  static async read(): Promise<Settings> {
-    const stored = await browser.storage.local.get(this.storageKeys)
+  static async read() {
+    const { [YOUTRACKS_KEY]: stored } =
+      await browser.storage.local.get(YOUTRACKS_KEY)
 
-    return {
-      baseURL: this.settingInJSON(stored[STORAGE_KEYS.baseURL]),
-      youtrackToken: this.settingInJSON(stored[STORAGE_KEYS.youtrackToken])
-    }
+    return new SavedYoutracks(this.storedYoutracks(stored))
   }
 
-  // chrome.storage leaves a key whose value is undefined as it is stored.
-  static async save({ baseURL, youtrackToken }: Partial<Settings>) {
-    await browser.storage.local.set({
-      [STORAGE_KEYS.baseURL]: JSON.stringify(baseURL),
-      [STORAGE_KEYS.youtrackToken]: JSON.stringify(youtrackToken)
-    })
+  static async save(youtracks: SavedYoutracks) {
+    await browser.storage.local.set({ [YOUTRACKS_KEY]: youtracks.all })
   }
 
   static listen(onChange: () => void) {
     browser.storage.local.onChanged.addListener((changes) => {
-      if (this.storageKeys.some((key) => key in changes)) onChange()
+      if (YOUTRACKS_KEY in changes) onChange()
     })
   }
 
@@ -39,16 +40,56 @@ export class SettingsStore {
   }
 
   static async moveOutOfSync() {
-    const synced = await browser.storage.sync.get(this.storageKeys)
+    const synced = await browser.storage.sync.get(this.legacyKeys)
     if (!this.hasSetting(synced)) return
 
-    const local = await browser.storage.local.get(this.storageKeys)
+    const local = await browser.storage.local.get(this.legacyKeys)
     if (!this.hasSetting(local)) await browser.storage.local.set(synced)
-    await browser.storage.sync.remove(this.storageKeys)
+    await browser.storage.sync.remove(this.legacyKeys)
   }
 
-  private static get storageKeys() {
-    return Object.values(STORAGE_KEYS)
+  static async moveIntoList() {
+    const legacy = await browser.storage.local.get(this.legacyKeys)
+    if (!this.hasSetting(legacy)) return
+
+    const { [YOUTRACKS_KEY]: stored } =
+      await browser.storage.local.get(YOUTRACKS_KEY)
+    const baseURL = this.settingInJSON(legacy[LEGACY_KEYS.baseURL])
+    if (stored === undefined && BaseURL.canParse(baseURL)) {
+      await this.save(
+        new SavedYoutracks([
+          {
+            origin: new BaseURL(baseURL).origin,
+            youtrackToken: this.settingInJSON(legacy[LEGACY_KEYS.youtrackToken])
+          }
+        ])
+      )
+    }
+    await browser.storage.local.remove(this.legacyKeys)
+  }
+
+  private static get legacyKeys() {
+    return Object.values(LEGACY_KEYS)
+  }
+
+  private static storedYoutracks(stored: unknown) {
+    if (stored === undefined) return []
+
+    try {
+      return storedListSchema
+        .parse(stored)
+        .flatMap((entry) => this.storedYoutrack(entry))
+    } catch (error) {
+      reportError(error)
+      return []
+    }
+  }
+
+  private static storedYoutrack(entry: unknown) {
+    const { data, error } = youtrackSchema.safeParse(entry)
+    if (error) reportError(error)
+
+    return data ? [data] : []
   }
 
   private static hasSetting(stored: Record<string, unknown>) {

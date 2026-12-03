@@ -7,6 +7,7 @@ import {
   type PageYoutrack,
   PageYoutrackContext
 } from "~/entrypoints/youtrack_pages.content/page_youtrack_context"
+import { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 import { SettingsStore } from "~/utils/settings/settings_store"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 import type { Issue } from "~/utils/youtrack_api/types"
@@ -53,7 +54,9 @@ beforeEach(async () => {
   youtrack = new FakeYoutrack(BASE_URL, {})
   setStateChanges(["In Progress", NOW - 12 * DAY_MS])
   vi.stubGlobal("fetch", youtrack.fetch)
-  await SettingsStore.save({ baseURL: BASE_URL, youtrackToken: "first-token" })
+  await SettingsStore.save(
+    new SavedYoutracks([{ origin: BASE_URL, youtrackToken: "first-token" }])
+  )
   FakeServiceWorker.start(BASE_URL)
   page = document.createElement("div")
   document.body.append(page)

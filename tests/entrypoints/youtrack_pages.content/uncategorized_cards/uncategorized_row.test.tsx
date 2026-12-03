@@ -6,6 +6,7 @@ import { REQUEST_INTERVAL_MS } from "~/entrypoints/youtrack_pages.content/reques
 import { YoutrackPages } from "~/entrypoints/youtrack_pages.content/youtrack_pages"
 import type { FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
+import { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { FakeServiceWorker } from "../../../support/fake_service_worker"
@@ -46,7 +47,9 @@ beforeEach(async () => {
     [RESOLVED_CARD, SUBTASK_OF_ISSUE_WITHOUT_SUMMARY]
   )
   vi.stubGlobal("fetch", youtrack.fetch)
-  await SettingsStore.save({ baseURL: BASE_URL, youtrackToken: "first-token" })
+  await SettingsStore.save(
+    new SavedYoutracks([{ origin: BASE_URL, youtrackToken: "first-token" }])
+  )
   await FeatureSwitchesStore.save("card_time_in_state", false)
   await FeatureSwitchesStore.save("card_blocked", false)
   FakeServiceWorker.start(BASE_URL)
@@ -280,7 +283,9 @@ test("requests the uncategorized cards again after the token changed", async () 
   await expect.poll(badgeLabels).toEqual(["1/4", "2 subtasks"])
 
   youtrack.changeUncategorizedCards(BOARD, [RESOLVED_CARD])
-  await SettingsStore.save({ youtrackToken: "second-token" })
+  await SettingsStore.save(
+    new SavedYoutracks([{ origin: BASE_URL, youtrackToken: "second-token" }])
+  )
 
   await expect.poll(badgeLabels).toEqual(["1/1"])
 })

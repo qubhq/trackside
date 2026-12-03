@@ -5,19 +5,23 @@ import { page } from "vitest/browser"
 import { browser, type Browser } from "wxt/browser"
 
 import { Popup } from "~/entrypoints/popup/popup"
-import { SettingsDraft } from "~/entrypoints/popup/settings_draft"
-import { SettingsDraftStore } from "~/entrypoints/popup/settings_draft_store"
+import { YoutrackDraft } from "~/entrypoints/popup/youtrack_draft"
+import { YoutrackDraftStore } from "~/entrypoints/popup/youtrack_draft_store"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { PageFailureStore } from "~/utils/page_failures/page_failure_store"
+import { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
 import { FakeYoutrack } from "../../support/fake_youtrack"
 
-const STORED_SETTINGS = {
-  baseURL: "https://first.youtrack.cloud",
-  youtrackToken: "first-token"
-}
+const FIRST_ORIGIN = "https://first.youtrack.cloud"
+const OPEN_ORIGIN = "https://open.youtrack.cloud"
+const OPEN_URL = `${OPEN_ORIGIN}/youtrack/agiles/1-2/current`
+
+const SAVED_YOUTRACKS = new SavedYoutracks([
+  { origin: FIRST_ORIGIN, youtrackToken: "first-token" }
+])
 
 const MANIFEST: Browser.runtime.ManifestV3 = {
   manifest_version: 3,
@@ -25,37 +29,30 @@ const MANIFEST: Browser.runtime.ManifestV3 = {
   version: "1"
 }
 
-const EMPTY_SETTINGS = { baseURL: "", youtrackToken: "" }
-
-const OPEN_ORIGIN = "https://open.youtrack.cloud"
-const OPEN_URL = `${OPEN_ORIGIN}/youtrack/agiles/1-2/current`
-
 const baseURLInput = page.getByLabelText("YouTrack address")
 const tokenInput = page.getByLabelText("Permanent token")
 const issuesButton = page.getByRole("button", { name: "Issues" })
-const settingsButton = page.getByRole("button", { name: "Settings" })
 const swimlaneState = page.getByRole("switch", {
   name: "State, Board swimlanes"
 })
 const linkedIssueState = page.getByRole("switch", {
   name: "State, Linked issues"
 })
-const saveButton = page.getByRole("button", { name: "Save" })
-const message = page.getByRole("status", { name: "Settings" })
 const connection = page.getByRole("status", { name: "Connection" })
 
 let root: Root
+let youtrack: FakeYoutrack
 
 beforeEach(async () => {
-  const youtrack = new FakeYoutrack(STORED_SETTINGS.baseURL, {})
-  youtrack.addUser(STORED_SETTINGS.youtrackToken, {
+  youtrack = new FakeYoutrack(FIRST_ORIGIN, {})
+  youtrack.addUser("first-token", {
     fullName: "First user",
     avatarUrl: "/avatar/1"
   })
   vi.stubGlobal("fetch", youtrack.fetch)
   await browser.windows.create({ focused: true })
   vi.spyOn(browser.runtime, "getManifest").mockReturnValue(MANIFEST)
-  await SettingsStore.save(STORED_SETTINGS)
+  await SettingsStore.save(SAVED_YOUTRACKS)
   const container = document.createElement("div")
   document.body.append(container)
   root = createRoot(container)
@@ -76,15 +73,15 @@ test("shows the name of the extension", async () => {
 })
 
 test("shows no page until the settings are read", async () => {
-  const { promise: settings, resolve: finishRead } =
-    Promise.withResolvers<typeof STORED_SETTINGS>()
-  vi.spyOn(SettingsStore, "read").mockReturnValueOnce(settings)
+  const { promise: youtracks, resolve: finishRead } =
+    Promise.withResolvers<SavedYoutracks>()
+  vi.spyOn(SettingsStore, "read").mockReturnValueOnce(youtracks)
 
   root.render(<Popup />)
 
   await expect.element(page.getByText("Reading the settings…")).toBeVisible()
   await expect.element(issuesButton).not.toBeInTheDocument()
-  finishRead(STORED_SETTINGS)
+  finishRead(SAVED_YOUTRACKS)
   await expect.element(issuesButton).toBeVisible()
   await expect
     .element(page.getByText("Reading the settings…"))
@@ -104,12 +101,17 @@ test("shows no page until the feature switches are read", async () => {
   await expect.element(swimlaneState).not.toBeChecked()
 })
 
-test("opens with the issues when the stored settings are complete", async () => {
+test.each([
+  ["a YouTrack is saved", SAVED_YOUTRACKS],
+  ["no YouTrack is saved", new SavedYoutracks()]
+])("opens with the issues when %s", async (_, youtracks) => {
+  await SettingsStore.save(youtracks)
+
   root.render(<Popup />)
 
   await expect.element(issuesButton).toHaveAttribute("aria-pressed", "true")
   await expect.element(swimlaneState).toBeVisible()
-  await expect.element(baseURLInput).not.toBeInTheDocument()
+  await expect.element(connection).toBeEmptyDOMElement()
 })
 
 test("opens with the feature switches that are stored", async () => {
@@ -121,29 +123,17 @@ test("opens with the feature switches that are stored", async () => {
   await expect.element(linkedIssueState).toBeChecked()
 })
 
-test.each([
-  ["incomplete", { ...STORED_SETTINGS, youtrackToken: "" }],
-  ["empty", EMPTY_SETTINGS]
-])(
-  "opens with the issues when the settings are %s",
-  async (_, storedSettings) => {
-    await SettingsStore.save(storedSettings)
-
-    root.render(<Popup />)
-
-    await expect.element(issuesButton).toHaveAttribute("aria-pressed", "true")
-    await expect.element(swimlaneState).toBeVisible()
-  }
-)
-
-test("opens with the settings when some were typed and not saved", async () => {
-  await SettingsDraftStore.save(
-    new SettingsDraft(STORED_SETTINGS).withSetting("youtrackToken", "typed")
+test("opens with the settings, and what was typed, while a YouTrack was being added", async () => {
+  await YoutrackDraftStore.save(
+    YoutrackDraft.ofNewYoutrack("https://second.youtrack.cloud")
   )
 
   root.render(<Popup />)
 
-  await expect.element(tokenInput).toHaveValue("typed")
+  await expect
+    .element(baseURLInput)
+    .toHaveValue("https://second.youtrack.cloud")
+  await expect.element(tokenInput).toHaveValue("")
 })
 
 test("shows that the settings cannot be read, and reports why", async () => {
@@ -162,93 +152,43 @@ test("shows that the settings cannot be read, and reports why", async () => {
   expect(reportError).toHaveBeenCalledExactlyOnceWith(readError)
 })
 
-test("opens with the issues, and asks to save nothing, while a YouTrack is open and nothing is stored", async () => {
-  await SettingsStore.save(EMPTY_SETTINGS)
-  await browser.tabs.create({ url: OPEN_URL, active: true })
+test("explains that YouTrack rejected the token of a saved YouTrack", async () => {
+  youtrack.deleteUser("first-token")
 
   root.render(<Popup />)
 
-  await expect.element(issuesButton).toHaveAttribute("aria-pressed", "true")
   await expect
-    .element(page.getByRole("status", { name: "Connection" }))
+    .element(connection)
     .toHaveTextContent(
-      "Badges use your login in YouTrack. Enter an address and a token to search from the address bar."
+      "YouTrack rejected the token of first.youtrack.cloudCreate a new one, and change it in Settings."
     )
 })
 
-test("opens the settings with the address of the open YouTrack before one is stored", async () => {
-  await SettingsStore.save(EMPTY_SETTINGS)
-  await browser.tabs.create({ url: OPEN_URL, active: true })
-
-  root.render(<Popup />)
-  await settingsButton.click()
-
-  await expect.element(baseURLInput).toHaveValue("https://open.youtrack.cloud")
-  await expect
-    .element(message)
-    .toHaveTextContent("These settings are not saved yet.")
-})
-
-test("keeps the typed token beside the address of the open YouTrack", async () => {
-  await SettingsStore.save(EMPTY_SETTINGS)
-  await SettingsDraftStore.save(
-    new SettingsDraft(EMPTY_SETTINGS).withSetting("youtrackToken", "typed")
-  )
-  await browser.tabs.create({ url: OPEN_URL, active: true })
-
-  root.render(<Popup />)
-
-  await expect.element(baseURLInput).toHaveValue("https://open.youtrack.cloud")
-  await expect.element(tokenInput).toHaveValue("typed")
-})
-
-test("keeps the stored address when another YouTrack is open", async () => {
-  await browser.tabs.create({ url: OPEN_URL, active: true })
-
-  root.render(<Popup />)
-  await settingsButton.click()
-
-  await expect.element(baseURLInput).toHaveValue(STORED_SETTINGS.baseURL)
-})
-
-test("keeps the typed address when another YouTrack is open", async () => {
-  await SettingsStore.save(EMPTY_SETTINGS)
-  await SettingsDraftStore.save(
-    new SettingsDraft(EMPTY_SETTINGS).withSetting("baseURL", "https://typed")
-  )
-  await browser.tabs.create({ url: OPEN_URL, active: true })
-
-  root.render(<Popup />)
-
-  await expect.element(baseURLInput).toHaveValue("https://typed")
-})
-
-test("keeps a stored address cleared when a YouTrack is open", async () => {
-  await SettingsDraftStore.save(
-    new SettingsDraft(STORED_SETTINGS).withSetting("baseURL", "")
-  )
-  await browser.tabs.create({ url: OPEN_URL, active: true })
+test("explains that there is no YouTrack at a saved address", async () => {
+  vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }))
 
   root.render(<Popup />)
 
   await expect
-    .element(message)
-    .toHaveTextContent("These settings are not saved yet.")
-  await expect.element(baseURLInput).toHaveValue("")
+    .element(connection)
+    .toHaveTextContent(
+      "There is no YouTrack at first.youtrack.cloudCheck its address, and add it again in Settings."
+    )
 })
 
-test("opens without an address when the open tab cannot be read, and reports why", async () => {
-  await SettingsStore.save(EMPTY_SETTINGS)
-  const queryError = new Error("The tabs cannot be queried.")
-  vi.spyOn(browser.tabs, "query").mockRejectedValueOnce(queryError)
-  const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
-
+test("opens the settings from the explanation of a rejected token", async () => {
+  youtrack.deleteUser("first-token")
   root.render(<Popup />)
-  await settingsButton.click()
 
-  await expect.element(saveButton).toBeEnabled()
-  await expect.element(baseURLInput).toHaveValue("")
-  expect(reportError).toHaveBeenCalledExactlyOnceWith(queryError)
+  await connection.getByRole("button", { name: "Settings" }).click()
+
+  await expect
+    .element(
+      page
+        .getByRole("article", { name: "first.youtrack.cloud" })
+        .getByText("YouTrack rejected this token.")
+    )
+    .toBeVisible()
 })
 
 test.each([
@@ -279,8 +219,24 @@ test.each([
   }
 )
 
-test("opens the settings, with the address of the open YouTrack, from the explanation of a failure", async () => {
-  await SettingsStore.save(EMPTY_SETTINGS)
+test("explains the failure of the page in the open tab before a rejected token", async () => {
+  youtrack.deleteUser("first-token")
+  const { id } = await browser.tabs.create({ url: OPEN_URL, active: true })
+  await PageFailureStore.save(id!, {
+    origin: OPEN_ORIGIN,
+    failure: "request_failed"
+  })
+
+  root.render(<Popup />)
+
+  await expect
+    .element(connection)
+    .toHaveTextContent(
+      "The facts of this page could not be requestedYouTrack answered with an error. If it stays, report a problem."
+    )
+})
+
+test("adds the open YouTrack from the explanation of a failure", async () => {
   const { id } = await browser.tabs.create({ url: OPEN_URL, active: true })
   await PageFailureStore.save(id!, {
     origin: OPEN_ORIGIN,
@@ -289,6 +245,7 @@ test("opens the settings, with the address of the open YouTrack, from the explan
   root.render(<Popup />)
 
   await connection.getByRole("button", { name: "Settings" }).click()
+  await page.getByRole("button", { name: "Add YouTrack" }).click()
 
   await expect.element(baseURLInput).toHaveValue(OPEN_ORIGIN)
 })
@@ -319,7 +276,8 @@ test("explains no failure of another YouTrack that was open in the tab before", 
 
   root.render(<Popup />)
 
-  await expect.element(connection).toHaveTextContent("Connected as First user.")
+  await expect.element(issuesButton).toBeVisible()
+  await expect.element(connection).toBeEmptyDOMElement()
 })
 
 test("stops explaining a failure once the page in the open tab works again", async () => {
@@ -337,5 +295,5 @@ test("stops explaining a failure once the page in the open tab works again", asy
 
   await PageFailureStore.save(id!, null)
 
-  await expect.element(connection).toHaveTextContent("Connected as First user.")
+  await expect.element(connection).toBeEmptyDOMElement()
 })

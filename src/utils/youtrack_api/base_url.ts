@@ -15,6 +15,10 @@ export class BaseURL {
     this.origin = url.origin
   }
 
+  get host() {
+    return new URL(this.origin).host
+  }
+
   static canParse(text: string) {
     return BaseURL.youtrackCloudURL(text) !== null
   }

@@ -1,88 +1,78 @@
 import { expect, test, vi } from "vitest"
 import { browser } from "wxt/browser"
 
+import { SavedYoutracks } from "~/utils/settings/saved_youtracks"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
-const STORED_SETTINGS = {
-  base_url: '"https://first.youtrack.cloud/"',
+const FIRST_ORIGIN = "https://first.youtrack.cloud"
+const SECOND_ORIGIN = "https://second.youtrack.cloud"
+
+const LEGACY_SETTINGS = {
+  base_url: `"${FIRST_ORIGIN}/youtrack/agiles/1-2/current"`,
   youtrack_token: '"first-token"'
 }
 
-const SETTINGS = {
-  baseURL: "https://first.youtrack.cloud/",
-  youtrackToken: "first-token"
-}
+const YOUTRACKS = [
+  { origin: FIRST_ORIGIN, youtrackToken: "first-token" },
+  { origin: SECOND_ORIGIN, youtrackToken: "" }
+]
 
-test("reads the settings in the format that earlier versions stored", async () => {
-  await browser.storage.local.set(STORED_SETTINGS)
+test("reads the YouTracks that were saved, in their order", async () => {
+  await SettingsStore.save(new SavedYoutracks(YOUTRACKS))
 
-  expect(await SettingsStore.read()).toEqual(SETTINGS)
+  expect((await SettingsStore.read()).all).toEqual(YOUTRACKS)
 })
 
-test("reads settings that are not stored as empty", async () => {
-  expect(await SettingsStore.read()).toEqual({ baseURL: "", youtrackToken: "" })
+test("reads no YouTrack when none is saved", async () => {
+  expect((await SettingsStore.read()).all).toEqual([])
 })
 
-test("reads a malformed setting as empty and reports it", async () => {
+test("reads no YouTrack, and reports it, from what is no list", async () => {
   const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
-  await browser.storage.local.set({ ...STORED_SETTINGS, base_url: "not JSON" })
+  await browser.storage.local.set({ youtracks: "first" })
 
-  expect(await SettingsStore.read()).toEqual({ ...SETTINGS, baseURL: "" })
+  expect((await SettingsStore.read()).all).toEqual([])
   expect(reportError).toHaveBeenCalledOnce()
 })
 
-test("reads a stored value that is not text as empty", async () => {
-  await browser.storage.local.set({ ...STORED_SETTINGS, base_url: "null" })
+test.each([
+  [
+    "an address that is no YouTrack Cloud",
+    { origin: "https://example.com", youtrackToken: "" }
+  ],
+  ["a YouTrack without a token", { origin: SECOND_ORIGIN }]
+])(
+  "reads the other YouTracks, and reports %s",
+  async (_, malformedYoutrack) => {
+    const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
+    await browser.storage.local.set({
+      youtracks: [YOUTRACKS[0], malformedYoutrack]
+    })
 
-  expect(await SettingsStore.read()).toEqual({ ...SETTINGS, baseURL: "" })
-})
+    expect((await SettingsStore.read()).all).toEqual([YOUTRACKS[0]])
+    expect(reportError).toHaveBeenCalledOnce()
+  }
+)
 
-test("stores settings in the format that earlier versions read", async () => {
-  await SettingsStore.save(SETTINGS)
-
-  expect(await browser.storage.local.get()).toEqual(STORED_SETTINGS)
-})
-
-test("leaves the other setting as it is stored", async () => {
-  await browser.storage.local.set(STORED_SETTINGS)
-
-  await SettingsStore.save({ youtrackToken: "" })
-
-  expect(await SettingsStore.read()).toEqual({ ...SETTINGS, youtrackToken: "" })
-})
-
-test("stores both settings in one change", async () => {
+test("saves every YouTrack in one change, where it is not synced", async () => {
   const onChanged = vi.fn()
   browser.storage.local.onChanged.addListener(onChanged)
 
-  await SettingsStore.save(SETTINGS)
+  await SettingsStore.save(new SavedYoutracks(YOUTRACKS))
 
   expect(onChanged).toHaveBeenCalledOnce()
-})
-
-test("stores nothing where it is synced", async () => {
-  await SettingsStore.save(SETTINGS)
-
   expect(await browser.storage.sync.get()).toEqual({})
 })
 
-test("calls the listener once for a change of both settings", async () => {
-  const onChange = vi.fn()
-  SettingsStore.listen(onChange)
-
-  await SettingsStore.save(SETTINGS)
-
-  expect(onChange).toHaveBeenCalledOnce()
-})
-
-test("calls the listener for nothing else that is stored", async () => {
+test("calls the listener for a change of the YouTracks, and for nothing else that is stored", async () => {
   const onChange = vi.fn()
   SettingsStore.listen(onChange)
 
   await browser.storage.local.set({ not_a_setting: true })
   await browser.storage.sync.set({ not_a_setting: true })
+  await SettingsStore.save(new SavedYoutracks(YOUTRACKS))
 
-  expect(onChange).not.toHaveBeenCalled()
+  expect(onChange).toHaveBeenCalledOnce()
 })
 
 test("keeps the settings from content scripts", async () => {
@@ -97,30 +87,90 @@ test("keeps the settings from content scripts", async () => {
   })
 })
 
-test("moves the settings that earlier versions synced", async () => {
-  await browser.storage.sync.set(STORED_SETTINGS)
+test("moves the address and the token of an earlier version into the list, as its YouTrack", async () => {
+  await browser.storage.local.set(LEGACY_SETTINGS)
+
+  await SettingsStore.moveIntoList()
+
+  expect((await SettingsStore.read()).all).toEqual([
+    { origin: FIRST_ORIGIN, youtrackToken: "first-token" }
+  ])
+  expect(await browser.storage.local.get(Object.keys(LEGACY_SETTINGS))).toEqual(
+    {}
+  )
+})
+
+test("moves an address of an earlier version without a token", async () => {
+  await browser.storage.local.set({ base_url: `"${FIRST_ORIGIN}"` })
+
+  await SettingsStore.moveIntoList()
+
+  expect((await SettingsStore.read()).all).toEqual([
+    { origin: FIRST_ORIGIN, youtrackToken: "" }
+  ])
+})
+
+test.each<[string, Record<string, string>]>([
+  ["no address", { youtrack_token: '"first-token"' }],
+  [
+    "an address that is no YouTrack Cloud",
+    { base_url: '"https://example.com"' }
+  ]
+])("forgets the settings of an earlier version with %s", async (_, legacy) => {
+  await browser.storage.local.set(legacy)
+
+  await SettingsStore.moveIntoList()
+
+  expect(await browser.storage.local.get()).toEqual({})
+})
+
+test("keeps the list, and forgets the settings of an earlier version, when both are stored", async () => {
+  await SettingsStore.save(new SavedYoutracks(YOUTRACKS))
+  await browser.storage.local.set(LEGACY_SETTINGS)
+
+  await SettingsStore.moveIntoList()
+
+  expect((await SettingsStore.read()).all).toEqual(YOUTRACKS)
+  expect(await browser.storage.local.get(Object.keys(LEGACY_SETTINGS))).toEqual(
+    {}
+  )
+})
+
+test("stores and removes nothing when no setting of an earlier version is stored", async () => {
+  const onChanged = vi.fn()
+  browser.storage.local.onChanged.addListener(onChanged)
+
+  await SettingsStore.moveIntoList()
+
+  expect(onChanged).not.toHaveBeenCalled()
+})
+
+test("moves the settings that earlier versions synced, and then into the list", async () => {
+  await browser.storage.sync.set(LEGACY_SETTINGS)
 
   await SettingsStore.moveOutOfSync()
+  await SettingsStore.moveIntoList()
 
-  expect(await SettingsStore.read()).toEqual(SETTINGS)
+  expect((await SettingsStore.read()).all).toEqual([
+    { origin: FIRST_ORIGIN, youtrackToken: "first-token" }
+  ])
   expect(await browser.storage.sync.get()).toEqual({})
 })
 
-test("never joins a synced token to the base URL of this browser", async () => {
-  await SettingsStore.save({ baseURL: "https://second.youtrack.cloud" })
-  await browser.storage.sync.set(STORED_SETTINGS)
+test("never joins a synced token to the address of this browser", async () => {
+  await browser.storage.local.set({ base_url: `"${SECOND_ORIGIN}"` })
+  await browser.storage.sync.set(LEGACY_SETTINGS)
 
   await SettingsStore.moveOutOfSync()
 
-  expect(await SettingsStore.read()).toEqual({
-    baseURL: "https://second.youtrack.cloud",
-    youtrackToken: ""
+  expect(await browser.storage.local.get()).toEqual({
+    base_url: `"${SECOND_ORIGIN}"`
   })
   expect(await browser.storage.sync.get()).toEqual({})
 })
 
 test("keeps the synced settings when they cannot be stored here", async () => {
-  await browser.storage.sync.set(STORED_SETTINGS)
+  await browser.storage.sync.set(LEGACY_SETTINGS)
   vi.spyOn(browser.storage.local, "set").mockRejectedValueOnce(
     new Error("The storage is full.")
   )
@@ -129,11 +179,11 @@ test("keeps the synced settings when they cannot be stored here", async () => {
     "The storage is full."
   )
 
-  expect(await browser.storage.sync.get()).toEqual(STORED_SETTINGS)
+  expect(await browser.storage.sync.get()).toEqual(LEGACY_SETTINGS)
 })
 
 test("leaves everything else that is synced", async () => {
-  await browser.storage.sync.set({ ...STORED_SETTINGS, something_else: true })
+  await browser.storage.sync.set({ ...LEGACY_SETTINGS, something_else: true })
 
   await SettingsStore.moveOutOfSync()
 

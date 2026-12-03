@@ -6,7 +6,6 @@ import { startTransition, useState } from "react"
 import type { FeatureId } from "~/utils/features/feature_groups"
 import type { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
-import { areSettingsComplete } from "~/utils/settings/are_settings_complete"
 
 import { Credit } from "./credit"
 import { FactMatrix } from "./fact_matrix"
@@ -29,16 +28,28 @@ type Page = keyof typeof PAGE_NAMES
 type PopupPagesProps = {
   storedDraft: SettingsDraft
   storedFeatureSwitches: FeatureSwitches
+  openYoutrackOrigin: string | null
 }
 
 export function PopupPages({
   storedDraft,
-  storedFeatureSwitches
+  storedFeatureSwitches,
+  openYoutrackOrigin
 }: PopupPagesProps) {
-  const [page, setPage] = useState(firstPage(storedDraft))
-  const { draft, save, saveDraft, changeSetting } =
-    useSettingsDraft(storedDraft)
+  const initialPage = firstPage(storedDraft)
+  const [page, setPage] = useState(initialPage)
+  const { draft, save, saveDraft, changeSetting, fillOpenYoutrack } =
+    useSettingsDraft(
+      initialPage === "settings"
+        ? storedDraft.withOpenYoutrack(openYoutrackOrigin)
+        : storedDraft
+    )
   const [featureSwitches, setFeatureSwitches] = useState(storedFeatureSwitches)
+
+  const openPage = (openedPage: Page) => {
+    if (openedPage === "settings") fillOpenYoutrack(openYoutrackOrigin)
+    setPage(openedPage)
+  }
 
   const saveFeatureSwitch = async (id: FeatureId, isOn: boolean) => {
     await FeatureSwitchesStore.save(id, isOn)
@@ -49,9 +60,9 @@ export function PopupPages({
   return (
     <>
       <ButtonGroup className="popup-page-buttons">
-        <PageButton page="issues" openPage={page} onOpen={setPage} />
-        <PageButton page="behavior" openPage={page} onOpen={setPage} />
-        <PageButton page="settings" openPage={page} onOpen={setPage} />
+        <PageButton page="issues" openPage={page} onOpen={openPage} />
+        <PageButton page="behavior" openPage={page} onOpen={openPage} />
+        <PageButton page="settings" openPage={page} onOpen={openPage} />
       </ButtonGroup>
       <ScrollableSection>
         {page === "issues" && (
@@ -99,8 +110,6 @@ function PageButton({ page, openPage, onOpen }: PageButtonProps) {
   )
 }
 
-function firstPage({ hasChanges, storedSettings }: SettingsDraft): Page {
-  return hasChanges || !areSettingsComplete(storedSettings)
-    ? "settings"
-    : "issues"
+function firstPage({ hasChanges }: SettingsDraft): Page {
+  return hasChanges ? "settings" : "issues"
 }

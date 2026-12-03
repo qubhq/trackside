@@ -57,6 +57,7 @@ test.each([
     .toEqual({
       issueIdsNotRequested: [],
       hostsWithFacts: issueIds.length,
+      requestsWithoutLogin: 0,
       errors: []
     })
   await page.close()
@@ -75,7 +76,12 @@ test("shows facts in both spots of the pop-up of an issue over a board", async (
 
   await expect
     .poll(() => page.facts("issue", [issueId]), PAGE_LOAD)
-    .toEqual({ issueIdsNotRequested: [], hostsWithFacts: 2, errors: [] })
+    .toEqual({
+      issueIdsNotRequested: [],
+      hostsWithFacts: 2,
+      requestsWithoutLogin: 0,
+      errors: []
+    })
   await page.close()
 })
 

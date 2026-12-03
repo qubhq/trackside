@@ -16,7 +16,7 @@ import { Badge } from "../issue_facts/badge"
 import { TextBadge } from "../issue_facts/text_badge"
 import { PageHosts } from "../page_hosts"
 import { REQUEST_WHILE_MOUNTED } from "../request_while_mounted"
-import { useConnectedPage } from "../use_connected_page"
+import { usePageYoutrack } from "../use_page_youtrack"
 import { UncategorizedCards } from "./uncategorized_cards"
 
 const ROW = "[data-test=yt-agile-board-swimlane__orphan]"
@@ -100,10 +100,10 @@ function Row({ address, board, titleRoot }: RowProps) {
 }
 
 function useUncategorizedCards(board: Board) {
-  const { revision } = useConnectedPage()
+  const { baseURL, revision } = usePageYoutrack()
   const { data: cards } = useSWR(
     { ...board, revision },
-    () => UNCATEGORIZED_CARDS_REQUEST.send(board),
+    () => UNCATEGORIZED_CARDS_REQUEST.send(baseURL, board),
     REQUEST_WHILE_MOUNTED
   )
 
@@ -174,7 +174,7 @@ function Parents({ cards }: { cards: UncategorizedCards }) {
 }
 
 function ParentLine({ parent: { issueId, summary } }: { parent: Parent }) {
-  const { baseURL } = useConnectedPage()
+  const { baseURL } = usePageYoutrack()
   const name = summary ? `${issueId} ${summary}` : issueId
 
   return (

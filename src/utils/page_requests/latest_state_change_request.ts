@@ -10,5 +10,6 @@ export const LATEST_STATE_CHANGE_REQUEST = new PageRequest<
   StateChange | null
 >(
   "latest_state_change",
-  z.object({ issueId: z.string().check(z.regex(ISSUE_ID)) })
+  z.object({ issueId: z.string().check(z.regex(ISSUE_ID)) }),
+  (client, { issueId }) => client.latestStateChange(issueId)
 )

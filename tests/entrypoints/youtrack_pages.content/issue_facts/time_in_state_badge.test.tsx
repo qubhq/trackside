@@ -2,8 +2,8 @@ import { createRoot, type Root } from "react-dom/client"
 import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { ConnectedPageContext } from "~/entrypoints/youtrack_pages.content/connected_page_context"
 import { TimeInStateBadge } from "~/entrypoints/youtrack_pages.content/issue_facts/time_in_state_badge"
+import { PageYoutrackContext } from "~/entrypoints/youtrack_pages.content/page_youtrack_context"
 import { SettingsStore } from "~/utils/settings/settings_store"
 import { BaseURL } from "~/utils/youtrack_api/base_url"
 import type { Issue } from "~/utils/youtrack_api/types"
@@ -13,7 +13,7 @@ import { FakeServiceWorker } from "../../../support/fake_service_worker"
 import { FakeYoutrack } from "../../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
-const CONNECTED_PAGE = { baseURL: new BaseURL(BASE_URL), revision: 1 }
+const PAGE_YOUTRACK = { baseURL: new BaseURL(BASE_URL), revision: 1 }
 
 const MINUTE_MS = 60_000
 const HOUR_MS = 60 * MINUTE_MS
@@ -169,7 +169,7 @@ test("requests the history again after the settings change", async () => {
   render(ISSUE)
   await expect.poll(label).toBe("12d")
 
-  render(ISSUE, { ...CONNECTED_PAGE, revision: 2 })
+  render(ISSUE, { ...PAGE_YOUTRACK, revision: 2 })
 
   await vi.waitFor(() =>
     expect(youtrack.receivedHistoryRequests).toEqual(["PROJ-1", "PROJ-1"])
@@ -236,11 +236,11 @@ function fakeEveryTimer() {
   })
 }
 
-function render(issue: Issue, connectedPage = CONNECTED_PAGE) {
+function render(issue: Issue, pageYoutrack = PAGE_YOUTRACK) {
   root.render(
-    <ConnectedPageContext value={connectedPage}>
+    <PageYoutrackContext value={pageYoutrack}>
       <TimeInStateBadge issue={issue} />
-    </ConnectedPageContext>
+    </PageYoutrackContext>
   )
 }
 

@@ -13,6 +13,13 @@ export class SettingsDraft {
     })
   }
 
+  withOpenYoutrack(origin: string | null) {
+    const hasBaseURL =
+      this.storedSettings.baseURL !== "" || this.settings.baseURL !== ""
+
+    return origin && !hasBaseURL ? this.withSetting("baseURL", origin) : this
+  }
+
   get changedSettings(): Partial<Settings> {
     const { baseURL, youtrackToken } = this.settings
 

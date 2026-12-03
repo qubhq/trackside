@@ -13,7 +13,7 @@ import type { Subtask, SubtaskProgress } from "~/utils/youtrack_api/types"
 
 import { BoardCard } from "../board_card"
 import { reportRequestError } from "../report_request_error"
-import { useConnectedPage } from "../use_connected_page"
+import { usePageYoutrack } from "../use_page_youtrack"
 import { Badge } from "./badge"
 import { SubtaskCount } from "./subtask_count"
 import type { IssueFactProps } from "./types"
@@ -42,7 +42,7 @@ function SubtaskList({ issueId, progress }: SubtaskListProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [popupTarget, setPopupTarget] = useState<Element>()
   const { data: subtasks, error } = useSubtasks(issueId, isOpen)
-  const { baseURL } = useConnectedPage()
+  const { baseURL } = usePageYoutrack()
 
   const openSubtask = (subtaskId: string) => {
     if (!BoardCard.openIssueView(subtaskId)) {
@@ -96,11 +96,11 @@ function subtaskCountAnchor(progress: SubtaskProgress): CustomAnchor {
 }
 
 function useSubtasks(issueId: string, isOpen: boolean) {
-  const { revision } = useConnectedPage()
+  const { baseURL, revision } = usePageYoutrack()
 
   return useSWR<Subtask[], unknown>(
     isOpen ? { subtasksOf: issueId, revision } : null,
-    () => SUBTASKS_REQUEST.send({ issueId }),
+    () => SUBTASKS_REQUEST.send(baseURL, { issueId }),
     { shouldRetryOnError: false, onError: reportRequestError }
   )
 }

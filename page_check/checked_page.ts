@@ -28,6 +28,7 @@ const POP_UP = "[data-test~=ring-dialog] [data-test=reporter-info]"
 export class CheckedPage {
   private readonly errors: string[] = []
   private readonly requestedIssueIds = new Set<string>()
+  private requestsWithoutLogin = 0
   private readonly savedSwimlanes: string[] = []
 
   private constructor(private readonly page: Page) {}
@@ -78,6 +79,7 @@ export class CheckedPage {
         (issueId) => !this.requestedIssueIds.has(issueId)
       ),
       hostsWithFacts: labels.filter(Boolean).length,
+      requestsWithoutLogin: this.requestsWithoutLogin,
       errors: this.errors
     }
   }
@@ -182,10 +184,14 @@ export class CheckedPage {
   }
 
   private async forwardRequest(route: Route) {
-    const { pathname, search } = new URL(route.request().url())
+    const request = route.request()
+    const { pathname, search } = new URL(request.url())
     const resource = pathname.replace(API_PATH, "")
     const [, issueId] = ISSUE_PATH.exec(resource) ?? []
     if (issueId) this.requestedIssueIds.add(decodeURIComponent(issueId))
+    if (!request.headers().authorization?.startsWith("Bearer ")) {
+      this.requestsWithoutLogin += 1
+    }
 
     const url = PublicYoutrack.resourceURL(resource)
     url.search = search

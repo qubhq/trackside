@@ -1,4 +1,3 @@
-import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { unload } from "swr"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
@@ -9,9 +8,10 @@ import { YoutrackPages } from "~/entrypoints/youtrack_pages.content/youtrack_pag
 import { FEATURE_GROUPS, type FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
-import { CONNECTED_PAGE_REQUEST } from "~/utils/page_requests/connected_page_request"
+import { ISSUE_REQUEST } from "~/utils/page_requests/issue_request"
 import { SettingsStore } from "~/utils/settings/settings_store"
 
+import { FakePageLogin } from "../../../support/fake_page_login"
 import { FakeServiceWorker } from "../../../support/fake_service_worker"
 import { FakeYoutrack } from "../../../support/fake_youtrack"
 
@@ -537,46 +537,34 @@ test("requests an issue once for all of its badges", async () => {
   expect(requestedIssueIds()).toEqual(["PROJ-1"])
 })
 
-test.each(["baseURL", "youtrackToken"] as const)(
-  "requests no issue until the %s setting is stored",
-  async (name) => {
-    await SettingsStore.save({ ...SETTINGS, [name]: "" })
-    addSwimlane("PROJ-1")
-    await renderBadgesWithStoredSettings()
-    expect(requestedIssueIds()).toEqual([])
-    expect(document.querySelector("issue-facts")).toBeNull()
-
-    await SettingsStore.save(SETTINGS)
-
-    await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
-  }
-)
-
-test.each(["first.youtrack.cloud", "http://first.youtrack.cloud"])(
-  "requests no issue from the base URL %s",
-  async (baseURL) => {
-    const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
-    await SettingsStore.save({ baseURL })
-    addSwimlane("PROJ-1")
-
-    await renderBadgesWithStoredSettings()
-
-    expect(requestedIssueIds()).toEqual([])
-    expect(reportError).not.toHaveBeenCalled()
-  }
-)
-
-test("requests no issue on the page of another YouTrack", async () => {
-  await SettingsStore.save({ baseURL: "https://second.youtrack.cloud" })
+test("shows the badges with the login of the page, without settings", async () => {
+  await browser.storage.local.clear()
+  FakePageLogin.signIn("page-token")
   addSwimlane("PROJ-1")
 
-  await renderBadgesWithStoredSettings()
+  renderBadges()
 
-  expect(requestedIssueIds()).toEqual([])
-  expect(document.querySelector("issue-facts")).toBeNull()
+  await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
+  expect(youtrack.receivedRequests).toEqual([
+    { issueId: "PROJ-1", authorization: "Bearer page-token" }
+  ])
 })
 
-test("requests the issue from the YouTrack of a page that was pasted as the base URL", async () => {
+test("shows the badges with the saved token when YouTrack rejects the login of the page", async () => {
+  rejectPageLogin()
+  addSwimlane("PROJ-1")
+
+  renderBadges()
+
+  await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
+  expect(youtrack.receivedRequests).toEqual([
+    { issueId: "PROJ-1", authorization: "Bearer page-token" },
+    { issueId: "PROJ-1", authorization: "Bearer first-token" }
+  ])
+})
+
+test("shows the badges with the saved token of a page that was pasted as the base URL", async () => {
+  rejectPageLogin()
   await SettingsStore.save({
     baseURL: `${BASE_URL}/youtrack/agiles/1-2/current`
   })
@@ -587,7 +575,24 @@ test("requests the issue from the YouTrack of a page that was pasted as the base
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
 })
 
-test("requests the issue again, and shows each badge once, after the token changes", async () => {
+test("shows no badges when YouTrack rejects the login of the page and the token is of another YouTrack", async () => {
+  rejectPageLogin()
+  await SettingsStore.save({ baseURL: "https://second.youtrack.cloud" })
+  const send = vi.spyOn(ISSUE_REQUEST, "send")
+  addSwimlane("PROJ-1")
+
+  renderBadges()
+
+  await vi.waitFor(() =>
+    expect(send.mock.settledResults).toEqual([
+      expect.objectContaining({ type: "rejected" })
+    ])
+  )
+  expect(badgeLabels()).toEqual([])
+})
+
+test("requests the issue again with the new token, and shows each badge once, after the token changes", async () => {
+  rejectPageLogin()
   addSwimlane("PROJ-1")
   renderBadges()
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
@@ -595,17 +600,16 @@ test("requests the issue again, and shows each badge once, after the token chang
   await SettingsStore.save({ ...SETTINGS, youtrackToken: "second-token" })
 
   await vi.waitFor(() =>
-    expect(youtrack.receivedRequests).toEqual([
-      { issueId: "PROJ-1", authorization: "Bearer first-token" },
+    expect(youtrack.receivedRequests.slice(2)).toEqual([
+      { issueId: "PROJ-1", authorization: "Bearer page-token" },
       { issueId: "PROJ-1", authorization: "Bearer second-token" }
     ])
   )
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
 })
 
-test("asks for no connection and requests no issue again when something else is stored", async () => {
+test("requests no issue again when something else is stored", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "Date"], shouldAdvanceTime: true })
-  const askForConnection = vi.spyOn(CONNECTED_PAGE_REQUEST, "send")
   addSwimlane("PROJ-1")
   renderBadges()
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
@@ -616,7 +620,6 @@ test("asks for no connection and requests no issue again when something else is 
   addSwimlane("PROJ-2")
 
   await expect.poll(badgeLabels).toContain("Urgent")
-  expect(askForConnection).toHaveBeenCalledOnce()
   expect(requestedIssueIds()).toEqual(["PROJ-1", "PROJ-2"])
 })
 
@@ -697,16 +700,15 @@ test("requests an issue once when its request fails", async () => {
   expect(requestedIssueIds()).toEqual(["PROJ-404", "PROJ-1"])
 })
 
-test("removes the badges after the token is cleared", async () => {
+test("removes the badges after the token is cleared while YouTrack rejects the login of the page", async () => {
+  rejectPageLogin()
   addSwimlane("PROJ-1")
   renderBadges()
   await expect.poll(badgeLabels).toEqual(["Show-stopper", "To Verify"])
 
   await SettingsStore.save({ ...SETTINGS, youtrackToken: "" })
 
-  await vi.waitFor(() =>
-    expect(document.querySelector("issue-facts")).toBeNull()
-  )
+  await expect.poll(badgeLabels).toEqual([])
 })
 
 test("shows the badges of the issue that replaced another in a swimlane", async () => {
@@ -869,17 +871,9 @@ function renderBadges() {
   root.render(<YoutrackPages pageOrigin={BASE_URL} />)
 }
 
-async function renderBadgesWithStoredSettings() {
-  const askForConnection = vi.spyOn(CONNECTED_PAGE_REQUEST, "send")
-
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-  await act(async () => renderBadges())
-  await act(() =>
-    vi.waitFor(() => {
-      expect(askForConnection).toHaveResolved()
-    })
-  )
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false })
+function rejectPageLogin() {
+  FakePageLogin.signIn("page-token")
+  youtrack.rejectToken("page-token")
 }
 
 async function switchLinkedIssues(isOn: boolean) {

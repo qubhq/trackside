@@ -7,5 +7,6 @@ import { PageRequest } from "./page_request"
 
 export const ISSUE_REQUEST = new PageRequest<{ issueId: string }, Issue>(
   "issue",
-  z.object({ issueId: z.string().check(z.regex(ISSUE_ID)) })
+  z.object({ issueId: z.string().check(z.regex(ISSUE_ID)) }),
+  (client, { issueId }) => client.issue(issueId)
 )

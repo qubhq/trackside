@@ -412,6 +412,7 @@ function openPages(storedFeatureSwitches = new FeatureSwitches()) {
     <PopupPages
       storedDraft={new SettingsDraft(STORED_SETTINGS)}
       storedFeatureSwitches={storedFeatureSwitches}
+      openYoutrackOrigin={null}
     />
   )
 }

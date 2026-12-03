@@ -98,9 +98,15 @@ bin/mise exec -- pnpm build
 
 ## Set up
 
-1. Open your YouTrack and click the icon of Trackside. The popup already has the address.
+There is nothing to set up. Open a YouTrack where you are logged in, and Trackside shows what you may see there.
+
+The address bar needs a permanent token:
+
+1. Open your YouTrack, click the icon of Trackside and choose **Settings**. The popup already has the address.
 2. Follow the link to **Account Security**, and create a permanent token with the scope **YouTrack**.
 3. Enter the token and choose **Save**. The popup says **Connected** with your name.
+
+The token also stands in on the pages of that YouTrack when YouTrack does not take your login there.
 
 Trackside needs a YouTrack Cloud whose address ends in `.youtrack.cloud`. YouTrack Server is not supported.
 
@@ -108,7 +114,7 @@ It finds what it shows by the names that YouTrack gives by default: the fields `
 
 ## Privacy
 
-Nothing is sent to us. There is no server of ours, no analytics and no tracking. Trackside requests issues from your YouTrack only, with a token that stays between your browser and your YouTrack, and it changes nothing there.
+Nothing is sent to us. There is no server of ours, no analytics and no tracking. Trackside requests issues from your YouTrack only, with your login or your token, which stay between your browser and your YouTrack, and it changes nothing there.
 
 [The privacy policy](PRIVACY.md) says what Trackside handles, where it keeps it, and what each permission is for.
 

@@ -178,7 +178,7 @@ type UncategorizedCardResponse = z.infer<typeof uncategorizedCardResponseSchema>
 export class YoutrackClient {
   constructor(
     private readonly baseURL: BaseURL,
-    private readonly youtrackToken: string
+    private readonly youtrackToken: string | null
   ) {}
 
   async issue(issueId: string): Promise<Issue> {
@@ -301,9 +301,11 @@ export class YoutrackClient {
   }
 
   private response(url: URL) {
-    return fetch(url, {
-      headers: { Authorization: `Bearer ${this.youtrackToken}` }
-    })
+    const headers: HeadersInit = this.youtrackToken
+      ? { Authorization: `Bearer ${this.youtrackToken}` }
+      : {}
+
+    return fetch(url, { headers })
   }
 
   private foundIssuesInResponse(body: unknown): FoundIssue[] {

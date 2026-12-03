@@ -136,7 +136,9 @@ test.each([
 
   await expect
     .element(
-      page.getByText("Enter an address and a token to see badges in YouTrack.")
+      page.getByText(
+        "Badges use your login in YouTrack. Enter an address and a token to search from the address bar."
+      )
     )
     .toBeVisible()
   expect(fetch).not.toHaveBeenCalled()

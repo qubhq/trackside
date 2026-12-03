@@ -33,5 +33,9 @@ export function useSettingsDraft(storedDraft: SettingsDraft) {
     SettingsDraftStore.save(changedDraft).catch(reportError)
   }
 
-  return { draft, save, saveDraft, changeSetting }
+  const fillOpenYoutrack = (origin: string | null) => {
+    setDraft(draft.withOpenYoutrack(origin))
+  }
+
+  return { draft, save, saveDraft, changeSetting, fillOpenYoutrack }
 }

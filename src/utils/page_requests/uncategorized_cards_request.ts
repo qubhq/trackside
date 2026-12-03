@@ -16,5 +16,6 @@ export const UNCATEGORIZED_CARDS_REQUEST = new PageRequest<
     boardId: z.string().check(z.regex(ENTITY_ID)),
     sprintId: z.string().check(z.regex(SPRINT_ID)),
     filter: z.string()
-  })
+  }),
+  (client, board) => client.uncategorizedCards(board)
 )

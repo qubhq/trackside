@@ -6,7 +6,7 @@ import { ISSUE_REQUEST } from "~/utils/page_requests/issue_request"
 
 import type { PageHosts } from "../page_hosts"
 import { REQUEST_WHILE_MOUNTED } from "../request_while_mounted"
-import { useConnectedPage } from "../use_connected_page"
+import { usePageYoutrack } from "../use_page_youtrack"
 import type { FeatureFact } from "./types"
 
 type HostedIssuesProps = {
@@ -44,10 +44,10 @@ const HostedIssue = memo(function HostedIssue({
 })
 
 function useIssue(issueId: string) {
-  const { revision } = useConnectedPage()
+  const { baseURL, revision } = usePageYoutrack()
   const { data: issue } = useSWR(
     { issueId, revision },
-    () => ISSUE_REQUEST.send({ issueId }),
+    () => ISSUE_REQUEST.send(baseURL, { issueId }),
     REQUEST_WHILE_MOUNTED
   )
 

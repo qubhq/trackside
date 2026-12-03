@@ -531,7 +531,7 @@ test("shows which settings are missing after they are cleared", async () => {
   await expect
     .element(connection)
     .toHaveTextContent(
-      "Enter an address and a token to see badges in YouTrack."
+      "Badges use your login in YouTrack. Enter an address and a token to search from the address bar."
     )
 })
 
@@ -552,6 +552,7 @@ async function openForm(
         })
       }
       storedFeatureSwitches={new FeatureSwitches()}
+      openYoutrackOrigin={null}
     />
   )
   await page.getByRole("button", { name: "Settings" }).click()

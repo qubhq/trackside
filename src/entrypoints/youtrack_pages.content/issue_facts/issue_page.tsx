@@ -7,7 +7,7 @@ import { Fragment } from "react"
 import { FEATURE_GROUPS } from "~/utils/features/feature_groups"
 
 import { PageHosts } from "../page_hosts"
-import { useConnectedPage } from "../use_connected_page"
+import { usePageYoutrack } from "../use_page_youtrack"
 import { FeatureGroupFacts } from "./feature_group_facts"
 import { IssueView } from "./issue_view"
 import type { FactsByFeatureId, IssueFactProps } from "./types"
@@ -80,7 +80,7 @@ function UnresolvedSentence({ issue }: { issue: UnresolvedIssue }) {
 }
 
 function BlockedSentence({ issue: { blockers } }: IssueFactProps) {
-  const { baseURL } = useConnectedPage()
+  const { baseURL } = usePageYoutrack()
   if (blockers.length === 0) return null
 
   return (

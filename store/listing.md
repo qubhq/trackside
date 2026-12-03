@@ -11,7 +11,7 @@ Stop opening issue after issue to find out how your board is doing.
 
 Trackside writes the answers right on your YouTrack board: who has each issue, how far along it is, how long it has sat in its state, and whether something is blocking it. Your stand-up takes one look instead of a dozen clicks, and the issue that is stuck stands out before anyone has to ask.
 
-It looks like it was always part of YouTrack, because it is built with Ring UI, the components that YouTrack itself is made of, in light and in dark. Install it, enter a token, and your board starts talking.
+It looks like it was always part of YouTrack, because it is built with Ring UI, the components that YouTrack itself is made of, in light and in dark. Install it, open your board, and it starts talking.
 
 WHAT YOU SEE ON EVERY SWIMLANE
 • Priority and state, in the colors of your project
@@ -28,8 +28,8 @@ MORE THAT SAVES YOU CLICKS
 • Type yt and a space in the address bar, then the id of an issue to open it, or words to search for.
 • Turn every feature on and off, place by place.
 
-SET UP IN A MINUTE
-Open your YouTrack, click the icon of Trackside, and enter a permanent token with the scope YouTrack. Trackside works with YouTrack Cloud, whose address ends in .youtrack.cloud.
+NOTHING TO SET UP
+Trackside uses your login in YouTrack. Only the address bar needs a permanent token with the scope YouTrack, which you enter in the popup. Trackside works with YouTrack Cloud, whose address ends in .youtrack.cloud.
 
 PRIVATE BY DESIGN
 Nothing is sent to us. There is no server of ours, no analytics and no tracking. Trackside requests issues from your YouTrack only, and changes nothing there.
@@ -73,7 +73,7 @@ To keep the address of the user's YouTrack and the permanent token that the user
 **Why `https://*.youtrack.cloud/*` is needed.**
 
 ```text
-Every YouTrack Cloud has its own address under youtrack.cloud. The content script shows the facts on its pages, and the service worker requests the issues from its REST API with the user's token. Requests go only to the address that the user entered.
+Every YouTrack Cloud has its own address under youtrack.cloud. The content script shows the facts on its pages, and requests them from the REST API of the same YouTrack with the login of the page. The service worker requests issues with the user's permanent token only from the address that the user entered.
 ```
 
 **Remote code.** No, I am not using remote code.
@@ -81,7 +81,7 @@ Every YouTrack Cloud has its own address under youtrack.cloud. The content scrip
 **Data usage.** Tick these, because Trackside handles them on the user's computer and with the user's YouTrack:
 
 - Personally identifiable information: the names of the user and of assignees, from YouTrack
-- Authentication information: the permanent token
+- Authentication information: the permanent token, and the login that YouTrack keeps in its pages
 - Website content: the issues on the pages of YouTrack
 
 Tick all three certifications. **Privacy policy:** https://github.com/qubhq/trackside/blob/main/PRIVACY.md
@@ -92,9 +92,9 @@ The reviewers get everything ready: **Username** `reviewer` and **Password** its
 
 ```text
 1. Open https://trackside-review.youtrack.cloud/agiles/218-1 and log in with the account above.
-2. Click the Trackside icon, paste the token below and click Save. The popup says Connected.
-3. The board shows facts on its swimlanes and cards.
-4. Open SHOP-2: its linked issues show them too.
+2. The board shows facts on its swimlanes and cards.
+3. Open SHOP-2: its linked issues show them too.
+4. Click the Trackside icon, choose Settings, paste the token below and click Save. The popup says Connected.
 5. Type yt, a space and SHOP-2 in the address bar.
 Token: <the permanent token of reviewer>
 ```

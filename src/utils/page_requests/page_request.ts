@@ -1,6 +1,10 @@
 import { browser } from "wxt/browser"
 import * as z from "zod/mini"
 
+import type { BaseURL } from "~/utils/youtrack_api/base_url"
+import type { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
+
+import { PageLogin } from "./page_login"
 import { PageRequestError } from "./page_request_error"
 import { UnansweredPageRequestError } from "./unanswered_page_request_error"
 
@@ -10,6 +14,11 @@ type Response<Answer> =
   | { status: "succeeded"; answer: Answer }
   | { status: "failed"; message: string }
 
+type Ask<Params, Answer> = (
+  client: YoutrackClient,
+  params: Params
+) => Promise<Answer>
+
 type AnswerRequest<Params, Answer> = (
   params: Params,
   pageOrigin: string
@@ -18,21 +27,21 @@ type AnswerRequest<Params, Answer> = (
 export class PageRequest<Params, Answer> {
   constructor(
     private readonly name: string,
-    private readonly paramsSchema: z.ZodMiniType<Params>
+    private readonly paramsSchema: z.ZodMiniType<Params>,
+    readonly ask: Ask<Params, Answer>
   ) {}
 
-  async send(params: Params) {
-    const response = await browser.runtime.sendMessage<
-      unknown,
-      Response<Answer> | undefined
-    >({ pageRequest: this.name, params })
+  async send(baseURL: BaseURL, params: Params) {
+    try {
+      return await this.ask(
+        PageLogin.client(baseURL),
+        this.paramsSchema.parse(params)
+      )
+    } catch (error) {
+      if (!PageLogin.isFailure(error)) throw error
 
-    if (!response) throw new UnansweredPageRequestError(this.name)
-    if (response.status === "failed") {
-      throw new PageRequestError(response.message)
+      return this.sendToServiceWorker(params)
     }
-
-    return response.answer
   }
 
   listen(
@@ -51,6 +60,20 @@ export class PageRequest<Params, Answer> {
         return true
       }
     )
+  }
+
+  private async sendToServiceWorker(params: Params) {
+    const response = await browser.runtime.sendMessage<
+      unknown,
+      Response<Answer> | undefined
+    >({ pageRequest: this.name, params })
+
+    if (!response) throw new UnansweredPageRequestError(this.name)
+    if (response.status === "failed") {
+      throw new PageRequestError(response.message)
+    }
+
+    return response.answer
   }
 
   private async response(

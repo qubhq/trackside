@@ -9,10 +9,12 @@ import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 import { ISSUE_REQUEST } from "~/utils/page_requests/issue_request"
 import { SettingsChange } from "~/utils/settings/settings_change"
 import { SettingsStore } from "~/utils/settings/settings_store"
+import { BaseURL } from "~/utils/youtrack_api/base_url"
 import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 
 import { FakeMessages } from "../../support/fake_messages"
 import { FakeOmnibox } from "../../support/fake_omnibox"
+import { FakePageLogin } from "../../support/fake_page_login"
 import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
@@ -338,10 +340,11 @@ test.each([
     vi.spyOn(globalThis, "reportError").mockReturnValue()
     youtrack.deleteUser("first-token")
     vi.stubGlobal("fetch", async () => new Response(null, { status }))
+    FakePageLogin.signIn("page-token", { expiresIn: 0 })
     background.main()
 
     await expect(
-      ISSUE_REQUEST.send({ issueId: "PROJ-1" })
+      ISSUE_REQUEST.send(new BaseURL(BASE_URL), { issueId: "PROJ-1" })
     ).rejects.toMatchObject({ name: "PageRequestError" })
     await vi.runAllTimersAsync()
 

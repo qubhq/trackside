@@ -21,7 +21,8 @@ export function Connection({ settings }: { settings: Settings }) {
     <RequestedConnection settings={settings} />
   ) : (
     <Banner inline withIcon mode="grey">
-      Enter an address and a token to see badges in YouTrack.
+      Badges use your login in YouTrack. Enter an address and a token to search
+      from the address bar.
     </Banner>
   )
 }

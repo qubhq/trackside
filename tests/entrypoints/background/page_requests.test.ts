@@ -1,17 +1,20 @@
 import { beforeEach, expect, test, vi } from "vitest"
+import { browser } from "wxt/browser"
 
 import { PageRequests } from "~/entrypoints/background/page_requests"
-import { CONNECTED_PAGE_REQUEST } from "~/utils/page_requests/connected_page_request"
 import { ISSUE_REQUEST } from "~/utils/page_requests/issue_request"
 import { LATEST_STATE_CHANGE_REQUEST } from "~/utils/page_requests/latest_state_change_request"
 import { SUBTASKS_REQUEST } from "~/utils/page_requests/subtasks_request"
 import { UNCATEGORIZED_CARDS_REQUEST } from "~/utils/page_requests/uncategorized_cards_request"
 import { SettingsStore } from "~/utils/settings/settings_store"
+import { BaseURL } from "~/utils/youtrack_api/base_url"
 
 import { FakeMessages } from "../../support/fake_messages"
+import { FakePageLogin } from "../../support/fake_page_login"
 import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const BASE_URL = "https://first.youtrack.cloud"
+const PAGE_BASE_URL = new BaseURL(BASE_URL)
 const BOARD = { boardId: "153-1", sprintId: "current", filter: "for: me" }
 const OTHER_ORIGINS = [
   "https://second.youtrack.cloud",
@@ -36,45 +39,24 @@ beforeEach(async () => {
   })
   vi.stubGlobal("fetch", youtrack.fetch)
   await SettingsStore.save({ baseURL: BASE_URL, youtrackToken: "first-token" })
+  FakePageLogin.signIn("page-token", { expiresIn: 0 })
   FakeMessages.sendFrom(BASE_URL)
   new PageRequests(onError).listen()
 })
 
-test("answers the page of the YouTrack of the settings that it is connected", async () => {
-  expect(await CONNECTED_PAGE_REQUEST.send({})).toBe(true)
-})
-
-test.each(OTHER_ORIGINS)(
-  "answers a page of %s that it is not connected",
-  async (origin) => {
-    FakeMessages.sendFrom(origin)
-
-    expect(await CONNECTED_PAGE_REQUEST.send({})).toBe(false)
-  }
-)
-
-test.each([{ baseURL: "" }, { youtrackToken: "" }])(
-  "answers that the page is not connected with the settings %j",
-  async (settings) => {
-    await SettingsStore.save(settings)
-
-    expect(await CONNECTED_PAGE_REQUEST.send({})).toBe(false)
-  }
-)
-
-test("requests the issue of a connected page with the token", async () => {
-  expect(await ISSUE_REQUEST.send({ issueId: "PROJ-1" })).toMatchObject({
-    id: "PROJ-1"
-  })
+test("requests the issue of a page of the YouTrack of the settings with the token", async () => {
+  expect(
+    await ISSUE_REQUEST.send(PAGE_BASE_URL, { issueId: "PROJ-1" })
+  ).toMatchObject({ id: "PROJ-1" })
   expect(youtrack.receivedRequests).toEqual([
     { issueId: "PROJ-1", authorization: "Bearer first-token" }
   ])
 })
 
-test("requests the latest state change of a connected page", async () => {
-  expect(await LATEST_STATE_CHANGE_REQUEST.send({ issueId: "PROJ-1" })).toEqual(
-    { stateName: "Open", changedAt: 1 }
-  )
+test("requests the latest state change of a page of the YouTrack of the settings", async () => {
+  expect(
+    await LATEST_STATE_CHANGE_REQUEST.send(PAGE_BASE_URL, { issueId: "PROJ-1" })
+  ).toEqual({ stateName: "Open", changedAt: 1 })
 })
 
 test.each(
@@ -83,19 +65,32 @@ test.each(
       (request) => [origin, request] as const
     )
   )
-)("requests nothing for a page of %s", async (origin, request) => {
-  FakeMessages.sendFrom(origin)
-  const fetch = vi.fn(youtrack.fetch)
-  vi.stubGlobal("fetch", fetch)
+)(
+  "requests nothing for a page of %s, and reports nothing",
+  async (origin, request) => {
+    FakeMessages.sendFrom(origin)
+    const fetch = vi.fn(youtrack.fetch)
+    vi.stubGlobal("fetch", fetch)
 
-  await expect(request.send({ issueId: "PROJ-1" })).rejects.toThrow(
-    "The settings do not connect"
-  )
-  expect(fetch).not.toHaveBeenCalled()
-  expect(onError).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({ name: "PageNotConnectedError" })
-  )
-})
+    await expect(
+      request.send(PAGE_BASE_URL, { issueId: "PROJ-1" })
+    ).rejects.toThrow("The settings do not connect")
+    expect(fetch).not.toHaveBeenCalled()
+    expect(onError).not.toHaveBeenCalled()
+  }
+)
+
+test.each([{ baseURL: "" }, { youtrackToken: "" }])(
+  "requests nothing with the settings %j",
+  async (settings) => {
+    await SettingsStore.save(settings)
+
+    await expect(
+      ISSUE_REQUEST.send(PAGE_BASE_URL, { issueId: "PROJ-1" })
+    ).rejects.toThrow("The settings do not connect")
+    expect(youtrack.receivedRequests).toEqual([])
+  }
+)
 
 test.each(["..", ".", "", "../users", "PROJ-1/..", "PROJ", "PROJ 1-1"])(
   "requests nothing for %j, which is no issue",
@@ -103,14 +98,14 @@ test.each(["..", ".", "", "../users", "PROJ-1/..", "PROJ", "PROJ 1-1"])(
     const fetch = vi.fn(youtrack.fetch)
     vi.stubGlobal("fetch", fetch)
 
-    await expect(ISSUE_REQUEST.send({ issueId })).rejects.toMatchObject({
-      name: "PageRequestError"
-    })
+    await expect(
+      sendToServiceWorker("issue", { issueId })
+    ).resolves.toMatchObject({ status: "failed" })
     expect(fetch).not.toHaveBeenCalled()
   }
 )
 
-test("requests the subtasks of an issue of a connected page", async () => {
+test("requests the subtasks of an issue of a page of the YouTrack of the settings", async () => {
   youtrack.changeIssue("PROJ-1", {
     customFields: [],
     subtasks: {
@@ -118,24 +113,24 @@ test("requests the subtasks of an issue of a connected page", async () => {
     }
   })
 
-  expect(await SUBTASKS_REQUEST.send({ issueId: "PROJ-1" })).toEqual([
-    { issueId: "PROJ-2", summary: "Second", isResolved: false }
-  ])
+  expect(
+    await SUBTASKS_REQUEST.send(PAGE_BASE_URL, { issueId: "PROJ-1" })
+  ).toEqual([{ issueId: "PROJ-2", summary: "Second", isResolved: false }])
 })
 
 test("requests no subtasks for what is no issue", async () => {
   await expect(
-    SUBTASKS_REQUEST.send({ issueId: "../users/me" })
-  ).rejects.toMatchObject({ name: "PageRequestError" })
+    sendToServiceWorker("subtasks", { issueId: "../users/me" })
+  ).resolves.toMatchObject({ status: "failed" })
   expect(youtrack.receivedRequests).toEqual([])
 })
 
-test("requests the uncategorized cards of a board of a connected page", async () => {
+test("requests the uncategorized cards of a board of a page of the YouTrack of the settings", async () => {
   youtrack.changeUncategorizedCards(BOARD, [
     { idReadable: "PROJ-1", resolved: null, parent: { issues: [] } }
   ])
 
-  expect(await UNCATEGORIZED_CARDS_REQUEST.send(BOARD)).toEqual([
+  expect(await UNCATEGORIZED_CARDS_REQUEST.send(PAGE_BASE_URL, BOARD)).toEqual([
     { issueId: "PROJ-1", isResolved: false, parent: null }
   ])
 })
@@ -143,9 +138,9 @@ test("requests the uncategorized cards of a board of a connected page", async ()
 test("requests no uncategorized cards for a page of another YouTrack", async () => {
   FakeMessages.sendFrom("https://second.youtrack.cloud")
 
-  await expect(UNCATEGORIZED_CARDS_REQUEST.send(BOARD)).rejects.toThrow(
-    "The settings do not connect"
-  )
+  await expect(
+    UNCATEGORIZED_CARDS_REQUEST.send(PAGE_BASE_URL, BOARD)
+  ).rejects.toThrow("The settings do not connect")
   expect(youtrack.receivedBoardRequests).toEqual([])
 })
 
@@ -158,16 +153,18 @@ test.each([
   { ...BOARD, sprintId: "currently" },
   { ...BOARD, sprintId: "155-1?fields=id" }
 ])("requests nothing for %j, which is no board", async (board) => {
-  await expect(UNCATEGORIZED_CARDS_REQUEST.send(board)).rejects.toMatchObject({
-    name: "PageRequestError"
-  })
+  await expect(
+    sendToServiceWorker("uncategorized_cards", board)
+  ).resolves.toMatchObject({ status: "failed" })
   expect(youtrack.receivedBoardRequests).toEqual([])
 })
 
 test("never answers with the token", async () => {
   vi.stubGlobal("fetch", async () => new Response(null, { status: 401 }))
 
-  await expect(ISSUE_REQUEST.send({ issueId: "PROJ-1" })).rejects.toThrow(
+  await expect(
+    ISSUE_REQUEST.send(PAGE_BASE_URL, { issueId: "PROJ-1" })
+  ).rejects.toThrow(
     expect.not.objectContaining({
       message: expect.stringContaining("first-token")
     })
@@ -176,3 +173,7 @@ test("never answers with the token", async () => {
     expect.objectContaining({ name: "TokenRejectedError" })
   )
 })
+
+function sendToServiceWorker(pageRequest: string, params: object) {
+  return browser.runtime.sendMessage({ pageRequest, params })
+}

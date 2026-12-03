@@ -5,7 +5,7 @@ import { browser } from "wxt/browser"
 
 import { CollapsedBoardsStore } from "~/entrypoints/youtrack_pages.content/swimlane_collapsing/collapsed_boards_store"
 import { YoutrackPages } from "~/entrypoints/youtrack_pages.content/youtrack_pages"
-import type { FeatureId } from "~/utils/features/feature_groups"
+import { FEATURE_GROUPS, type FeatureId } from "~/utils/features/feature_groups"
 import { FeatureSwitches } from "~/utils/features/feature_switches"
 import { FeatureSwitchesStore } from "~/utils/features/feature_switches_store"
 
@@ -13,6 +13,14 @@ import { FakeServiceWorker } from "../../../support/fake_service_worker"
 
 import "@jetbrains/ring-ui-built/components/style.css"
 
+const PAGE_ORIGIN = "https://first.youtrack.cloud"
+const REQUESTING_FEATURE_IDS = [
+  FEATURE_GROUPS.swimlanes,
+  FEATURE_GROUPS.cards,
+  FEATURE_GROUPS.linkedIssues,
+  FEATURE_GROUPS.issuePage,
+  FEATURE_GROUPS.uncategorizedCards
+].flatMap(({ featureIds }) => featureIds)
 const BOARD_PATH = "/agiles/153-1/current"
 const STORAGE_KEY = `collapsed_board_${location.host}/153-1`
 const TEST_PATH = location.pathname + location.search
@@ -23,8 +31,11 @@ let toolbarButtons: HTMLElement
 const onYoutrackToggle = vi.fn<(event: Event) => void>()
 const onScroll = vi.fn<(event: Event) => void>()
 
-beforeEach(() => {
-  FakeServiceWorker.start("https://first.youtrack.cloud")
+beforeEach(async () => {
+  await Promise.all(
+    REQUESTING_FEATURE_IDS.map((id) => FeatureSwitchesStore.save(id, false))
+  )
+  FakeServiceWorker.start(PAGE_ORIGIN)
   history.replaceState(null, "", BOARD_PATH)
   toolbarButtons = addToolbar()
   table = document.createElement("table")
@@ -227,13 +238,11 @@ test("stores only the boards that are collapsed", async () => {
   render()
 
   await press()
-  await expect
-    .poll(() => browser.storage.sync.get())
-    .toEqual({ [STORAGE_KEY]: true })
+  await expect.poll(storedBoards).toEqual({ [STORAGE_KEY]: true })
   await expect.poll(() => button()?.ariaPressed).toBe("true")
   await press()
 
-  await expect.poll(() => browser.storage.sync.get()).toEqual({})
+  await expect.poll(storedBoards).toEqual({})
 })
 
 test("reports that a board cannot be stored, and leaves it as it is", async () => {
@@ -603,7 +612,7 @@ test("keeps a swimlane expanded when another feature is turned off", async () =>
   clickTitle(swimlane)
   const readSwitches = vi.spyOn(FeatureSwitchesStore, "read")
 
-  await FeatureSwitchesStore.save("swimlane_state", false)
+  await FeatureSwitchesStore.save("address_bar_search", false)
 
   await vi.waitFor(() => expect(readSwitches).toHaveResolved())
   await new Promise((resolve) => setTimeout(resolve, 50))
@@ -780,12 +789,20 @@ test("sends no scroll event while nothing new is collapsed", async () => {
 
 function render() {
   root = createRoot(document.createElement("div"))
-  root.render(<YoutrackPages pageOrigin={location.origin} />)
+  root.render(<YoutrackPages pageOrigin={PAGE_ORIGIN} />)
 }
 
 async function press() {
   await expect.poll(button).not.toBeNull()
   button()!.click()
+}
+
+async function storedBoards() {
+  const stored = await browser.storage.sync.get()
+
+  return Object.fromEntries(
+    Object.entries(stored).filter(([key]) => key.startsWith("collapsed_board_"))
+  )
 }
 
 function turnOn(id: FeatureId) {

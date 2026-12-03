@@ -121,14 +121,17 @@ test("opens with the feature switches that are stored", async () => {
 test.each([
   ["incomplete", { ...STORED_SETTINGS, youtrackToken: "" }],
   ["empty", EMPTY_SETTINGS]
-])("opens with the settings when they are %s", async (_, storedSettings) => {
-  await SettingsStore.save(storedSettings)
+])(
+  "opens with the issues when the settings are %s",
+  async (_, storedSettings) => {
+    await SettingsStore.save(storedSettings)
 
-  root.render(<Popup />)
+    root.render(<Popup />)
 
-  await expect.element(settingsButton).toHaveAttribute("aria-pressed", "true")
-  await expect.element(baseURLInput).toHaveValue(storedSettings.baseURL)
-})
+    await expect.element(issuesButton).toHaveAttribute("aria-pressed", "true")
+    await expect.element(swimlaneState).toBeVisible()
+  }
+)
 
 test("opens with the settings when some were typed and not saved", async () => {
   await SettingsDraftStore.save(
@@ -156,11 +159,26 @@ test("shows that the settings cannot be read, and reports why", async () => {
   expect(reportError).toHaveBeenCalledExactlyOnceWith(readError)
 })
 
-test("opens with the address of the open YouTrack before one is stored", async () => {
+test("opens with the issues, and asks to save nothing, while a YouTrack is open and nothing is stored", async () => {
   await SettingsStore.save(EMPTY_SETTINGS)
   await browser.tabs.create({ url: OPEN_URL, active: true })
 
   root.render(<Popup />)
+
+  await expect.element(issuesButton).toHaveAttribute("aria-pressed", "true")
+  await expect
+    .element(page.getByRole("status", { name: "Connection" }))
+    .toHaveTextContent(
+      "Badges use your login in YouTrack. Enter an address and a token to search from the address bar."
+    )
+})
+
+test("opens the settings with the address of the open YouTrack before one is stored", async () => {
+  await SettingsStore.save(EMPTY_SETTINGS)
+  await browser.tabs.create({ url: OPEN_URL, active: true })
+
+  root.render(<Popup />)
+  await settingsButton.click()
 
   await expect.element(baseURLInput).toHaveValue("https://open.youtrack.cloud")
   await expect
@@ -223,6 +241,7 @@ test("opens without an address when the open tab cannot be read, and reports why
   const reportError = vi.spyOn(globalThis, "reportError").mockReturnValue()
 
   root.render(<Popup />)
+  await settingsButton.click()
 
   await expect.element(saveButton).toBeEnabled()
   await expect.element(baseURLInput).toHaveValue("")

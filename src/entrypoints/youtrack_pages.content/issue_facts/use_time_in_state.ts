@@ -2,10 +2,11 @@ import { useEffect, useState } from "react"
 import useSWR, { type SWRConfiguration } from "swr"
 
 import { LATEST_STATE_CHANGE_REQUEST } from "~/utils/page_requests/latest_state_change_request"
+import type { BaseURL } from "~/utils/youtrack_api/base_url"
 import type { FieldValue, Issue } from "~/utils/youtrack_api/types"
 
 import { reportRequestError } from "../report_request_error"
-import { useConnectedPage } from "../use_connected_page"
+import { usePageYoutrack } from "../use_page_youtrack"
 import { TimeInState } from "./time_in_state"
 
 const MINUTE_MS = 60_000
@@ -34,10 +35,10 @@ export function useTimeInState({
   updatedAt
 }: UnresolvedIssue) {
   const now = useNow()
-  const { revision } = useConnectedPage()
+  const { baseURL, revision } = usePageYoutrack()
   const { data } = useSWR(
     { issueId: id, stateName: state.name, createdAt, updatedAt, revision },
-    requestStateSince,
+    (request) => requestStateSince(baseURL, request),
     REQUEST_ONCE_PER_UPDATE
   )
   const since = data?.stateName === state.name ? data.since : null
@@ -62,12 +63,13 @@ type StateSinceRequest = {
   updatedAt: number
 }
 
-async function requestStateSince({
-  issueId,
-  stateName,
-  createdAt
-}: StateSinceRequest): Promise<StateSince> {
-  const stateChange = await LATEST_STATE_CHANGE_REQUEST.send({ issueId })
+async function requestStateSince(
+  baseURL: BaseURL,
+  { issueId, stateName, createdAt }: StateSinceRequest
+): Promise<StateSince> {
+  const stateChange = await LATEST_STATE_CHANGE_REQUEST.send(baseURL, {
+    issueId
+  })
   if (!stateChange) return { stateName, since: createdAt }
 
   const isOfState = stateChange.stateName === stateName

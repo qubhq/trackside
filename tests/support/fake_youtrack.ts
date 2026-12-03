@@ -49,6 +49,7 @@ export class FakeYoutrack {
   private readonly uncategorizedCardsByBoard = new Map<string, FakeCard[][]>()
   private readonly invalidQueries = new Set<string>()
   private readonly usersByToken = new Map<string, FakeUser>()
+  private readonly rejectedAuthorizations = new Set<string>()
 
   constructor(
     private readonly baseURL: string,
@@ -85,6 +86,10 @@ export class FakeYoutrack {
     this.usersByToken.delete(youtrackToken)
   }
 
+  rejectToken(youtrackToken: string | null) {
+    this.rejectedAuthorizations.add(this.authorization(youtrackToken))
+  }
+
   readonly fetch = async (input: URL, init: RequestInit) => {
     const authorization = new Headers(init.headers).get("Authorization")
     if (new URLPattern(CURRENT_USER_PATH, this.baseURL).test(input)) {
@@ -93,11 +98,13 @@ export class FakeYoutrack {
 
     const history = new URLPattern(ACTIVITIES_PATH, this.baseURL).exec(input)
     if (history) {
+      if (this.isRejected(authorization)) return this.rejectedResponse()
       return this.historyResponse(input, history.pathname.groups.issueId ?? "")
     }
 
     const sprint = new URLPattern(SPRINT_PATH, this.baseURL).exec(input)
     if (sprint) {
+      if (this.isRejected(authorization)) return this.rejectedResponse()
       const { boardId = "", sprintId = "" } = sprint.pathname.groups
       return this.boardResponse(input, {
         boardId: decodeURIComponent(boardId),
@@ -115,6 +122,7 @@ export class FakeYoutrack {
 
     const issueId = decodeURIComponent(request.pathname.groups.issueId ?? "")
     this.receivedRequests.push({ issueId, authorization })
+    if (this.isRejected(authorization)) return this.rejectedResponse()
 
     const issue = this.issuesById[issueId]
     if (!issue) return new Response(null, { status: 404 })
@@ -177,6 +185,18 @@ export class FakeYoutrack {
     const count = Number(input.searchParams.get("$top"))
     const foundIssues = this.foundIssuesByQuery.get(query) ?? []
     return this.responseInFields(input, foundIssues.slice(0, count))
+  }
+
+  private isRejected(authorization: string | null) {
+    return this.rejectedAuthorizations.has(authorization ?? "")
+  }
+
+  private rejectedResponse() {
+    return new Response(null, { status: 401 })
+  }
+
+  private authorization(youtrackToken: string | null) {
+    return youtrackToken === null ? "" : `Bearer ${youtrackToken}`
   }
 
   private userInAuthorization(authorization: string | null) {

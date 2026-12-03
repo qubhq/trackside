@@ -22,14 +22,24 @@ type Read =
       status: "succeeded"
       draft: SettingsDraft
       featureSwitches: FeatureSwitches
+      openYoutrackOrigin: string | null
     }
 
 export function Popup() {
   const [read, setRead] = useState<Read>({ status: "pending" })
   useEffect(() => {
-    Promise.all([readDraft(), FeatureSwitchesStore.read()]).then(
-      ([draft, featureSwitches]) =>
-        setRead({ status: "succeeded", draft, featureSwitches }),
+    Promise.all([
+      readDraft(),
+      FeatureSwitchesStore.read(),
+      readOpenYoutrackOrigin()
+    ]).then(
+      ([draft, featureSwitches, openYoutrackOrigin]) =>
+        setRead({
+          status: "succeeded",
+          draft,
+          featureSwitches,
+          openYoutrackOrigin
+        }),
       (error: unknown) => {
         reportError(error)
         setRead({ status: "failed" })
@@ -47,6 +57,7 @@ export function Popup() {
         <PopupPages
           storedDraft={read.draft}
           storedFeatureSwitches={read.featureSwitches}
+          openYoutrackOrigin={read.openYoutrackOrigin}
         />
       ) : (
         <output className="popup-message">
@@ -64,20 +75,14 @@ export function Popup() {
 }
 
 async function readDraft() {
-  const storedSettings = await SettingsStore.read()
-  const draft = await SettingsDraftStore.read(storedSettings)
-  const hasBaseURL =
-    storedSettings.baseURL !== "" || draft.settings.baseURL !== ""
-
-  return hasBaseURL ? draft : withOpenYoutrack(draft)
+  return SettingsDraftStore.read(await SettingsStore.read())
 }
 
-async function withOpenYoutrack(draft: SettingsDraft) {
+async function readOpenYoutrackOrigin() {
   try {
-    const origin = await OpenYoutrack.origin()
-    return origin ? draft.withSetting("baseURL", origin) : draft
+    return await OpenYoutrack.origin()
   } catch (error) {
     reportError(error)
-    return draft
+    return null
   }
 }

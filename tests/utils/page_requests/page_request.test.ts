@@ -1,20 +1,123 @@
 import { beforeEach, expect, test, vi } from "vitest"
+import { browser } from "wxt/browser"
 import * as z from "zod/mini"
 
 import { PageRequest } from "~/utils/page_requests/page_request"
+import { BaseURL } from "~/utils/youtrack_api/base_url"
+import { TokenRejectedError } from "~/utils/youtrack_api/token_rejected_error"
+import type { Issue } from "~/utils/youtrack_api/types"
+import { YoutrackClient } from "~/utils/youtrack_api/youtrack_client"
 
 import { FakeMessages } from "../../support/fake_messages"
+import { FakePageLogin } from "../../support/fake_page_login"
+import { FakeYoutrack } from "../../support/fake_youtrack"
 
 const ORIGIN = "https://first.youtrack.cloud"
+const BASE_URL = new BaseURL(ORIGIN)
 
 const schema = z.object({ text: z.string().check(z.maxLength(5)) })
-const firstRequest = new PageRequest<{ text: string }, string>("first", schema)
+const askWithRejectedLogin = () => Promise.reject(new TokenRejectedError())
+const firstRequest = new PageRequest<{ text: string }, string>(
+  "first",
+  schema,
+  askWithRejectedLogin
+)
 const secondRequest = new PageRequest<{ text: string }, string>(
   "second",
-  schema
+  schema,
+  askWithRejectedLogin
+)
+const issueRequest = new PageRequest<{ issueId: string }, Issue>(
+  "issue",
+  z.object({ issueId: z.string() }),
+  (client, { issueId }) => client.issue(issueId)
 )
 
-beforeEach(() => FakeMessages.sendFrom(ORIGIN))
+let youtrack: FakeYoutrack
+
+beforeEach(() => {
+  FakeMessages.sendFrom(ORIGIN)
+  youtrack = new FakeYoutrack(ORIGIN, { "PROJ-1": { customFields: [] } })
+  vi.stubGlobal("fetch", youtrack.fetch)
+})
+
+test("is asked with the login of the page", async () => {
+  FakePageLogin.signIn("page-token")
+
+  expect(
+    await issueRequest.send(BASE_URL, { issueId: "PROJ-1" })
+  ).toMatchObject({ id: "PROJ-1" })
+  expect(youtrack.receivedRequests).toEqual([
+    { issueId: "PROJ-1", authorization: "Bearer page-token" }
+  ])
+})
+
+test.each([
+  ["nothing of YouTrack is stored", () => undefined],
+  ["YouTrack is signed out", () => FakePageLogin.signOut()]
+])("is asked as a guest when %s", async (_, storeLogin) => {
+  storeLogin()
+
+  await issueRequest.send(BASE_URL, { issueId: "PROJ-1" })
+
+  expect(youtrack.receivedRequests).toEqual([
+    { issueId: "PROJ-1", authorization: null }
+  ])
+})
+
+test.each([
+  [
+    "YouTrack rejects the login of the page",
+    () => {
+      FakePageLogin.signIn("page-token")
+      youtrack.rejectToken("page-token")
+    },
+    ["Bearer page-token", "Bearer saved-token"]
+  ],
+  [
+    "YouTrack rejects a guest",
+    () => youtrack.rejectToken(null),
+    [null, "Bearer saved-token"]
+  ],
+  [
+    "the login of the page has expired",
+    () => FakePageLogin.signIn("page-token", { expiresIn: 0 }),
+    ["Bearer saved-token"]
+  ],
+  [
+    "the login of the page cannot be read",
+    () => FakePageLogin.storeToken("{"),
+    ["Bearer saved-token"]
+  ]
+])(
+  "is answered with the saved token where it is listened for when %s",
+  async (_, failLogin, authorizations) => {
+    issueRequest.listen(
+      (params) =>
+        issueRequest.ask(new YoutrackClient(BASE_URL, "saved-token"), params),
+      reportError
+    )
+    failLogin()
+
+    expect(
+      await issueRequest.send(BASE_URL, { issueId: "PROJ-1" })
+    ).toMatchObject({ id: "PROJ-1" })
+    expect(
+      youtrack.receivedRequests.map(({ authorization }) => authorization)
+    ).toEqual(authorizations)
+  }
+)
+
+test("fails without being sent on when YouTrack fails otherwise", async () => {
+  const answerRequest = vi.fn<() => Promise<Issue>>()
+  issueRequest.listen(answerRequest, reportError)
+  FakePageLogin.signIn("page-token")
+
+  await expect(
+    issueRequest.send(BASE_URL, { issueId: "PROJ-404" })
+  ).rejects.toMatchObject({ name: "IssueRequestError" })
+  expect(answerRequest).not.toHaveBeenCalled()
+})
 
 test("is answered with the params and the origin of the page", async () => {
   firstRequest.listen(
@@ -22,21 +125,23 @@ test("is answered with the params and the origin of the page", async () => {
     reportError
   )
 
-  expect(await firstRequest.send({ text: "first" })).toBe(`first of ${ORIGIN}`)
+  expect(await firstRequest.send(BASE_URL, { text: "first" })).toBe(
+    `first of ${ORIGIN}`
+  )
 })
 
 test("is answered by who listens for it", async () => {
   firstRequest.listen(async () => "first answer", reportError)
   secondRequest.listen(async () => "second answer", reportError)
 
-  expect(await secondRequest.send({ text: "" })).toBe("second answer")
+  expect(await secondRequest.send(BASE_URL, { text: "" })).toBe("second answer")
 })
 
 test("has no origin when the sender has none", async () => {
   FakeMessages.sendFrom(undefined)
   firstRequest.listen(async (_, pageOrigin) => pageOrigin, reportError)
 
-  expect(await firstRequest.send({ text: "" })).toBe("")
+  expect(await firstRequest.send(BASE_URL, { text: "" })).toBe("")
 })
 
 test("fails with the message of the error, which is reported once where it is answered", async () => {
@@ -44,21 +149,40 @@ test("fails with the message of the error, which is reported once where it is an
   const onError = vi.fn()
   firstRequest.listen(() => Promise.reject(answerError), onError)
 
-  await expect(firstRequest.send({ text: "" })).rejects.toMatchObject({
-    name: "PageRequestError",
-    message: "first error"
-  })
+  await expect(firstRequest.send(BASE_URL, { text: "" })).rejects.toMatchObject(
+    { name: "PageRequestError", message: "first error" }
+  )
   expect(onError).toHaveBeenCalledExactlyOnceWith(answerError)
 })
 
-test("is not answered when its params are none that it takes", async () => {
+test("asks nothing with params that it does not take", async () => {
+  const ask = vi.fn(askWithRejectedLogin)
+  const answerRequest = vi.fn(async () => "answer")
+  const request = new PageRequest<{ text: string }, string>(
+    "first",
+    schema,
+    ask
+  )
+  request.listen(answerRequest, reportError)
+
+  await expect(request.send(BASE_URL, { text: "too long" })).rejects.toThrow(
+    "too_big"
+  )
+  expect(ask).not.toHaveBeenCalled()
+  expect(answerRequest).not.toHaveBeenCalled()
+})
+
+test("is not answered where it is listened for with params that it does not take", async () => {
   const answerRequest = vi.fn(async () => "answer")
   const onError = vi.fn()
   firstRequest.listen(answerRequest, onError)
 
-  await expect(firstRequest.send({ text: "too long" })).rejects.toMatchObject({
-    name: "PageRequestError"
-  })
+  await expect(
+    browser.runtime.sendMessage({
+      pageRequest: "first",
+      params: { text: "too long" }
+    })
+  ).resolves.toMatchObject({ status: "failed" })
   expect(answerRequest).not.toHaveBeenCalled()
   expect(onError).toHaveBeenCalledOnce()
 })
@@ -66,7 +190,7 @@ test("is not answered when its params are none that it takes", async () => {
 test("fails when nothing listens for it", async () => {
   secondRequest.listen(async () => "answer", reportError)
 
-  await expect(firstRequest.send({ text: "" })).rejects.toThrow(
+  await expect(firstRequest.send(BASE_URL, { text: "" })).rejects.toThrow(
     'Nothing answered the page request "first"'
   )
 })

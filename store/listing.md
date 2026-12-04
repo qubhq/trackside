@@ -25,11 +25,12 @@ Cards, linked issues and the page of an issue show them too, wherever YouTrack d
 MORE THAT SAVES YOU CLICKS
 • Collapse every swimlane with one button, so that a long board fits on one screen. Resolved and empty swimlanes can collapse by themselves. Nothing of it is saved in YouTrack, so the board stays as it is for everyone else.
 • The row of uncategorized cards says how many of them are resolved, and which are subtasks whose parent has no swimlane.
-• Type yt and a space in the address bar, then the id of an issue to open it, or words to search for.
+• Type yt and a space in the address bar, then the id of an issue to open it, or words to search for. Add as many YouTracks as you use, and it suggests issues from each one as you type.
+• When a page of YouTrack cannot show its facts, the icon of Trackside says so, and the popup says why.
 • Turn every feature on and off, place by place.
 
 NOTHING TO SET UP
-Trackside uses your login in YouTrack. Only the address bar needs a permanent token with the scope YouTrack, which you enter in the popup, for each YouTrack you use. Trackside works with YouTrack Cloud, whose address ends in .youtrack.cloud.
+Trackside uses your login in YouTrack, so it shows what you may see there, and nothing more. Only the address bar asks for your YouTrack, which you add in the popup, and for a permanent token with the scope YouTrack, to suggest issues as you type. Trackside works with YouTrack Cloud, whose address ends in .youtrack.cloud.
 
 PRIVATE BY DESIGN
 Nothing is sent to us. There is no server of ours, no analytics and no tracking. Trackside requests issues from your YouTrack only, and changes nothing there.
@@ -95,6 +96,6 @@ The reviewers get everything ready: **Username** `reviewer` and **Password** its
 2. The board shows facts on its swimlanes and cards.
 3. Open SHOP-2: its linked issues show them too.
 4. Click the Trackside icon, choose Settings and Add YouTrack, paste the token below and click Save. The popup says Connected.
-5. Type yt, a space and SHOP-2 in the address bar.
+5. Type yt, a space and SHOP-2 in the address bar: it suggests the issue, and Enter opens it.
 Token: <the permanent token of reviewer>
 ```

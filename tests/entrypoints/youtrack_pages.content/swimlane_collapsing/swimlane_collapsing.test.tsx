@@ -14,12 +14,13 @@ import { FakeServiceWorker } from "../../../support/fake_service_worker"
 import "@jetbrains/ring-ui-built/components/style.css"
 
 const PAGE_ORIGIN = "https://first.youtrack.cloud"
-const REQUESTING_FEATURE_IDS = [
+const OTHER_PAGE_FEATURE_IDS = [
   FEATURE_GROUPS.swimlanes,
   FEATURE_GROUPS.cards,
   FEATURE_GROUPS.linkedIssues,
   FEATURE_GROUPS.issuePage,
-  FEATURE_GROUPS.uncategorizedCards
+  FEATURE_GROUPS.uncategorizedCards,
+  FEATURE_GROUPS.tableOfContents
 ].flatMap(({ featureIds }) => featureIds)
 const BOARD_PATH = "/agiles/153-1/current"
 const STORAGE_KEY = `collapsed_board_${location.host}/153-1`
@@ -33,7 +34,7 @@ const onScroll = vi.fn<(event: Event) => void>()
 
 beforeEach(async () => {
   await Promise.all(
-    REQUESTING_FEATURE_IDS.map((id) => FeatureSwitchesStore.save(id, false))
+    OTHER_PAGE_FEATURE_IDS.map((id) => FeatureSwitchesStore.save(id, false))
   )
   FakeServiceWorker.start(PAGE_ORIGIN)
   history.replaceState(null, "", BOARD_PATH)

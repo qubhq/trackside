@@ -8,6 +8,7 @@ These documents say how Trackside works and why it does it that way. Read the on
 | [Features](features.md)                        | add or change a feature, a fact, a place or a feature switch                  |
 | [Uncategorized cards](uncategorized_cards.md)  | change the row of uncategorized cards                                         |
 | [Collapsing swimlanes](swimlane_collapsing.md) | change how swimlanes are collapsed                                            |
+| [The table of contents](table_of_contents.md)  | change the table of contents of an issue                                      |
 | [The permanent token](permanent_token.md)      | change the settings, what is stored, or how YouTrack is requested             |
 | [Styles](styles.md)                            | show anything on a page of YouTrack or in the popup                           |
 | [React Compiler](react_compiler.md)            | memoize something, or change the build                                        |

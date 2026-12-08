@@ -8,6 +8,9 @@ import { PublicYoutrack } from "./public_youtrack"
 const BOARD_ID = "153-3672"
 const BOARD_PATH = `/agiles/${BOARD_ID}/current`
 const ISSUE_ID = "KT-89598"
+const ISSUE_WITH_HEADINGS = "IJPL-264204"
+const WIDE_WINDOW = 2200
+const NARROW_WINDOW = 1400
 const PAGE_LOAD = { timeout: 60_000, interval: 1000 }
 
 let browser: Browser
@@ -121,6 +124,37 @@ test("shows how many uncategorized cards are resolved and subtasks, and their pa
       ],
       parents: subtasks.map(({ parent }) => `Subtask of ${parent}`)
     })
+  await page.close()
+})
+
+test("lists the headings of an issue beside its description on a wide window", async () => {
+  const page = await CheckedPage.open(
+    browser,
+    `/issue/${ISSUE_WITH_HEADINGS}`,
+    script
+  )
+
+  await page.resize(WIDE_WINDOW)
+
+  await expect
+    .poll(() => page.tableOfContents("issue_margin"), PAGE_LOAD)
+    .toEqual({ hasHeadings: true, listsThem: true })
+  await page.close()
+})
+
+test("lists the headings of an issue in the menu of a button on a narrow window", async () => {
+  const page = await CheckedPage.open(
+    browser,
+    `/issue/${ISSUE_WITH_HEADINGS}`,
+    script
+  )
+  await page.resize(NARROW_WINDOW)
+
+  await page.openTableOfContents()
+
+  await expect
+    .poll(() => page.tableOfContents("issue_toolbar"), PAGE_LOAD)
+    .toEqual({ hasHeadings: true, listsThem: true })
   await page.close()
 })
 

@@ -1,6 +1,6 @@
 @layer ring-ui {
   @ring-ui tag, avatar, text, link, icon, global, select, select-popup, popup,
-    list, input, button, loader-inline, tab-trap;
+    list, input, button, loader-inline, tab-trap, tooltip, dropdown;
 }
 
 :host {
@@ -24,6 +24,13 @@
   display: flex !important;
   flex-wrap: wrap;
   column-gap: calc(var(--ring-unit) * 2);
+}
+
+:host([data-place="issue_margin"]) {
+  display: block !important;
+  position: relative;
+  flex: none;
+  width: 0;
 }
 
 .badge {
@@ -74,4 +81,38 @@
   line-height: var(--ring-line-height);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.table-of-contents {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(var(--ring-unit) * 4);
+  width: calc(var(--ring-unit) * 30);
+}
+
+.table-of-contents[inert] {
+  visibility: hidden;
+}
+
+.table-of-contents nav {
+  position: sticky;
+  top: var(--yt-sticky-stack-offset, 0px);
+  max-height: calc(100vh - var(--yt-sticky-stack-offset, 0px));
+  margin-block-start: calc(var(--ring-unit) * 2);
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--ring-line-color);
+}
+
+.table-of-contents-entry {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: break-word;
+  white-space: normal;
+  line-height: var(--ring-line-height-lower);
+}
+
+.table-of-contents-button {
+  margin-inline-start: auto;
 }

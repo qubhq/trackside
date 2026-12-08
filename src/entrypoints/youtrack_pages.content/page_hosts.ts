@@ -10,8 +10,12 @@ const POSITIONS = {
   linked_issue: "beforeend",
   issue: "beforeend",
   uncategorized_title: "afterend",
-  uncategorized_card: "beforebegin"
+  uncategorized_card: "beforebegin",
+  issue_margin: "afterbegin",
+  issue_toolbar: "afterend"
 } as const
+
+const POSITIONS_IN_ANCHOR = new Set(["afterbegin", "beforeend"])
 
 const KEY_EVENTS = ["keydown", "keypress", "keyup"]
 
@@ -26,7 +30,7 @@ type PageHostsOptions = {
   pageCSS?: string
 }
 
-type PageHost = {
+export type PageHost = {
   id: string
   subject: string
   anchor: Element
@@ -97,7 +101,7 @@ export class PageHosts {
   }
 
   private isInPlace({ anchor, element }: PageHost) {
-    const isInAnchor = POSITIONS[this.options.place] === "beforeend"
+    const isInAnchor = POSITIONS_IN_ANCHOR.has(POSITIONS[this.options.place])
 
     return (
       element.parentElement === (isInAnchor ? anchor : anchor.parentElement)

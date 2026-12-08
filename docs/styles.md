@@ -4,6 +4,7 @@ Everything that the extension shows is built with [Ring UI](https://github.com/J
 
 - Use the component of Ring UI for the thing, as it looks by default, so that a thing looks the same in every place: a user is the rounded square of `Avatar`, also where a page of YouTrack draws a circle. Look at the page first for how YouTrack says such things there.
 - A component says how something looks. Our CSS only says where it is: no colors, no fonts, no borders, no radius. Use `Text` for text.
+- The table of contents is the one that YouTrack shows beside an article, which has rules of YouTrack on Ring UI's `List`: a line toward the text in `--ring-line-color`, and links of at most two lines in `--ring-line-height-lower`. They are the only rules of ours that say how something looks.
 - The page owns the theme. Nothing of ours sets a `--ring-*` property, so the badges are light or dark with YouTrack. The popup has the `ThemeProvider` of Ring UI.
 - The color of a state or a priority belongs to the project, and YouTrack returns it.
 
@@ -16,7 +17,7 @@ A badge is a component of Ring UI in a `Badge`, which places it in its row. `Tex
 The styles are plain CSS files. A library that inserts styles at runtime, such as styled-components, would insert them into the shadow root of every issue.
 
 - The facts of an issue are in a shadow root, where the rules of the page do not apply, so their classes need no CSS modules. They still inherit from the page, such as the font and the `--ring-*` properties.
-- The button of a board is in a shadow root too, beside YouTrack's own buttons, with `toolbar_button.css`. `collapsed_swimlanes.css` and `linked_issues.css` are the only stylesheets of ours that apply to the page itself, and only while they are needed. `linked_issues.css` lets only the summary of a linked issue make room for the badges, because YouTrack also shrinks the column of the stars in a row that is too full, and the ids move with it.
+- The button of a board is in a shadow root too, beside YouTrack's own buttons, with `toolbar_button.css`. `collapsed_swimlanes.css`, `linked_issues.css` and `issue_toolbar.css` are the only stylesheets of ours that apply to the page itself, and only while they are needed. `issue_toolbar.css` puts the gap between the buttons of the summary that YouTrack 2026.4 puts there and an older YouTrack does not. `linked_issues.css` lets only the summary of a linked issue make room for the badges, because YouTrack also shrinks the column of the stars in a row that is too full, and the ids move with it.
 - Keys pressed in a shadow root stop there, because YouTrack would take them for its shortcuts. `PageHosts` hands them to the shortcuts of Ring UI, which listen on the document.
 - `List` of Ring UI places its rows with react-virtualized, which measures the list when it opens and notices a resize with styles that it puts in the head of the document, where they do not reach a shadow root. A list opened again was measured before its popup had a width, so a list of ours turns `renderOptimization` off, and its rows take the width of the popup.
 - A board can have hundreds of cards, so `PageHosts` has `onlyInView`, with which only the cards in and near the view have a host, and request their issues.

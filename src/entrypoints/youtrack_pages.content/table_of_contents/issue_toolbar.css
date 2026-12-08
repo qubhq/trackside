@@ -1,0 +1,4 @@
+/* YouTrack 2026.4 has this gap. An older YouTrack puts the buttons that its toolbar spreads apart side by side. */
+[data-test="issue-toolbar"] {
+  gap: calc(var(--ring-unit) * 2);
+}

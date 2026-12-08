@@ -45,6 +45,10 @@ Linked issues get the same badges, and so do the inward mentions that YouTrack l
   <img src="docs/images/issue_light.png" alt="The page of an issue. It says that the issue is open for 21 days and blocked by SHOP-12, and that 1 of its 4 subtasks is resolved. Each linked issue has badges at the end of its row.">
 </picture>
 
+### Table of contents
+
+Where the description of an issue has headings, they are listed on its left, as YouTrack lists those of an article, and the one you are reading is marked. A click scrolls to it. Where the page has no room on the left, a button beside the summary lists them.
+
 ### Collapsing swimlanes
 
 A button on the toolbar of a board collapses all swimlanes and expands them again, so that a long board fits on one screen. Resolved and empty swimlanes collapse by themselves, once you turn that on. Nothing of it is saved in YouTrack, so the board stays as it is for everyone else.

@@ -24,6 +24,8 @@ const SUBTASK_LABEL = "issue-facts [data-test=ring-list-item-label]"
 const SUBTASK = "issue-facts [data-test~=ring-list-item]"
 const CARD_ID = "[data-test=yt-agile-board-card__id]"
 const POP_UP = "[data-test~=ring-dialog] [data-test=reporter-info]"
+const TABLE_OF_CONTENTS_BUTTON =
+  "table-of-contents[data-place=issue_toolbar] button"
 
 export class CheckedPage {
   private readonly errors: string[] = []
@@ -143,6 +145,41 @@ export class CheckedPage {
       badges: await badges.allTextContents(),
       parents: await lines.allTextContents()
     }
+  }
+
+  async resize(width: number) {
+    await this.page.setViewportSize({ width, height: 1000 })
+  }
+
+  async openTableOfContents() {
+    await this.page.locator(TABLE_OF_CONTENTS_BUTTON).click()
+  }
+
+  tableOfContents(place: "issue_margin" | "issue_toolbar") {
+    return this.page.evaluate((hostPlace) => {
+      const summary = document
+        .querySelector("[data-test=ticket-summary]")
+        ?.textContent.trim()
+      const headings = [
+        ...document.querySelectorAll(
+          "[data-test=ticket-body] :is(h1, h2, h3, h4, h5, h6)[id]"
+        )
+      ].map(({ textContent }) => textContent.replace(/\s*#$/, "").trim())
+      const root = document.querySelector(
+        `table-of-contents[data-place=${hostPlace}]`
+      )?.shadowRoot
+      const list = root?.querySelector(
+        ".table-of-contents:not([inert]), [data-test~=ring-popup]"
+      )
+      const listed = [...(list?.querySelectorAll("[role=row] a") ?? [])].map(
+        ({ textContent }) => textContent.trim()
+      )
+
+      return {
+        hasHeadings: headings.length > 0,
+        listsThem: listed.join("\n") === [summary, ...headings].join("\n")
+      }
+    }, place)
   }
 
   async collapseSwimlanes() {

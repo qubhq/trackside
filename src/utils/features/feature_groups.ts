@@ -62,6 +62,13 @@ export const FEATURE_GROUPS = {
       description: "On the card of a subtask, whose parent has no swimlane"
     }
   ]),
+  tableOfContents: new FeatureGroup("Table of contents", [
+    {
+      id: "issue_table_of_contents",
+      name: "Headings of an issue",
+      description: "Beside its description, or in a menu where there is no room"
+    }
+  ]),
   browser: new FeatureGroup("Browser", [
     {
       id: "address_bar_search",

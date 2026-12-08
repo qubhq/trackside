@@ -1,6 +1,6 @@
 # The listing in the Chrome Web Store
 
-What to enter in the developer dashboard, tab by tab. The name and the summary come from the manifest: `name` in `wxt.config.ts`, and `description` in `package.json`, at most 132 characters.
+What to enter in the developer dashboard, tab by tab, for [the listing](https://chromewebstore.google.com/detail/lnmkbcgcepljidhoakkiccpdkfhdcgba). The name and the summary come from the manifest: `name` in `wxt.config.ts`, and `description` in `package.json`, at most 132 characters.
 
 ## Store listing
 

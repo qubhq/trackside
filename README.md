@@ -6,6 +6,11 @@
 
 **Stop clicking into issue after issue. See time in state, blockers,<br>subtasks and assignee on every YouTrack swimlane.**
 
+<a href="https://chromewebstore.google.com/detail/lnmkbcgcepljidhoakkiccpdkfhdcgba"><picture><source media="(prefers-color-scheme: dark)" srcset="https://developer.chrome.com/static/docs/webstore/branding/image/UV4C4ybeBTsZt43U4xis.png"><img src="https://developer.chrome.com/static/docs/webstore/branding/image/tbyBjqi7Zu733AAKA5n4.png" alt="Available in the Chrome Web Store"></picture></a>
+
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/lnmkbcgcepljidhoakkiccpdkfhdcgba?logo=googlechrome&logoColor=white&label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/lnmkbcgcepljidhoakkiccpdkfhdcgba) ![Firefox: coming soon](https://img.shields.io/badge/Firefox-coming_soon-ff7139?logo=firefoxbrowser&logoColor=white) [![Last updated](https://img.shields.io/chrome-web-store/last-updated/lnmkbcgcepljidhoakkiccpdkfhdcgba?label=updated)](https://chromewebstore.google.com/detail/lnmkbcgcepljidhoakkiccpdkfhdcgba) [![Works with YouTrack Cloud](https://img.shields.io/badge/works_with-YouTrack_Cloud-e5347f)](https://www.jetbrains.com/youtrack/)<br>
+[![Last commit](https://img.shields.io/github/last-commit/qubhq/trackside)](https://github.com/qubhq/trackside/commits/main) [![Conventional Commits](https://img.shields.io/badge/Conventional_Commits-1.0.0-fe5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org) [![WXT](https://img.shields.io/badge/WXT-67d55e?logo=wxt&logoColor=white)](https://wxt.dev) [![React](https://img.shields.io/badge/React-20232a?logo=react&logoColor=61dafb)](https://react.dev) [![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org) [![Ring UI](https://img.shields.io/badge/Ring_UI-444b55)](https://github.com/JetBrains/ring-ui)
+
 [Features](#features) • [Install](#install) • [Set up](#set-up) • [Privacy](#privacy) • [Contributing](#contributing)
 
 <br>
@@ -17,9 +22,9 @@
 
 </div>
 
-A swimlane on a YouTrack board is a title and an id. Who has it, how far it is and what holds it up is on the page of its issue, so you open one issue after another to find out.
+A YouTrack board shows each swimlane as a title and an id. To see who has an issue and what holds it up, you open it. Then the next one, and the next.
 
-Trackside is a Chrome extension that writes it on the page you are already looking at. It is built with [Ring UI](https://github.com/JetBrains/ring-ui), the components that YouTrack itself is built with, so it looks like it was always there, in light and in dark.
+Trackside puts the answers right on the board, beside each title. It is a Chrome extension built with [Ring UI](https://github.com/JetBrains/ring-ui), the components YouTrack itself is made of, so it looks like it was always there, in light and in dark.
 
 ## Features
 
@@ -49,6 +54,11 @@ Linked issues get the same badges, and so do the inward mentions that YouTrack l
 
 Where the description of an issue has headings, they are listed on its left, as YouTrack lists those of an article, and the one you are reading is marked. A click scrolls to it. The issue moves over to make room for them where the window is wide enough, and where it is not, a button beside the summary lists them.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/table_of_contents_dark.png">
+  <img src="docs/images/table_of_contents_light.png" alt="The page of an issue, with the headings of its description listed on its left: Order history on the phone, Problem, Goal and Out of scope. The first is marked as the one being read.">
+</picture>
+
 ### Collapsing swimlanes
 
 A button on the toolbar of a board collapses all swimlanes and expands them again, so that a long board fits on one screen. Resolved and empty swimlanes collapse by themselves, once you turn that on. Nothing of it is saved in YouTrack, so the board stays as it is for everyone else.
@@ -71,6 +81,11 @@ The row of the uncategorized cards says how many of them are resolved, and how m
 
 Type `yt` and a space in the address bar, then the id of an issue to open it, or words to search for.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/address_bar_search_dark.png">
+  <img src="docs/images/address_bar_search_light.png" alt="The address bar of Chrome with Trackside for YouTrack and the word card. It offers to open or search YouTrack for card, and suggests four issues about cards, from two YouTracks.">
+</picture>
+
 ### Every feature has a switch
 
 The popup turns every feature on and off, place by place. The icon of the extension shows when the facts of a page or your token do not work, and the popup says why.
@@ -86,7 +101,9 @@ The popup turns every feature on and off, place by place. The icon of the extens
 
 ## Install
 
-Trackside is not in the Chrome Web Store yet. Until it is, build it:
+[Install Trackside from the Chrome Web Store](https://chromewebstore.google.com/detail/lnmkbcgcepljidhoakkiccpdkfhdcgba). It works on the pages of YouTrack Cloud as soon as it is installed.
+
+The store can be a version behind while it reviews a new one. To use the newest version before then, build it:
 
 ```bash
 git clone https://github.com/qubhq/trackside.git

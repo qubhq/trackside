@@ -38,6 +38,10 @@ The icon and "Trackside" side by side in the upper left, with "for YouTrack" bel
 
 On the left, the icon with "Trackside" and "for YouTrack", and under them the headline of the first screenshot, "Stop clicking into / issue after issue.", whose second line is pink. On the right, eight swimlanes of the board with every badge, fading into the navy at the bottom. The navy stays the largest color, and the board never touches an edge.
 
+## The social preview
+
+[social_preview.png](social_preview.png), 1280 by 640, is the card that Slack, X, LinkedIn and others show for a link to the repository. It is the marquee at the size GitHub asks for, with the headline a little smaller so that the board keeps clear of it, and nothing important near an edge, which some of them crop. GitHub takes it only by hand: Settings of the repository, General, Social preview.
+
 ## Before a tile is done
 
 - [ ] It says the brand first: the icon, the name and "for YouTrack", in white, read at half the size.

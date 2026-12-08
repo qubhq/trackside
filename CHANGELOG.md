@@ -2,6 +2,13 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v1.2.0](https://github.com/qubhq/trackside/compare/v1.1.0..v1.2.0) - 2026-12-08
+#### Features
+- (**content**) center an issue together with its table of contents - ([2892df3](https://github.com/qubhq/trackside/commit/2892df358f017bba5e01d64cb6985fddf793dd5b)) - sweethuman
+- (**content**) list the headings of an issue beside its description, or in a menu on its summary - ([0f08d3b](https://github.com/qubhq/trackside/commit/0f08d3bd79b620ced927009f378194f165515531)) - sweethuman
+
+- - -
+
 ## [v1.1.0](https://github.com/qubhq/trackside/compare/v1.0.0..v1.1.0) - 2026-12-03
 #### Features
 - (**content**) show on the icon of a tab when its page fails, and explain it in the popup - ([ce5e053](https://github.com/qubhq/trackside/commit/ce5e0535bdfa7fafc9a2d4ab321187bf64212f4d)) - sweethuman

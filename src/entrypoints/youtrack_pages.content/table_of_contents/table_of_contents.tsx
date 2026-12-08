@@ -31,12 +31,12 @@ const BUTTON_NAME = "Show table of contents"
 const MENU_SIZE = 300
 const MENU_DIRECTIONS = [Directions.BOTTOM_LEFT, Directions.TOP_LEFT]
 const VIEW = "[data-test=view-mode]"
-const PAGE = "[data-test=ticket-content]"
+const ISSUE = "[data-test=issue-container]"
 
 const MARGIN_HOSTS = new PageHosts({
   elementName: "table-of-contents",
   place: "issue_margin",
-  anchorSelector: `${PAGE} ${VIEW} > :has(> [data-test=fields-sidebar-wrapper])`,
+  anchorSelector: `${ISSUE} ${VIEW} > :has(> [data-test=fields-sidebar-wrapper])`,
   subjectOfAnchor: (anchor) => IssueView.issueId(anchor)
 })
 
@@ -110,8 +110,8 @@ function IssueViewContents({
 }: IssueViewContentsProps) {
   const currentIndex = useCurrentHeading(headings.description)
   const [margin, setMargin] = useState<HTMLElement | null>(null)
-  const row = marginHost?.anchor
-  const hasRoom = useMarginRoom(margin, row, row?.closest(PAGE))
+  const issue = marginHost?.anchor.closest<HTMLElement>(ISSUE) ?? null
+  const hasRoom = useMarginRoom(margin, issue)
   const items = contentsItems(headings)
   const activeIndex = currentIndex + 1
 

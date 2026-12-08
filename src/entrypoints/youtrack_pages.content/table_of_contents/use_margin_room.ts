@@ -1,26 +1,17 @@
 import { useLayoutEffect, useState } from "react"
 
-export function useMarginRoom(
-  margin: Element | null,
-  row: Element | undefined,
-  page: Element | null | undefined
-) {
+import { IssueCentering } from "./issue_centering"
+
+export function useMarginRoom(list: Element | null, issue: HTMLElement | null) {
   const [hasRoom, setHasRoom] = useState(false)
 
-  useLayoutEffect(() => {
-    if (!margin || !row || !page) return undefined
+  useLayoutEffect(
+    () =>
+      list && issue
+        ? new IssueCentering(issue, list).follow(setHasRoom)
+        : undefined,
+    [list, issue]
+  )
 
-    const measure = () =>
-      setHasRoom(
-        margin.getBoundingClientRect().left >= page.getBoundingClientRect().left
-      )
-    const layoutObserver = new ResizeObserver(measure)
-    layoutObserver.observe(page)
-    layoutObserver.observe(row)
-    measure()
-
-    return () => layoutObserver.disconnect()
-  }, [margin, row, page])
-
-  return Boolean(margin && row && page) && hasRoom
+  return Boolean(list && issue) && hasRoom
 }

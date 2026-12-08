@@ -47,7 +47,7 @@ Linked issues get the same badges, and so do the inward mentions that YouTrack l
 
 ### Table of contents
 
-Where the description of an issue has headings, they are listed on its left, as YouTrack lists those of an article, and the one you are reading is marked. A click scrolls to it. Where the page has no room on the left, a button beside the summary lists them.
+Where the description of an issue has headings, they are listed on its left, as YouTrack lists those of an article, and the one you are reading is marked. A click scrolls to it. The issue moves over to make room for them where the window is wide enough, and where it is not, a button beside the summary lists them.
 
 ### Collapsing swimlanes
 

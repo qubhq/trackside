@@ -8,7 +8,7 @@ Everything that the extension shows is built with [Ring UI](https://github.com/J
 - The page owns the theme. Nothing of ours sets a `--ring-*` property, so the badges are light or dark with YouTrack. The popup has the `ThemeProvider` of Ring UI.
 - The color of a state or a priority belongs to the project, and YouTrack returns it.
 
-YouTrack's own content stays where it is, and nothing of ours is before it or inside a link of it. A badge comes after what it is about, a `--ring-unit` apart, and badges are half of it apart. In a list of issues they are a column at the end of the rows. Where YouTrack has a gap of its own there, it is that one.
+YouTrack's own content stays where it is, and nothing of ours is before it or inside a link of it. The table of contents is the exception: the issue and its table of contents are centered together, as YouTrack does with an article and its table of contents. A badge comes after what it is about, a `--ring-unit` apart, and badges are half of it apart. In a list of issues they are a column at the end of the rows. Where YouTrack has a gap of its own there, it is that one.
 
 A row of issues shows a fact as a badge. The view of an issue says it as a sentence, in `Text` and `Link`, where YouTrack already says such things: after "Created by" and "Updated by", and after a count of links. Nothing is put where YouTrack has nothing of its kind.
 

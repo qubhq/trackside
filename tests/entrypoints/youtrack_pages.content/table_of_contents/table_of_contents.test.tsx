@@ -12,6 +12,8 @@ const TEST_PATH = location.pathname + location.search
 const WIDE_PAGE = 1600
 const NARROW_PAGE = 1100
 const ISSUE_WIDTH = 1000
+const ISSUE_WITH_PADDING = ISSUE_WIDTH + 64
+const LIST_WIDTH = 240
 const SCROLL_MARGIN = 40
 
 let root: Root
@@ -50,13 +52,51 @@ test("lists the summary and the headings of the description on the left of the i
   )
 })
 
-test("moves nothing of YouTrack", async () => {
-  const before = [contentRow(), description(), fieldsPanel()].map(rect)
-
+test("centers the issue and its table of contents together", async () => {
   render()
 
   await expect.poll(marginEntries).not.toEqual([])
-  expect([contentRow(), description(), fieldsPanel()].map(rect)).toEqual(before)
+  await expect.poll(() => imbalanceBeside(margin()!)).toBeCloseTo(0, 0)
+})
+
+test("makes room for the table of contents with the space on the right of the issue", async () => {
+  page.style.width = `${ISSUE_WITH_PADDING + LIST_WIDTH + 60}px`
+  expect(leftOf(issue()) - leftOf(page)).toBeLessThan(LIST_WIDTH)
+
+  render()
+
+  await expect.poll(() => margin()?.inert).toBe(false)
+  await expect.poll(() => imbalanceBeside(margin()!)).toBeCloseTo(0, 0)
+  expect(menuButton()).toBeNull()
+})
+
+test("moves the issue as a whole, and changes no size of it", async () => {
+  const before = sizesInIssue()
+
+  render()
+
+  await expect.poll(() => imbalanceBeside(margin()!)).toBeCloseTo(0, 0)
+  expect(sizesInIssue()).toEqual(before)
+})
+
+test("leaves the issue where YouTrack centers it while the margin has no room", async () => {
+  page.style.width = `${NARROW_PAGE}px`
+
+  render()
+
+  await expect.poll(menuButton).not.toBeNull()
+  expect(imbalanceBeside(issue())).toBeCloseTo(0, 0)
+})
+
+test("centers the issue alone again once it is turned off", async () => {
+  const marginOfYoutrack = issue().style.marginInlineStart
+  render()
+  await expect.poll(() => imbalanceBeside(margin()!)).toBeCloseTo(0, 0)
+
+  await FeatureSwitchesStore.save("issue_table_of_contents", false)
+
+  await expect.poll(() => imbalanceBeside(issue())).toBeCloseTo(0, 0)
+  expect(issue().style.marginInlineStart).toBe(marginOfYoutrack)
 })
 
 test("marks the summary until the page is scrolled to a heading", async () => {
@@ -438,6 +478,21 @@ function description() {
   return document.querySelector<HTMLElement>("[data-test=ticket-body]")!
 }
 
+function issue() {
+  return document.querySelector<HTMLElement>("[data-test=issue-container]")!
+}
+
+function sizesInIssue() {
+  return [contentRow(), description(), fieldsPanel()].map((of) => {
+    const { width, height } = of.getBoundingClientRect()
+    return { width, height, left: leftOf(of) - leftOf(issue()) }
+  })
+}
+
+function imbalanceBeside(leftmost: Element) {
+  return leftOf(leftmost) - leftOf(page) - (rightOf(page) - rightOf(issue()))
+}
+
 function fieldsPanel() {
   return document.querySelector("[data-test=fields-sidebar-wrapper]")!
 }
@@ -448,12 +503,6 @@ function toolbar() {
 
 function fullWidthButton() {
   return document.querySelector("[aria-label='Full width']")!
-}
-
-function rect(of: Element) {
-  const { left: x, top, width, height } = of.getBoundingClientRect()
-
-  return { x, top, width, height }
 }
 
 function topOf(of: Element) {

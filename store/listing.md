@@ -25,6 +25,7 @@ Cards, linked issues and the page of an issue show them too, wherever YouTrack d
 MORE THAT SAVES YOU CLICKS
 • Collapse every swimlane with one button, so that a long board fits on one screen. Resolved and empty swimlanes can collapse by themselves. Nothing of it is saved in YouTrack, so the board stays as it is for everyone else.
 • The row of uncategorized cards says how many of them are resolved, and which are subtasks whose parent has no swimlane.
+• A long issue gets a table of contents, as an article in YouTrack has: the headings of its description beside it, with the one you are reading marked. A click scrolls to it.
 • Type yt and a space in the address bar, then the id of an issue to open it, or words to search for. Add as many YouTracks as you use, and it suggests issues from each one as you type.
 • When a page of YouTrack cannot show its facts, the icon of Trackside says so, and the popup says why.
 • Turn every feature on and off, place by place.
@@ -62,7 +63,7 @@ Their text is set in Inter, and what is typed in JetBrains Mono, both under the 
 **Single purpose.**
 
 ```text
-Trackside shows facts about YouTrack issues on the pages of YouTrack Cloud: their priority, state, time in state, blockers, subtask progress and assignee. It also helps to read a board, by collapsing its swimlanes, and to open an issue from the address bar.
+Trackside shows facts about YouTrack issues on the pages of YouTrack Cloud: their priority, state, time in state, blockers, subtask progress and assignee. It also helps to read a board, by collapsing its swimlanes, to read a long issue, by listing the headings of its description, and to open an issue from the address bar.
 ```
 
 **Why `storage` is needed.**
@@ -93,9 +94,9 @@ The reviewers get everything ready: **Username** `reviewer` and **Password** its
 
 ```text
 1. Open https://trackside-review.youtrack.cloud/agiles/218-1 and log in with the account above.
-2. The board shows facts on its swimlanes and cards.
-3. Open SHOP-2: its linked issues show them too.
-4. Click the Trackside icon, choose Settings and Add YouTrack, paste the token below and click Save. The popup says Connected.
-5. Type yt, a space and SHOP-2 in the address bar: it suggests the issue, and Enter opens it.
+2. Swimlanes and cards show facts.
+3. Open SHOP-2: linked issues show facts, and its headings are listed on the left, or on a narrow window behind a button by the summary.
+4. Trackside icon > Settings > Add YouTrack: paste the token below and Save.
+5. Type yt, a space and SHOP-2 in the address bar: it suggests the issue.
 Token: <the permanent token of reviewer>
 ```

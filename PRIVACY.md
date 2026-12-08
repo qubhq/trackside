@@ -1,6 +1,6 @@
 # Privacy policy
 
-Updated on 3 December 2026.
+Updated on 8 December 2026.
 
 Trackside for YouTrack is a Chrome extension by QubHQ that shows facts about issues on the pages of your YouTrack. This policy says what it handles, where it sends it, and where it keeps it.
 
@@ -12,7 +12,7 @@ QubHQ has no server for Trackside, and Trackside has no analytics, no tracking a
 
 - **Your login on the pages of YouTrack.** On a page of YouTrack, Trackside reads the login that YouTrack keeps in the page, and sends it to that YouTrack only, over HTTPS, to request issues.
 - **The addresses of your YouTracks and their permanent tokens.** You enter them in the popup, for the address bar. Trackside sends each token to its own address only, over HTTPS, to request issues, also for a page of that YouTrack that your login does not work on, and to check that YouTrack accepts it.
-- **The issues and boards that you open in YouTrack.** Trackside reads their ids from the page, and requests their fields, links, subtasks and changes from your YouTrack. It shows them on the page, and keeps them only in the memory of the tab.
+- **The issues and boards that you open in YouTrack.** Trackside reads their ids, and the headings of their descriptions, from the page, and requests their fields, links, subtasks and changes from your YouTrack. It shows them on the page, and keeps them only in the memory of the tab.
 - **The names and pictures of people.** Your name in the popup and the assignees of issues come from your YouTrack. Their pictures are loaded from the address that YouTrack has for them, as YouTrack itself loads them.
 - **What you type after `yt` in the address bar.** Trackside sends it to your YouTrack, to find the issues that it suggests.
 

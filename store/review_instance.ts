@@ -39,7 +39,7 @@ const DEMO_ISSUES: DemoIssue[] = [
     assignee: "reviewer",
     dependsOn: "checkout",
     description:
-      "Customers find their past orders in the app, see where each one is, and order the same things again."
+      "Customers find their past orders in the app, see where each one is, and order the same things again.\n\n## Problem\n\nCustomers call support to ask where an order is, and order again item by item.\n\n## Goal\n\nEvery order of the last two years is one tap away, and one more tap orders it again.\n\n## Out of scope\n\nReturns and refunds stay on the website."
   },
   {
     key: "search",

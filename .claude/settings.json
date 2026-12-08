@@ -10,6 +10,16 @@
                         "async": true
                     }
                 ]
+            },
+            {
+                "matcher": "startup|resume",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "jbcontext hook session-start-auth",
+                        "timeout": 10
+                    }
+                ]
             }
         ],
         "SessionEnd": [

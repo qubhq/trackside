@@ -1,7 +1,7 @@
 {
   "name": "trackside-for-youtrack",
   "version": "1.2.0",
-  "description": "See the priority, state, time in state, blockers, subtask progress and assignee of YouTrack issues on boards and in linked issues.",
+  "description": "Stop clicking into issue after issue. See time in state, blockers, subtasks and assignee on every YouTrack swimlane.",
   "packageManager": "pnpm@12.23.0",
   "type": "module",
   "scripts": {

@@ -7,47 +7,47 @@ What to enter in the developer dashboard, tab by tab. The name and the summary c
 **Description.** The store shows it as plain text.
 
 ```text
-Stop opening issue after issue to find out how your board is doing.
+Trackside puts the answers right on your YouTrack board. Glance at a swimlane and you know who's on it and what's holding it up. Your stand-up takes one look instead of a dozen clicks, and the stuck issue shows up before anyone has to ask.
 
-Trackside writes the answers right on your YouTrack board: who has each issue, how far along it is, how long it has sat in its state, and whether something is blocking it. Your stand-up takes one look instead of a dozen clicks, and the issue that is stuck stands out before anyone has to ask.
+For YouTrack Cloud, at any address that ends in .youtrack.cloud.
 
-It looks like it was always part of YouTrack, because it is built with Ring UI, the components that YouTrack itself is made of, in light and in dark. Install it, open your board, and it starts talking.
+It looks like it was always there. Trackside is built with Ring UI, the components YouTrack itself is made of, so it fits right in, light or dark.
 
-WHAT YOU SEE ON EVERY SWIMLANE
-• Priority and state, in the colors of your project
-• Time in state: how long an unresolved issue has been in its state
-• Blocked: that it depends on an issue that is not resolved
-• Subtask progress, as YouTrack shows it on a card. A click lists the subtasks, and opens the one you choose.
-• Assignee: who has it
+ON YOUR BOARD
+• Priority and state, in your project's colors
+• How long an issue has sat in its state, like 6d
+• Blocked, when it depends on an issue that isn't done yet
+• Subtask progress, like 3/7. Click it to list the subtasks and open one.
+• Who it's assigned to
 
-Cards, linked issues and the page of an issue show them too, wherever YouTrack does not say them already.
+Cards, linked issues and the issue page show them too, wherever YouTrack doesn't already.
 
-MORE THAT SAVES YOU CLICKS
-• Collapse every swimlane with one button, so that a long board fits on one screen. Resolved and empty swimlanes can collapse by themselves. Nothing of it is saved in YouTrack, so the board stays as it is for everyone else.
-• The row of uncategorized cards says how many of them are resolved, and which are subtasks whose parent has no swimlane.
-• A long issue gets a table of contents, as an article in YouTrack has: the headings of its description beside it, with the one you are reading marked. A click scrolls to it.
-• Type yt and a space in the address bar, then the id of an issue to open it, or words to search for. Add as many YouTracks as you use, and it suggests issues from each one as you type.
-• When a page of YouTrack cannot show its facts, the icon of Trackside says so, and the popup says why.
-• Turn every feature on and off, place by place.
+FEWER CLICKS EVERYWHERE
+• Collapse every swimlane with one button. Next time, it's still collapsed. Resolved and empty swimlanes can collapse themselves, too.
+• Uncategorized subtasks show their parent, and the row says how many cards are done.
+• Long issues get a table of contents. Click a heading to jump to it.
+• Type yt and a space in the address bar, then SHOP-12 to jump straight to it, or a few words to search. It works across every YouTrack you add.
+• Turn any badge on or off, wherever it shows.
 
-NOTHING TO SET UP
-Trackside uses your login in YouTrack, so it shows what you may see there, and nothing more. Only the address bar asks for your YouTrack, which you add in the popup, and for a permanent token with the scope YouTrack, to suggest issues as you type. Trackside works with YouTrack Cloud, whose address ends in .youtrack.cloud.
+NO SETUP NEEDED*
+Install it, open your board, and the answers are there.
+* Address bar search is set up in the popup: add your YouTrack to open issues, and a permanent token to get suggestions as you type.
 
-PRIVATE BY DESIGN
-Nothing is sent to us. There is no server of ours, no analytics and no tracking. Trackside requests issues from your YouTrack only, and changes nothing there.
+PRIVATE AND READ-ONLY
+Nothing is sent to us: no server of ours, no analytics, no tracking. Trackside only shows what you can already see in YouTrack, and never changes a thing there.
 
-Trackside is not affiliated with or endorsed by JetBrains. YouTrack and the YouTrack logo are trademarks of JetBrains s.r.o.
+Trackside isn't affiliated with or endorsed by JetBrains. YouTrack and the YouTrack logo are trademarks of JetBrains s.r.o.
 ```
 
 **Graphic assets.** The store icon is [store_icon.png](store_icon.png): the icon drawn at 96 pixels in 128, with the transparent margin of 16 pixels that the store asks for. The icons of the extension have no margin, so that they are as large as they can be in the toolbar. Upload the screenshots in this order:
 
-1. [Before and after](screenshot_1_before_and_after.png)
-2. [Linked issues](screenshot_2_linked_issues.png), with the subtasks of one
-3. [Collapsing swimlanes](screenshot_3_collapsing_swimlanes.png)
-4. [Address bar search](screenshot_4_address_bar_search.png), drawn after what Chrome shows, because no script can type into the address bar
-5. [Uncategorized cards](screenshot_5_uncategorized_cards.png)
+1. [Board](screenshot_1_board.png): a swimlane with its cards, and the uncategorized cards with their parent, where the facts of Trackside are the only color
+2. [Issue page](screenshot_2_issue_page.png): what blocks an issue, and its linked issues with their facts
+3. [Collapsing swimlanes](screenshot_3_collapsing_swimlanes.png): a long board with every swimlane collapsed by one button
+4. [Address bar search](screenshot_4_address_bar_search.png): the suggestions from two YouTracks, drawn after what Chrome shows, because no script can type into the address bar
+5. [Always there](screenshot_5_always_there.png): a swimlane with the popup open over it, cut into light and dark, beside what Trackside promises and that there is more
 
-Their text is set in Inter, and what is typed in JetBrains Mono, both under the SIL Open Font License, from the packages `@fontsource-variable/inter` and `@fontsource/jetbrains-mono`. The extension itself keeps the system font, as YouTrack does. The small promo tile is [small_promo_tile.png](small_promo_tile.png), and the marquee promo tile [marquee_promo_tile.png](marquee_promo_tile.png).
+What each one says, and why, is in [screenshots.md](screenshots.md). Their text is set in Inter, and what is typed in JetBrains Mono, both under the SIL Open Font License, from the packages `@fontsource-variable/inter` and `@fontsource/jetbrains-mono`. The extension itself keeps the system font, as YouTrack does. The small promo tile is [small_promo_tile.png](small_promo_tile.png), and the marquee promo tile [marquee_promo_tile.png](marquee_promo_tile.png). What they say, and why, is in [promo_tiles.md](promo_tiles.md).
 
 | Field          | Value                                                   |
 | -------------- | ------------------------------------------------------- |

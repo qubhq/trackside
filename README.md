@@ -4,7 +4,7 @@
 
 # Trackside for YouTrack
 
-**See the priority, state, time in state, blockers, subtask progress<br>and assignee of YouTrack issues on boards and in linked issues.**
+**Stop clicking into issue after issue. See time in state, blockers,<br>subtasks and assignee on every YouTrack swimlane.**
 
 [Features](#features) • [Install](#install) • [Set up](#set-up) • [Privacy](#privacy) • [Contributing](#contributing)
 
